@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { shelfHandoff } from './coverHandoffs';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 /*
  * Pinned scroll story that follows the hero:
@@ -16,9 +17,6 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-const LINE = 'Skip the feed. Find the (right) book.';
-const CLOSE_A = 'Start from a finished shelf';
-const CLOSE_B = 'then make it yours';
 
 const WRAPS = [
   { name: 'Ink', color: '#2a2a2e' },
@@ -27,12 +25,6 @@ const WRAPS = [
   { name: 'Coral', color: '#e5483f' },
 ];
 
-const STEPS = [
-  { title: 'Tell us your taste', body: 'Pick genres, moods and a few favourites. Two minutes, no account needed.' },
-  { title: 'Inspect every edition', body: 'Turn each hardcover over before it ships. Spine, paper, print — all of it.' },
-  { title: 'Choose the wrap', body: 'Ink, paper, lilac or coral around the box. Tap a swatch to try one.' },
-  { title: 'Stack your box', body: 'Three books a month, packed in one tidy stack and sent to your door.' },
-];
 
 const BOOKS = MOCK_BOOKS.slice(0, 7);
 
@@ -74,6 +66,11 @@ interface ShelfStoryProps {
 }
 
 export const ShelfStory: React.FC<ShelfStoryProps> = ({ onInspectBook }) => {
+  const t = useSectionText('shelf');
+  const LINE = t('line');
+  const CLOSE_A = t('closeA');
+  const CLOSE_B = t('closeB');
+  const STEPS = [1, 2, 3, 4].map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}Body`) }));
   const books = BOOKS;
   const trackRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);

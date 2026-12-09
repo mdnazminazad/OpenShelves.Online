@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { CoverSwirl } from './components/3d/CoverSwirl';
 import { useHeroVisuals } from './visuals/useHeroVisuals';
+import { HomepageProvider, useHomepage } from './homepage/HomepageProvider';
+import { AnnouncementBar, BannerBlock, FeaturedBooksSection, PreviewBar, PromoCardsSection } from './homepage/blocks';
 import { HeroSection } from './components/sections/HeroSection';
 import { LibraryShowcaseSection } from './components/sections/LibraryShowcaseSection';
 import { GenreFormationsSection } from './components/sections/GenreFormationsSection';
@@ -21,9 +23,11 @@ import { BookDetailModal } from './components/modal/BookDetailModal';
 import type { Book } from './api/books';
 import type { SubscriptionPlan } from './api/plans';
 
-export function App() {
+/** The home page. What it says, which sections show and in what order come from the admin's Homepage editor. */
+function HomePage() {
   // the floating covers come from the admin's Homepage Visuals (or the built-in design)
   const visuals = useHeroVisuals();
+  const { content, ready: contentReady } = useHomepage();
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [inspectedBook, setInspectedBook] = useState<Book | null>(null);
   const [selectedBooks, setSelectedBooks] = useState<Book[]>([]);
@@ -50,6 +54,24 @@ export function App() {
 
   const selectedBookIds = selectedBooks.map((b) => b.id);
 
+  // every section the page can show; the admin decides which appear and in what order
+  const sections: Record<string, ReactNode> = {
+    shelf: <ShelfStory onInspectBook={(book) => setInspectedBook(book)} />,
+    library: <LibraryShowcaseSection onInspectBook={(book) => setInspectedBook(book)} onStartSubscription={() => handleOpenOnboarding()} />,
+    formations: <GenreFormationsSection onInspectBook={(book) => setInspectedBook(book)} onSelectBook={handleSelectBook} selectedBookIds={selectedBookIds} />,
+    how: <OpenBookScrollSection onOpenQuiz={() => handleOpenOnboarding()} onSelectBook={handleSelectBook} selectedBookIds={selectedBookIds} />,
+    inspect: <DistortInspectSection onInspectBook={(book) => setInspectedBook(book)} />,
+    curator: <CuratorPromptSection onSelectBook={handleSelectBook} selectedBookIds={selectedBookIds} />,
+    catalog: <CatalogSection onInspectBook={(book) => setInspectedBook(book)} onSelectBook={handleSelectBook} selectedBookIds={selectedBookIds} />,
+    featured: <FeaturedBooksSection />,
+    promos: <PromoCardsSection />,
+    pricing: <PricingSection onSelectPlan={(plan, cycle) => handleOpenOnboarding(plan, cycle)} />,
+    community: <CommunitySection />,
+    faq: <FAQSection />,
+    // ring of covers in a black box breaks out and swirls around the closing headline
+    sendoff: <SendOffSection onStartSubscription={() => handleOpenOnboarding()} />,
+  };
+
   return (
     <div className="relative min-h-screen bg-[#f5f5f7] text-[#1d1d1f] overflow-x-clip">
       {/* Floating Frosted-Glass Pill Navbar */}
@@ -59,7 +81,7 @@ export function App() {
       />
 
       {/* Hero: covers swirl around the headline, then gather into a ring */}
-      {visuals.ready ? (
+      {visuals.ready && contentReady ? (
         <CoverSwirl key={visuals.version} cards={visuals.cards} quick={visuals.preview}>
           <HeroSection onStartSubscription={() => handleOpenOnboarding()} />
         </CoverSwirl>
@@ -69,51 +91,21 @@ export function App() {
 
       {/* Main Premotio-Inspired Editorial Sections */}
       <main className="relative z-10 bg-[#f5f5f7]">
-        {/* Text slides over a cover pile, the pile drops into a dark panel, numbered steps follow */}
-        <ShelfStory onInspectBook={(book) => setInspectedBook(book)} />
-
-        <LibraryShowcaseSection
-          onInspectBook={(book) => setInspectedBook(book)}
-          onStartSubscription={() => handleOpenOnboarding()}
-        />
-
-        <GenreFormationsSection
-          onInspectBook={(book) => setInspectedBook(book)}
-          onSelectBook={handleSelectBook}
-          selectedBookIds={selectedBookIds}
-        />
-
-        <OpenBookScrollSection
-          onOpenQuiz={() => handleOpenOnboarding()}
-          onSelectBook={handleSelectBook}
-          selectedBookIds={selectedBookIds}
-        />
-
-        <DistortInspectSection onInspectBook={(book) => setInspectedBook(book)} />
-
-        <CuratorPromptSection
-          onSelectBook={handleSelectBook}
-          selectedBookIds={selectedBookIds}
-        />
-
-        <CatalogSection
-          onInspectBook={(book) => setInspectedBook(book)}
-          onSelectBook={handleSelectBook}
-          selectedBookIds={selectedBookIds}
-        />
-
-        <PricingSection onSelectPlan={(plan, cycle) => handleOpenOnboarding(plan, cycle)} />
-
-        <CommunitySection />
-
-        <FAQSection />
-
-        {/* Ring of covers in a black box breaks out and swirls around the closing headline */}
-        <SendOffSection onStartSubscription={() => handleOpenOnboarding()} />
+        {content.order.map((id) => {
+          if (id.startsWith('banner:')) {
+            const banner = content.banners.find((x) => `banner:${x.id}` === id);
+            return banner?.enabled ? <BannerBlock key={id} banner={banner} /> : null;
+          }
+          if (content.sections[id]?.visible === false) return null;
+          return <Fragment key={id}>{sections[id]}</Fragment>;
+        })}
       </main>
 
       {/* Pure Black Inverse Footer */}
       <Footer />
+
+      <AnnouncementBar />
+      <PreviewBar />
 
       {/* Tick-mark scroll ruler in place of the browser scrollbar */}
       <ScrollRuler />
@@ -135,6 +127,14 @@ export function App() {
         isSelected={inspectedBook ? selectedBookIds.includes(inspectedBook.id) : false}
       />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <HomepageProvider>
+      <HomePage />
+    </HomepageProvider>
   );
 }
 

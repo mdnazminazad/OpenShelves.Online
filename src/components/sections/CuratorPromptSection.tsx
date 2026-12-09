@@ -3,6 +3,7 @@ import { ArrowRight, Check, CornerDownLeft, Plus, RotateCcw } from 'lucide-react
 import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { catalogHandoff, curatorHandoff } from './coverHandoffs';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 interface CuratorPromptSectionProps {
   onSelectBook: (book: Book) => void;
@@ -34,6 +35,7 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
   onSelectBook,
   selectedBookIds,
 }) => {
+  const t = useSectionText('curator');
   const [activePresetIdx, setActivePresetIdx] = useState(0);
   const [dismissedToast, setDismissedToast] = useState(false);
 
@@ -69,20 +71,20 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
         <div className="lg:col-span-6 space-y-8">
           <div className="relative">
             <h2 className="premotio-h1 text-[#1d1d1f]">
-              Curate with your taste via <ArrowRight className="inline w-10 h-10 sm:w-14 sm:h-14" />{' '}
-              Smart Match
+              {t('titlePrefix')} <ArrowRight className="inline w-10 h-10 sm:w-14 sm:h-14" />{' '}
+              {t('titleSuffix')}
             </h2>
 
             {/* Tilted Floating White Pill Badges (mirroring Premotio's MCP badges) */}
             <div className="flex flex-wrap items-center gap-3 mt-6">
               <span className="px-4 py-1.5 rounded-full bg-white border border-[#1d1d1f]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1d1d1f] -rotate-2">
-                Taste Match
+                {t('pill1')}
               </span>
               <span className="px-4 py-1.5 rounded-full bg-white border border-[#1d1d1f]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1d1d1f] rotate-2">
-                Editorial Board
+                {t('pill2')}
               </span>
               <span className="px-4 py-1.5 rounded-full bg-white border border-[#1d1d1f]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1d1d1f] -rotate-1">
-                First Editions
+                {t('pill3')}
               </span>
             </div>
           </div>

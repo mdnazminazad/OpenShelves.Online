@@ -1,7 +1,9 @@
 import React from 'react';
 import { ArrowUp } from 'lucide-react';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 export const Footer: React.FC = () => {
+  const t = useSectionText('footer');
   return (
     <footer className="relative bg-[#000000] text-[#f5f5f7] pt-20 pb-12 px-4 sm:px-8 lg:px-16 overflow-hidden">
       <div className="max-w-[90rem] mx-auto">
@@ -9,13 +11,13 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-20 border-b border-[#2c2c2e]">
           <div className="lg:col-span-6 space-y-4">
             <h2 className="premotio-h2 text-[#f5f5f7] max-w-md">
-              Stories ready before you are
+              {t('claim')}
             </h2>
             <a
-              href="mailto:support@booknest.club"
+              href={`mailto:${t('email')}`}
               className="inline-block text-sm font-medium text-[#98989d] hover:text-white transition-colors"
             >
-              support@booknest.club
+              {t('email')}
             </a>
           </div>
 
@@ -97,7 +99,7 @@ export const Footer: React.FC = () => {
                 </li>
                 <li>
                   <a
-                    href="mailto:support@booknest.club"
+                    href={`mailto:${t('email')}`}
                     className="hover:text-[#98989d] transition-colors"
                   >
                     Contact

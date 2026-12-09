@@ -7,6 +7,7 @@ import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
 import { communityHandoff, coverAway, curatorHandoff, pricingHandoff } from './coverHandoffs';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 interface PricingSectionProps {
   onSelectPlan: (plan: SubscriptionPlan, cycle: 'monthly' | 'annual') => void;
@@ -25,6 +26,7 @@ const fan = (k: number, n: number) => {
 };
 
 export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) => {
+  const t = useSectionText('pricing');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
 
   // Each plan shows its month's box as that many covers in a tray. The plan for two holds the
@@ -60,10 +62,10 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
         {/* Centered Giant Editorial Header */}
         <div className="text-center max-w-4xl mx-auto mb-12 space-y-5">
           <h2 className="premotio-h1 text-[#1d1d1f]">
-            <ScrollWords text="Pick your monthly box rhythm" />
+            <ScrollWords text={t('title')} />
           </h2>
           <p className="text-base text-[#6e6e73] font-medium max-w-xl mx-auto">
-            Switch plans, pause a month, or cancel anytime with zero hidden fees.
+            {t('subtitle')}
           </p>
 
           {/* Monthly vs Annual Pill Switch */}

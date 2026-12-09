@@ -24,6 +24,8 @@ export type Permission =
   | 'users:manage'
   | 'visuals:edit'
   | 'visuals:publish'
+  | 'homepage:edit'
+  | 'homepage:publish'
   | 'settings:manage';
 
 export interface AdminUser {

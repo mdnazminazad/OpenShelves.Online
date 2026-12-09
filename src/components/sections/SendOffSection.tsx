@@ -5,6 +5,8 @@ import type { Book } from '../../api/books';
 import { Button } from '../ui/Button';
 import { coverAway, curatorHandoff, sendOffHandoff, sendOffPicks } from './coverHandoffs';
 import { sendOffBox, sendOffPick } from './coverFlight';
+import { useSectionText } from '../../homepage/HomepageProvider';
+import { safeHref } from '../../homepage/resolve';
 
 /*
  * Closing scroll sequence (pinned):
@@ -44,6 +46,7 @@ interface SendOffSectionProps {
 }
 
 export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscription }) => {
+  const t = useSectionText('sendoff');
   const trackRef = useRef<HTMLElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -305,8 +308,9 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
           className="absolute left-[6vw] right-[6vw] lg:right-auto top-[14vh] lg:top-1/2 lg:-translate-y-1/2 z-[1200] max-w-[44rem]"
         >
           <h2 className="premotio-h1 text-[#1d1d1f]">
-            Pick it once.
-            <br />→ Get it monthly
+            {t('leftTitle1')}
+            <br />
+            {t('leftTitle2')}
           </h2>
           <div className="mt-8 lg:mt-12 flex flex-col gap-4">
             {CHIPS.map((row, r) => (
@@ -327,8 +331,8 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
             ))}
           </div>
           <div className="mt-10 lg:mt-14 grid grid-cols-1 sm:grid-cols-2 gap-6 text-[15px] sm:text-base font-semibold leading-[1.2] text-[#1d1d1f] max-w-xl">
-            <p>Built for real shelves — nightstands, commutes, long weekends.</p>
-            <p>Hardcover or paperback, wrapped and shipped in one box.</p>
+            <p>{t('note1')}</p>
+            <p>{t('note2')}</p>
           </div>
         </div>
 
@@ -372,9 +376,9 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
           className="absolute left-1/2 top-[42%] z-[3000] w-[min(92vw,62rem)] text-center premotio-h1 text-white mix-blend-difference pointer-events-none"
           style={{ opacity: 0, transform: 'translate3d(-50%,-50%,0)' }}
         >
-          Put your taste in.
+          {t('closeTitle1')}
           <br />
-          See what arrives (next)
+          {t('closeTitle2')}
         </h2>
         <div
           ref={headRef}
@@ -382,15 +386,15 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
           style={{ opacity: 0, transform: 'translate3d(-50%,0,0)' }}
         >
           <p className=" text-base sm:text-lg text-[#1d1d1f] font-semibold max-w-md mx-auto">
-            No signup upfront. Choose your genres and first titles in 60 seconds.
+            {t('closeText')}
           </p>
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button variant="primary" size="lg" onClick={onStartSubscription} icon={<ArrowRight className="w-4 h-4" />}>
-              Start your box
+              {t('primaryLabel')}
             </Button>
-            <a href="#catalog">
+            <a href={safeHref(t('secondaryUrl'), '#catalog')}>
               <Button variant="secondary" size="lg" icon={<ArrowRight className="w-4 h-4" />}>
-                Explore catalog
+                {t('secondaryLabel')}
               </Button>
             </a>
           </div>

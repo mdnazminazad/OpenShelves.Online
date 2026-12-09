@@ -6,6 +6,7 @@ import { AppRuler } from '../ui/AppRuler';
 import { Button } from '../ui/Button';
 import type { Book } from '../../api/books';
 import { fanHandoff, inspectHandoff } from '../sections/coverHandoffs';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 // size of a cover in the fan of picks (the formation stage's covers are 118px wide)
 const FAN_W = 72;
@@ -47,38 +48,14 @@ const BOX_SWATCHES = [
   },
 ];
 
-const STEPS = [
-  {
-    num: '01',
-    title: 'Take the taste quiz',
-    description:
-      'Pick your favorite literary moods, pacing, and genres in 60 seconds so our editorial curation matches your bookshelf.',
-  },
-  {
-    num: '02',
-    title: 'Swap & pick titles',
-    description:
-      'Drag through our monthly spotlight editions and lock up to 3 hardcover reads for your box — or choose surprise staff picks.',
-  },
-  {
-    num: '03',
-    title: 'Choose box finish',
-    description:
-      'Select your collector edition sleeve finish and optional gift note directly before dispatch.',
-  },
-  {
-    num: '04',
-    title: 'Ships every 5th',
-    description:
-      'Tracked express delivery worldwide on the 5th of every month, plus live author Q&As inside the reading lounge.',
-  },
-];
 
 export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
   onOpenQuiz,
   onSelectBook,
   selectedBookIds = [],
 }) => {
+  const t = useSectionText('how');
+  const STEPS = [1, 2, 3, 4].map((n) => ({ num: `0${n}`, title: t(`step${n}Title`), description: t(`step${n}Body`) }));
   const [activeStep, setActiveStep] = useState(0);
   const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -347,10 +324,10 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
           <div className="lg:col-span-5 space-y-5">
             <div className="mb-8">
               <span className="text-xs font-medium text-[#6e6e73] uppercase tracking-wider">
-                How BookNest works
+                {t('eyebrow')}
               </span>
               <h2 className="premotio-h2 text-[#1d1d1f] mt-2">
-                From taste profile to doorstep unboxing.
+                {t('title')}
               </h2>
             </div>
 

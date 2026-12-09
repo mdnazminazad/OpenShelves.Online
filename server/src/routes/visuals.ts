@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { z } from 'zod';
@@ -6,15 +5,13 @@ import { config } from '../config.js';
 import { db, schema } from '../db/client.js';
 import { audit } from '../lib/audit.js';
 import { HttpError, idSchema, parse } from '../lib/http.js';
-import { ImageError, processImage } from '../lib/images.js';
 import { defaultConfig, parseStoredConfig, visualConfigSchema, type VisualConfig } from '../lib/visuals.js';
 import { getDraftRow, liveVisuals, saveDraft } from '../lib/visualStore.js';
 import { requirePermission } from '../plugins/auth.js';
+import { uploadAsset } from '../lib/assetUpload.js';
 import { can } from '../rbac.js';
-import { storage } from '../storage/index.js';
-import { mediaUrl } from '../lib/books.js';
 
-const { visualVersions, users, media } = schema;
+const { visualVersions, users } = schema;
 
 const publishBody = z.object({
   publishAt: z.string().datetime({ offset: true }).optional(),
@@ -115,36 +112,5 @@ export async function visualRoutes(app: FastifyInstance) {
   });
 
   /** Upload a PNG, JPEG, WebP, AVIF or plain SVG to use on an object. Stored like covers: re-encoded to WebP. */
-  app.post('/assets', { preHandler: edit, bodyLimit: config.maxUploadBytes + 1024 * 1024, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } }, async (req, reply) => {
-    if (!req.isMultipart()) throw new HttpError(415, 'unsupported_media_type', 'Send the image as multipart/form-data.');
-    const file = await req.file({ limits: { fileSize: config.maxUploadBytes, files: 1 } });
-    if (!file) throw new HttpError(400, 'invalid_input', 'Choose an image to upload.', { file: 'Required.' });
-    const buffer = await file.toBuffer();
-    if (file.file.truncated) throw new HttpError(413, 'too_large', `The image is larger than ${config.MAX_UPLOAD_MB} MB.`, { file: 'Too large.' });
-    let processed;
-    try {
-      processed = await processImage(buffer, { svg: true });
-    } catch (err) {
-      if (err instanceof ImageError) throw new HttpError(400, 'invalid_image', err.message, { file: err.message });
-      throw err;
-    }
-    const id = randomUUID();
-    await storage.put(`covers/${id}.webp`, processed.full, 'image/webp');
-    await storage.put(`covers/${id}-thumb.webp`, processed.thumb, 'image/webp');
-    await db.insert(media).values({
-      id,
-      storageKey: `covers/${id}.webp`,
-      thumbKey: `covers/${id}-thumb.webp`,
-      mime: 'image/webp',
-      bytes: processed.full.length,
-      width: processed.width,
-      height: processed.height,
-      originalName: file.filename.replace(/[^\w.\- ]+/g, '_').slice(0, 200),
-      altText: 'Homepage decoration',
-      uploadedBy: req.admin!.id,
-    });
-    await audit(req, { action: 'media_uploaded', summary: `Uploaded homepage visual ${file.filename.slice(0, 80)}`, entityType: 'media', entityId: id });
-    return reply.code(201).send({ id, src: `media:${id}`, url: mediaUrl(id), width: processed.width, height: processed.height });
-  });
+  app.post('/assets', { preHandler: edit, bodyLimit: config.maxUploadBytes + 1024 * 1024, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } }, (req, reply) => uploadAsset(req, reply, 'Homepage decoration'));
 }
-

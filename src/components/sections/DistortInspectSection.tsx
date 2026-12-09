@@ -6,6 +6,7 @@ import type { Book } from '../../api/books';
 import { catalogHandoff, curatorHandoff, curatorLanding, fanHandoff, inspectHandoff } from './coverHandoffs';
 import { centreOf, clamp, curatorThumb, flight, lerp, smooth } from './coverFlight';
 import type { Pose } from './coverFlight';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 interface DistortInspectSectionProps {
   onInspectBook: (book: Book) => void;
@@ -45,6 +46,7 @@ const readPose = (el: HTMLElement) => {
 export const DistortInspectSection: React.FC<DistortInspectSectionProps> = ({
   onInspectBook,
 }) => {
+  const t = useSectionText('inspect');
   const [mode, setMode] = useState<InspectMode>('prism');
   const [amount, setAmount] = useState(145);
 
@@ -266,10 +268,10 @@ export const DistortInspectSection: React.FC<DistortInspectSectionProps> = ({
           {/* Top-Left Giant Display Heading */}
           <div className="relative z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <h2 className="premotio-h2 text-white">
-              Inspect <span className="text-[#98989d]">every edition</span>
+              {t('title1')} <span className="text-[#98989d]">{t('title2')}</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#98989d] max-w-xs">
-              Preview hardcover depth, foil accents, and spread styling with live HUD controls.
+              {t('subtitle')}
             </p>
           </div>
 

@@ -5,6 +5,8 @@ import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { AppRuler } from '../ui/AppRuler';
 import { fanHandoff, formationsHandoff } from './coverHandoffs';
+import { useSectionText } from '../../homepage/HomepageProvider';
+import { safeHref } from '../../homepage/resolve';
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -116,6 +118,7 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
   onSelectBook,
   selectedBookIds,
 }) => {
+  const t = useSectionText('formations');
   const sectionRef = useRef<HTMLElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [manualOverride, setManualOverride] = useState(false);
@@ -377,7 +380,7 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
 
             <div className="flex flex-col space-y-1">
               <span className="text-[12px] font-medium uppercase tracking-wider text-[#6e6e73] mb-2">
-                Curated Formations
+                {t('eyebrow')}
               </span>
               {FORMATION_GENRES.map((item, idx) => {
                 const isActive = idx === activeIdx;
@@ -477,9 +480,9 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
               </div>
 
               <div className="flex items-center justify-between text-xs text-[#6e6e73] pt-3 border-t border-[#1d1d1f]/10">
-                <span>Click any genre label or scroll to preview formations</span>
-                <a href="#catalog" className="font-medium text-[#1d1d1f] hover:underline">
-                  View all 8 picks →
+                <span>{t('hint')}</span>
+                <a href={safeHref(t('linkUrl'), '#catalog')} className="font-medium text-[#1d1d1f] hover:underline">
+                  {t('linkLabel')}
                 </a>
               </div>
             </div>

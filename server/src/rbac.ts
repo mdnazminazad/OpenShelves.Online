@@ -15,6 +15,8 @@ export const PERMISSIONS = [
   'users:manage',
   'visuals:edit', // homepage visuals: edit the draft and preview it
   'visuals:publish', // publish, schedule, reset
+  'homepage:edit', // homepage content: edit the draft and preview it
+  'homepage:publish', // publish, schedule, revert, reset
   'settings:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -34,7 +36,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'media:delete',
     'activity:view',
   ],
-  content_editor: ['books:read', 'books:edit_content', 'books:feature', 'taxonomy:read', 'media:upload', 'activity:view', 'visuals:edit'],
+  content_editor: ['books:read', 'books:edit_content', 'books:feature', 'taxonomy:read', 'media:upload', 'activity:view', 'visuals:edit', 'homepage:edit'],
 };
 
 export const can = (role: Role, permission: Permission) => ROLE_PERMISSIONS[role].includes(permission);

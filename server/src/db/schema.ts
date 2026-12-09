@@ -169,8 +169,9 @@ export const books = mysqlTable(
     featured: boolean('featured').notNull().default(false),
     createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
     updatedBy: varchar('updated_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
-    createdAt: now('created_at'),
-    updatedAt: datetime('updated_at', { mode: 'date' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+    // milliseconds, so books created in the same second (a bulk import) still sort by when they were added
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
   },
   (t) => [
     uniqueIndex('books_slug_uq').on(t.slug),
@@ -285,4 +286,23 @@ export const visualVersions = mysqlTable(
     createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
   },
   (t) => [index('visual_versions_state_idx').on(t.state, t.publishAt)],
+);
+
+/**
+ * Homepage content (texts, section order and visibility, featured books, testimonials, banners…).
+ * Same shape as visual_versions: one draft row, plus an append-only history of published and
+ * scheduled versions. The live one is the newest whose publish_at has passed.
+ */
+export const homepageVersions = mysqlTable(
+  'homepage_versions',
+  {
+    id: id(),
+    state: mysqlEnum('state', ['draft', 'published', 'scheduled']).notNull(),
+    payload: json('payload').notNull(),
+    publishAt: datetime('publish_at', { mode: 'date', fsp: 3 }),
+    note: varchar('note', { length: 200 }),
+    createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index('homepage_versions_state_idx').on(t.state, t.publishAt)],
 );

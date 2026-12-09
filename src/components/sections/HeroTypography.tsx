@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 /**
  * Splits text into letters that drop in one after another once the loader is done
@@ -92,32 +93,35 @@ const ShuffleWord: React.FC<{ word: string; start: number }> = ({ word, start })
  * Text is white on purpose: the hero overlay uses a difference blend, so it reads near-black on the
  * page and inverts wherever a floating card passes behind it.
  */
-export const HeroTypography: React.FC<{ cta?: React.ReactNode }> = ({ cta }) => (
+export const HeroTypography: React.FC<{ cta?: React.ReactNode }> = ({ cta }) => {
+  const t = useSectionText('hero');
+  return (
   <>
-    <h1 className="sr-only">Stories curated. Now unbox yours.</h1>
+    <h1 className="sr-only">{`${t('heading1')}. ${t('heading2a')} ${t('heading2b')}.`}</h1>
     <div aria-hidden="true" className="w-full flex flex-col md:flex-row md:items-start justify-between gap-6 text-white">
       <p className="premotio-h1 max-w-[7ch]">
-        <RevealText text="Stories curated" />
+        <RevealText text={t('heading1')} />
       </p>
       <p className="premotio-h1 md:text-right flex flex-col md:items-end">
         <span>
-          <RevealText text="Now unbox" start={15} />
+          <RevealText text={t('heading2a')} start={15} />
         </span>
-        <ShuffleWord word="yours" start={24} />
+        <ShuffleWord word={t('heading2b')} start={24} />
       </p>
     </div>
 
     <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-6">
       <div className="hero-fade space-y-1.5 text-[15px] sm:text-base font-semibold tracking-tight leading-[1.2] text-white max-w-xl lg:ml-[22vw]">
         <p className="max-w-xs sm:max-w-sm">
-          BookNest turns your reading taste into monthly hardcover boxes — without endless browsing.
+          {t('line1')}
         </p>
         <p className="lg:ml-16 max-w-xs sm:max-w-sm">
-          Pick your genres. Choose up to 3 titles. Delivered straight to your door.
+          {t('line2')}
         </p>
-        <p className="lg:ml-32 opacity-60">No commitment required</p>
+        <p className="lg:ml-32 opacity-60">{t('line3')}</p>
       </div>
       {cta}
     </div>
   </>
-);
+  );
+};

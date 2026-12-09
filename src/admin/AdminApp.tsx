@@ -9,6 +9,7 @@ import { BookPreviewPage } from './pages/BookPreviewPage';
 import { BooksPage } from './pages/BooksPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FeaturedPage } from './pages/FeaturedPage';
+import { HomepagePage } from './pages/HomepagePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TaxonomyPage } from './pages/TaxonomyPage';
 import { UsersPage } from './pages/UsersPage';
@@ -23,6 +24,7 @@ const NAV: Array<{ to: string; label: string; permission?: Permission; match: (p
   { to: '/admin/authors', label: 'Authors', permission: 'taxonomy:read', match: (p) => p === '/admin/authors' },
   { to: '/admin/categories', label: 'Categories', permission: 'taxonomy:read', match: (p) => p === '/admin/categories' },
   { to: '/admin/tags', label: 'Tags', permission: 'taxonomy:read', match: (p) => p === '/admin/tags' },
+  { to: '/admin/homepage', label: 'Homepage', permission: 'homepage:edit', match: (p) => p === '/admin/homepage' },
   { to: '/admin/visuals', label: 'Homepage visuals', permission: 'visuals:edit', match: (p) => p === '/admin/visuals' },
   { to: '/admin/users', label: 'Staff', permission: 'users:manage', match: (p) => p === '/admin/users' },
   { to: '/admin/activity', label: 'Activity', permission: 'activity:view', match: (p) => p === '/admin/activity' },
@@ -93,6 +95,7 @@ function Shell({ path }: { path: string }) {
   else if (bookEdit) page = <BookFormPage key={bookEdit[1]} id={bookEdit[1]} />;
   else if (path === '/admin/featured') page = can('books:feature') ? <FeaturedPage /> : <Forbidden />;
   else if (path === '/admin/tags') page = can('taxonomy:read') ? <TaxonomyPage kind="tags" /> : <Forbidden />;
+  else if (path === '/admin/homepage') page = can('homepage:edit') ? <HomepagePage /> : <Forbidden />;
   else if (path === '/admin/visuals') page = can('visuals:edit') ? <VisualsPage /> : <Forbidden />;
   else if (path === '/admin/settings') page = can('settings:manage') ? <SettingsPage /> : <Forbidden />;
   else if (path === '/admin/authors') page = can('taxonomy:read') ? <TaxonomyPage kind="authors" /> : <Forbidden />;

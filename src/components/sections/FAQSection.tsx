@@ -1,12 +1,13 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FAQ_DATA } from '../../data/faqData';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
 import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { coverAway, curatorHandoff, faqHandoff, sendOffHandoff } from './coverHandoffs';
+import { useHomepage, useSectionText } from '../../homepage/HomepageProvider';
+import { safeHref } from '../../homepage/resolve';
 
 /** where cover k of n lies under the introduction: a casual pair, the second a little lower */
 const pile = (k: number, n: number) => {
@@ -15,6 +16,8 @@ const pile = (k: number, n: number) => {
 };
 
 export const FAQSection: React.FC = () => {
+  const tx = useSectionText('faq');
+  const faqItems = useHomepage().content.faq.filter((x) => x.enabled);
   const [openId, setOpenId] = useState<string | null>('faq-1');
 
   // The Curator's two matches come to rest under the introduction: they float down here from the
@@ -38,10 +41,10 @@ export const FAQSection: React.FC = () => {
     >
       <div className="max-w-[90rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-4 space-y-5">
-          <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">FAQ</span>
-          <h2 className="premotio-h2 text-[#1d1d1f]"><ScrollWords text="Clear answers before you start." /></h2>
+          <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">{tx('eyebrow')}</span>
+          <h2 className="premotio-h2 text-[#1d1d1f]"><ScrollWords text={tx('title')} /></h2>
           <p className="text-sm text-[#6e6e73] leading-relaxed">
-            Everything about billing cycles, monthly book swaps, and international tracked delivery.
+            {tx('subtitle')}
           </p>
 
           <div className="pt-4">
@@ -49,9 +52,9 @@ export const FAQSection: React.FC = () => {
               variant="outline"
               size="md"
               icon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => (window.location.href = 'mailto:support@booknest.club')}
+              onClick={() => (window.location.href = safeHref(tx('buttonUrl'), 'mailto:support@booknest.club'))}
             >
-              Contact support
+              {tx('buttonLabel')}
             </Button>
           </div>
 
@@ -81,7 +84,7 @@ export const FAQSection: React.FC = () => {
         </div>
 
         <div className="lg:col-span-8 border-b border-[#1d1d1f]/10">
-          {FAQ_DATA.map((faq) => {
+          {faqItems.map((faq) => {
             const isOpen = openId === faq.id;
 
             return (

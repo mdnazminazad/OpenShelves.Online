@@ -6,9 +6,11 @@ import type { VisualConfig } from './types';
 
 const CACHE_KEY = 'booknest.visuals.v1';
 /** how long the hero waits for the saved design before falling back to the last one it saw */
-const WAIT_MS = 700;
+const WAIT_MS = 1200;
 
 export const isVisualsPreview = () => new URLSearchParams(window.location.search).get('visualsPreview') === '1';
+/** the admin's homepage preview shows the unpublished visuals too, so it is the whole page as it will be */
+const isHomepagePreview = () => new URLSearchParams(window.location.search).has('homepagePreview');
 
 const readCache = (): VisualConfig | null => {
   try {
@@ -40,6 +42,7 @@ async function fetchLive(signal: AbortSignal): Promise<VisualConfig | null> {
  */
 export function useHeroVisuals() {
   const preview = useMemo(isVisualsPreview, []);
+  const pagePreview = useMemo(isHomepagePreview, []);
   const [config, setConfig] = useState<VisualConfig | null>(null);
   const [ready, setReady] = useState(false);
   const [version, setVersion] = useState(0);
@@ -60,13 +63,26 @@ export function useHeroVisuals() {
       return () => window.removeEventListener('message', onMessage);
     }
     const ctrl = new AbortController();
+    if (pagePreview) {
+      fetch(`${API_ORIGIN}/api/v1/admin/visuals/draft`, { signal: ctrl.signal, credentials: 'include' })
+        .then((r) => (r.ok ? (r.json() as Promise<{ config?: VisualConfig }>) : null))
+        .then((b) => setConfig(b?.config && b.config.schemaVersion === 1 ? b.config : null))
+        .catch(() => setConfig(null))
+        .finally(() => setReady(true));
+      return () => ctrl.abort();
+    }
+    // a slow answer is not thrown away: if the scene has already started with the last design this
+    // browser saw, the new one is kept for the next visit instead of rebuilding the scene mid-intro
+    let waited = false;
     const timer = window.setTimeout(() => {
-      ctrl.abort();
+      waited = true;
       setConfig(readCache());
       setReady(true);
     }, WAIT_MS);
+    const giveUp = window.setTimeout(() => ctrl.abort(), 8000);
     fetchLive(ctrl.signal).then((live) => {
       window.clearTimeout(timer);
+      window.clearTimeout(giveUp);
       if (ctrl.signal.aborted && live === null) return;
       if (live) {
         try {
@@ -75,15 +91,18 @@ export function useHeroVisuals() {
           /* storage full or blocked: not important */
         }
       }
-      setConfig(live ?? readCache());
-      setReady(true);
+      if (!waited) {
+        setConfig(live ?? readCache());
+        setReady(true);
+      }
     });
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(giveUp);
       ctrl.abort();
     };
-  }, [preview]);
+  }, [preview, pagePreview]);
 
   const cards: HeroCardConfig[] | undefined = useMemo(() => (config ? toHeroCards(config, width.current) : undefined), [config]);
-  return { ready, preview, version, cards: cards ?? (ready ? heroCardsFor(width.current) : undefined) };
+  return { ready, preview: preview || pagePreview, version, cards: cards ?? (ready ? heroCardsFor(width.current) : undefined) };
 }

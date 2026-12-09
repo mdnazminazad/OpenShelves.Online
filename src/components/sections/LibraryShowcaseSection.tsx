@@ -5,6 +5,8 @@ import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
 import { shelfHandoff, formationsHandoff } from './coverHandoffs';
+import { useSectionText } from '../../homepage/HomepageProvider';
+import { safeHref } from '../../homepage/resolve';
 
 interface LibraryShowcaseSectionProps {
   onInspectBook: (book: Book) => void;
@@ -23,6 +25,7 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
   onInspectBook,
   onStartSubscription,
 }) => {
+  const t = useSectionText('library');
   const sectionRef = useRef<HTMLElement>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
@@ -179,23 +182,23 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
 
         {/* Right: statement and actions, sliding in after the wall */}
         <div className="lg:col-span-5 flex flex-col justify-between space-y-10 lg:pl-6">
-          <h2 className="premotio-h1 text-[#1d1d1f]"><ScrollWords text="Open at chapter one" /></h2>
+          <h2 className="premotio-h1 text-[#1d1d1f]"><ScrollWords text={t('title')} /></h2>
 
           <div ref={copyRef} className="space-y-4 text-[15px] sm:text-base font-semibold leading-[1.2] text-[#1d1d1f]">
             <p className="max-w-xs">
-              Skip the algorithm rabbit holes and generic bestseller shelves.
+              {t('body1')}
             </p>
             <p className="sm:ml-16 max-w-xs text-[#6e6e73] font-medium">
-              Explore our curated monthly library and inspect every hardcover edition before it ships.
+              {t('body2')}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-6">
-              <a href="#catalog">
+              <a href={safeHref(t('primaryUrl'), '#catalog')}>
                 <Button variant="primary" size="lg" icon={<ArrowRight className="w-4 h-4" />}>
-                  Explore catalog
+                  {t('primaryLabel')}
                 </Button>
               </a>
               <Button variant="outline" size="lg" onClick={onStartSubscription}>
-                Take taste quiz
+                {t('secondaryLabel')}
               </Button>
             </div>
           </div>

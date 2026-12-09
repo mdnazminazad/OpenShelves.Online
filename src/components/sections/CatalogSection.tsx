@@ -30,6 +30,7 @@ import {
   spotOf,
 } from './coverFlight';
 import type { Spot } from './coverFlight';
+import { useSectionText } from '../../homepage/HomepageProvider';
 
 interface CatalogSectionProps {
   onInspectBook: (book: Book) => void;
@@ -125,6 +126,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   onSelectBook,
   selectedBookIds = [],
 }) => {
+  const t = useSectionText('catalog');
   const [selectedGenre, setSelectedGenre] = useState<string>('All');
 
   const genres = ['All', 'Fiction', 'Non-fiction', 'Romance', 'Thriller', 'Sci-Fi', 'Fantasy', 'Self-Help'];
@@ -232,7 +234,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       for (let i = 0; i < LEGS.length; i++) {
         const leg = LEGS[i];
         bound = bound.filter((id) => leg.spot(id) !== null);
-        const spot = bound.length > 0 ? leg.spot(bound[0]) : null;
+        let spot = bound.length > 0 ? leg.spot(bound[0]) : null;
+        // a section the admin has moved above the one before it can't be flown to: the covers skip it
+        if (spot && !Number.isNaN(fromY) && spot.pageY <= fromY + 1) {
+          bound = [];
+          spot = null;
+        }
         const spotY = spot ? spot.pageY : NaN;
         const s0 = Number.isNaN(fromY)
           ? fromEnd + vh * 0.15
@@ -373,12 +380,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl">
             <span className="text-xs font-medium text-[#6e6e73] uppercase tracking-wider">
-              Monthly Spotlight
+              {t('eyebrow')}
             </span>
-            <h2 className="premotio-h2 text-[#1d1d1f] mt-2"><ScrollWords text="Explore curated editions" /></h2>
+            <h2 className="premotio-h2 text-[#1d1d1f] mt-2"><ScrollWords text={t('title')} /></h2>
           </div>
           <p className="text-sm text-[#6e6e73] max-w-sm">
-            Handpicked hardcover titles by our editorial board. Click any cover for full details or add directly to your box.
+            {t('subtitle')}
           </p>
         </div>
 

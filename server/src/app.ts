@@ -12,6 +12,7 @@ import { authRoutes } from './routes/auth.js';
 import { bookRoutes } from './routes/books.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { mediaAdminRoutes, mediaPublicRoutes } from './routes/media.js';
+import { homepageAdminRoutes, publicHomepageRoutes } from './routes/homepage.js';
 import { publicRoutes } from './routes/public.js';
 import { settingsRoutes } from './routes/settings.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
@@ -64,6 +65,7 @@ export async function buildApp() {
 
   await app.register(mediaPublicRoutes, { prefix: '/api/v1/media' });
   await app.register(publicRoutes, { prefix: '/api/v1' });
+  await app.register(publicHomepageRoutes, { prefix: '/api/v1' });
   await app.register(
     async (admin) => {
       await admin.register(authRoutes, { prefix: '/auth' });
@@ -73,6 +75,7 @@ export async function buildApp() {
       await admin.register(mediaAdminRoutes, { prefix: '/media' });
       await admin.register(userRoutes, { prefix: '/users' });
       await admin.register(visualRoutes, { prefix: '/visuals' });
+      await admin.register(homepageAdminRoutes, { prefix: '/homepage' });
       await admin.register(settingsRoutes);
     },
     { prefix: '/api/v1/admin' },

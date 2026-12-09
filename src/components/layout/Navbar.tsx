@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Menu, X, ShoppingBag } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { useHomepage } from '../../homepage/HomepageProvider';
 
 interface NavbarProps {
   onOpenOnboarding: () => void;
@@ -40,14 +41,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // links to sections an admin has hidden would go nowhere, so they are left out
+  const { content } = useHomepage();
   const navLinks = [
-    { label: 'Library', href: '#library' },
-    { label: 'Formations', href: '#formations' },
-    { label: 'How it works', href: '#how-it-works' },
-    { label: 'Curator', href: '#curator' },
-    { label: 'Pricing', href: '#pricing' },
-    { label: 'Catalog', href: '#catalog' },
-  ];
+    { label: 'Library', href: '#library', section: 'library' },
+    { label: 'Formations', href: '#formations', section: 'formations' },
+    { label: 'How it works', href: '#how-it-works', section: 'how' },
+    { label: 'Curator', href: '#curator', section: 'curator' },
+    { label: 'Pricing', href: '#pricing', section: 'pricing' },
+    { label: 'Catalog', href: '#catalog', section: 'catalog' },
+  ].filter((l) => content.sections[l.section]?.visible !== false);
 
   return (
     <header
@@ -106,14 +109,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
               <ShoppingBag className="w-4 h-4" />
               <span>Box ({selectedBookCount})</span>
             </button>
-          ) : (
+          ) : content.sections.faq?.visible !== false ? (
             <a
               href="#faq"
               className="text-[15px] font-medium text-[#1d1d1f] hover:text-[#6e6e73] transition-colors px-1"
             >
               FAQ
             </a>
-          )}
+          ) : null}
 
           <Button
             variant="primary"

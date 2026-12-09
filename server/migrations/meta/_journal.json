@@ -22,6 +22,20 @@
       "when": 1796808204238,
       "tag": "0002_version_ms_precision",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796810490578,
+      "tag": "0003_homepage_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796810718118,
+      "tag": "0004_books_ms_precision",
+      "breakpoints": true
     }
   ]
 }

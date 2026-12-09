@@ -6,6 +6,7 @@ import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { MOCK_PLANS } from '../../api/plans';
 import { communityHandoff, coverAway, curatorHandoff, faqHandoff } from './coverHandoffs';
+import { useHomepage, useSectionText } from '../../homepage/HomepageProvider';
 
 interface Testimonial {
   id: string;
@@ -16,35 +17,6 @@ interface Testimonial {
   plan: string;
 }
 
-const MOCK_TESTIMONIALS: Testimonial[] = [
-  {
-    id: 't-1',
-    name: 'Sophia Martinez',
-    role: 'Architect & Avid Reader',
-    quote:
-      'BookNest restored my love for physical books. Opening that crisp hardcover box every month feels effortless.',
-    rating: 5,
-    plan: 'Bibliophile Pair',
-  },
-  {
-    id: 't-2',
-    name: 'David Chen',
-    role: 'Software Engineer',
-    quote:
-      'The genre taste matching is remarkably accurate. I discovered three new favorite authors in four months.',
-    rating: 5,
-    plan: 'Literary Feast',
-  },
-  {
-    id: 't-3',
-    name: 'Amara Okafor',
-    role: 'Creative Director',
-    quote:
-      'The live author Q&A sessions inside the digital lounge are worth the membership all by themselves.',
-    rating: 5,
-    plan: 'Bibliophile Pair',
-  },
-];
 
 const PRESS_LOGOS = [
   { name: 'The New York Times', subtitle: 'Book Review' },
@@ -61,6 +33,8 @@ const fan = (k: number, n: number) => {
 };
 
 export const CommunitySection: React.FC = () => {
+  const tx = useSectionText('community');
+  const testimonials: Testimonial[] = useHomepage().content.testimonials.filter((x) => x.enabled);
   // Each reader's month's box peeks over the corner of their card, as covers. The first reader on the
   // plan for two holds the Curator's two matches, which float down into the card from that plan in the
   // Pricing section as the page scrolls here (the Catalog flies them, and the card keeps their places
@@ -73,12 +47,12 @@ export const CommunitySection: React.FC = () => {
     .map((id) => MOCK_BOOKS.find((b) => b.id === id))
     .filter((b): b is Book => b !== undefined);
   const picksPlan = MOCK_PLANS.find((p) => p.bookCount === picks.length);
-  const picksReader = MOCK_TESTIMONIALS.find((t) => t.plan === picksPlan?.name);
+  const picksReader = testimonials.find((t) => t.plan === picksPlan?.name);
   // the others from the back of the list, so these readers' boxes differ from the plans' above
   const others = MOCK_BOOKS.filter((b) => !curator.ids.includes(b.id)).reverse();
   const boxes: Record<string, Book[]> = {};
   let used = 0;
-  for (const t of MOCK_TESTIMONIALS) {
+  for (const t of testimonials) {
     if (t === picksReader) {
       boxes[t.id] = picks;
     } else {
@@ -114,18 +88,18 @@ export const CommunitySection: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div>
             <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">
-              Reader Community
+              {tx('eyebrow')}
             </span>
-            <h2 className="premotio-h2 text-[#1d1d1f] mt-2"><ScrollWords text="Loved by 12,000+ readers" /></h2>
+            <h2 className="premotio-h2 text-[#1d1d1f] mt-2"><ScrollWords text={tx('title')} /></h2>
           </div>
           <p className="text-sm text-[#6e6e73] max-w-sm">
-            Real notes from members unboxing new hardcover reads every month.
+            {tx('subtitle')}
           </p>
         </div>
 
         {/* Testimonial Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {MOCK_TESTIMONIALS.map((t, idx) => (
+          {testimonials.map((t, idx) => (
             <motion.div
               key={t.id}
               initial={{ opacity: 0, y: 20 }}
