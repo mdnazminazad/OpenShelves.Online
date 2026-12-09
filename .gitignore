@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local deployment credentials (never commit secrets)
+.deploy.env
+.env
+.env.*
+!.env.example

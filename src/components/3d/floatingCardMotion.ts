@@ -120,7 +120,7 @@ export function floatingCardPose(
   if (c.path === 'burst') {
     out.alpha = smoothstep(0.05, 0.32, u) * (1 - smoothstep(0.86, 1, u));
     out.emerge = 1 - smoothstep(0.08, 0.45, u);
-    const streak = reduce ? 0 : lerp(34, 3, smoothstep(0.18, 0.7, u)) * scale;
+    const streak = reduce ? 0 : lerp(12, 1.5, smoothstep(0.18, 0.7, u)) * scale;
     out.streakX = dx * streak;
     out.streakY = dy * streak;
     // mostly facing the screen, leaning and turning a little
@@ -130,7 +130,7 @@ export function floatingCardPose(
   } else {
     out.alpha = smoothstep(0.0, 0.08, u) * (1 - smoothstep(0.92, 1, u));
     out.emerge = 0;
-    const streak = reduce ? 0 : 7 * c.speed * scale; // a light blur in the direction of travel
+    const streak = reduce ? 0 : 5 * c.speed * scale; // a light blur in the direction of travel
     out.streakX = dx * streak;
     out.streakY = dy * streak;
     out.rx = Math.sin(t * 0.21 + c.rot[0] * 3) * 0.35;

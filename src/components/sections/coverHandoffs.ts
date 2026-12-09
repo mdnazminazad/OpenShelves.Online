@@ -198,3 +198,31 @@ export const pricingHandoff = createLeg();
  * reader's card shows them once they land.
  */
 export const communityHandoff = createLeg();
+
+/** The reader's card → the FAQ section, under its introduction. Flown by the Catalog as well. */
+export const faqHandoff = createLeg();
+
+/**
+ * The FAQ section → the send-off's black box, where they stand while its band of covers spins around
+ * them, and go out with the others into its swirl. Flown by the Catalog as well; the send-off draws
+ * them from the moment they land.
+ */
+export const sendOffHandoff = createLeg();
+
+/**
+ * Whether the Curator's matches in the send-off are at rest in its box (not out in its swirl, or not
+ * there at all). Kept up to date by the send-off, so the Catalog only flies them back out of the box
+ * once they are back in it.
+ */
+export const sendOffPicks = { settled: true };
+
+type LegState = ReturnType<ReturnType<typeof createLeg>['get']>;
+
+/**
+ * Whether a section keeps its copy of a cover hidden because the cover is away: still on its way there
+ * on the leg that lands there (here), or gone on again on the next leg (onward), if there is one.
+ */
+export const coverAway = (here: LegState, onward: LegState | null, id: string) =>
+  here.on &&
+  here.ids.includes(id) &&
+  (!here.landed || (onward !== null && onward.on && onward.started && onward.ids.includes(id)));

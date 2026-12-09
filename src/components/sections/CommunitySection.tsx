@@ -5,7 +5,7 @@ import { Star } from 'lucide-react';
 import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { MOCK_PLANS } from '../../api/plans';
-import { communityHandoff, curatorHandoff } from './coverHandoffs';
+import { communityHandoff, coverAway, curatorHandoff, faqHandoff } from './coverHandoffs';
 
 interface Testimonial {
   id: string;
@@ -64,9 +64,11 @@ export const CommunitySection: React.FC = () => {
   // Each reader's month's box peeks over the corner of their card, as covers. The first reader on the
   // plan for two holds the Curator's two matches, which float down into the card from that plan in the
   // Pricing section as the page scrolls here (the Catalog flies them, and the card keeps their places
-  // empty until they land); the other readers hold some of the other books
+  // empty until they land), and scrolling on, float on down into the FAQ section; the other readers
+  // hold some of the other books
   const curator = useSyncExternalStore(curatorHandoff.subscribe, curatorHandoff.get);
   const flight = useSyncExternalStore(communityHandoff.subscribe, communityHandoff.get);
+  const onward = useSyncExternalStore(faqHandoff.subscribe, faqHandoff.get);
   const picks = curator.ids
     .map((id) => MOCK_BOOKS.find((b) => b.id === id))
     .filter((b): b is Book => b !== undefined);
@@ -85,7 +87,6 @@ export const CommunitySection: React.FC = () => {
       used += count;
     }
   }
-  const coverAway = (id: string) => flight.on && flight.ids.includes(id) && !flight.landed;
 
   return (
     <section
@@ -154,7 +155,7 @@ export const CommunitySection: React.FC = () => {
                         className="absolute left-1/2 top-1/2 w-[33px] h-11 object-cover rounded-[4px] shadow-[0_6px_14px_rgba(0,0,0,0.14)]"
                         style={{
                           transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${tilt}deg)`,
-                          opacity: pick && coverAway(book.id) ? 0 : 1,
+                          opacity: pick && coverAway(flight, onward, book.id) ? 0 : 1,
                         }}
                       />
                     );

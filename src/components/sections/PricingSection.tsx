@@ -6,7 +6,7 @@ import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
-import { communityHandoff, curatorHandoff, pricingHandoff } from './coverHandoffs';
+import { communityHandoff, coverAway, curatorHandoff, pricingHandoff } from './coverHandoffs';
 
 interface PricingSectionProps {
   onSelectPlan: (plan: SubscriptionPlan, cycle: 'monthly' | 'annual') => void;
@@ -50,10 +50,6 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
       used += plan.bookCount;
     }
   }
-  const coverAway = (id: string) =>
-    flight.on &&
-    flight.ids.includes(id) &&
-    (!flight.landed || (onward.on && onward.started && onward.ids.includes(id)));
 
   return (
     <section
@@ -139,7 +135,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                           className="absolute left-1/2 top-1/2 w-[54px] h-[72px] object-cover rounded-[6px] shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
                           style={{
                             transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${tilt}deg)`,
-                            opacity: pick && coverAway(book.id) ? 0 : 1,
+                            opacity: pick && coverAway(flight, onward, book.id) ? 0 : 1,
                           }}
                         />
                       );

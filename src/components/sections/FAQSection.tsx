@@ -1,12 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FAQ_DATA } from '../../data/faqData';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
+import { MOCK_BOOKS } from '../../api/books';
+import type { Book } from '../../api/books';
+import { coverAway, curatorHandoff, faqHandoff, sendOffHandoff } from './coverHandoffs';
+
+/** where cover k of n lies under the introduction: a casual pair, the second a little lower */
+const pile = (k: number, n: number) => {
+  const c = k - (n - 1) / 2;
+  return { dx: c * 44, dy: c * 10, tilt: c * 13 - 1 };
+};
 
 export const FAQSection: React.FC = () => {
   const [openId, setOpenId] = useState<string | null>('faq-1');
+
+  // The Curator's two matches come to rest under the introduction: they float down here from the
+  // reader's card in the Community section as the page scrolls (the Catalog flies them, and their
+  // places here stay empty until they land), and scrolling on, fly on into the send-off's black box
+  const curator = useSyncExternalStore(curatorHandoff.subscribe, curatorHandoff.get);
+  const flight = useSyncExternalStore(faqHandoff.subscribe, faqHandoff.get);
+  const onward = useSyncExternalStore(sendOffHandoff.subscribe, sendOffHandoff.get);
+  const picks = curator.ids
+    .map((id) => MOCK_BOOKS.find((b) => b.id === id))
+    .filter((b): b is Book => b !== undefined);
 
   const toggleFAQ = (id: string) => {
     setOpenId(openId === id ? null : id);
@@ -35,6 +54,30 @@ export const FAQSection: React.FC = () => {
               Contact support
             </Button>
           </div>
+
+          {/* The Curator's matches, at rest under the introduction */}
+          {picks.length > 0 && (
+            <div className="relative w-[124px] h-[104px]" aria-hidden="true">
+              {picks.map((book, k) => {
+                const { dx, dy, tilt } = pile(k, picks.length);
+                return (
+                  <img
+                    key={book.id}
+                    src={book.coverImage}
+                    alt=""
+                    draggable={false}
+                    data-faq-cover={book.id}
+                    data-tilt={tilt}
+                    className="absolute left-1/2 top-1/2 w-[60px] h-20 object-cover rounded-[6px] shadow-[0_8px_18px_rgba(0,0,0,0.14)]"
+                    style={{
+                      transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) rotate(${tilt}deg)`,
+                      opacity: coverAway(flight, onward, book.id) ? 0 : 1,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-8 border-b border-[#1d1d1f]/10">

@@ -71,6 +71,11 @@ const makeSeeds = (cfgs: HeroCardConfig[]): CardSeed[] => {
 // The plane is drawn larger than the cover (uPad) so blur can spill past its edges.
 const PAD = 1.7;
 
+// Depth of field while the covers float: sharp from SWIRL_FOCUS (a little in front of the headline)
+// toward you, softening the further back a cover is, softest SWIRL_DEPTH behind that (world units)
+const SWIRL_FOCUS = 150;
+const SWIRL_DEPTH = 1650;
+
 // names shown beside each formation, in order: carousel, ring, shelf, drum, field, stack
 const FORM_LABELS = ['Thrillers', 'Romance', 'Classics', 'Sci-fi', 'Fantasy', 'Poetry'];
 
@@ -705,8 +710,11 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
         ry = lerp(ry, Math.round(ry / (Math.PI * 2)) * Math.PI * 2, face);
         rz = lerp(rz, 0, face);
         z += h * 90 * (1 - mix);
-        const swirlDof = clamp(Math.abs(z + 40) / 650);
-        const swirlBlur = Math.pow(swirlDof, 1.4) * 0.02 + (1 - ci) * 0.05 + emerge * 0.06;
+        // how far back the cover is: 0 at the focus or nearer, 1 far behind it. Its blur and its
+        // motion streak both grow with that, so the near covers stay crisp and the distant ones soften
+        const far = clamp((SWIRL_FOCUS - z) / SWIRL_DEPTH);
+        const swirlBlur = far * far * 0.03 + (1 - ci) * 0.05 + emerge * 0.012;
+        const streakK = lerp(0.25, 1, far);
 
         // --- layouts: wall → formations; each cover sets off a little after the others and
         //     arcs toward the camera on the way, so the flights read as a swarm ---
@@ -767,8 +775,8 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
         }
         // longer smears while the covers are bursting out of the centre, normal once laid out
         // idle: a fixed outward streak (frame-rate independent); laid out: the measured motion
-        const mx = lerp(idleSx, vx * 0.02, mix) + pointer.vx * 0.06 * near;
-        const my = lerp(-idleSy, vy * 0.02, mix) - pointer.vy * 0.06 * near;
+        const mx = lerp(idleSx * streakK, vx * 0.02, mix) + pointer.vx * 0.06 * near;
+        const my = lerp(-idleSy * streakK, vy * 0.02, mix) - pointer.vy * 0.06 * near;
 
         // screen smear → cover-UV smear (solve against the cover's on-screen axes), capped and smoothed
         const det = ax * by - ay * bx;
@@ -779,7 +787,7 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
           uy = (ax * my - ay * mx) / det;
         }
         const len = Math.hypot(ux, uy);
-        const cap = lerp(0.3, 0.14, mix);
+        const cap = lerp(0.12, 0.14, mix);
         if (len > cap) {
           ux = (ux / len) * cap;
           uy = (uy / len) * cap;
@@ -792,7 +800,7 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
 
         // blur: depth of field, plus a burst wherever the cursor passes quickly
         c.wake += (near * pointerSpeed - c.wake) * ease(c.wake < near * pointerSpeed ? 18 : 3.5);
-        const blur = lerp(swirlBlur, layoutBlur, mix) * (1 - h) + c.wake * 0.06;
+        const blur = lerp(swirlBlur, layoutBlur, mix) * (1 - h) + c.wake * 0.035;
         u.uBlur.value = reduce ? 0 : blur;
         u.uAlpha.value = ci * lerp(streamA, 1, mix) * lerp(1, poseR.a, mix) * (z < -camDist * 3 ? 0 : 1);
       }

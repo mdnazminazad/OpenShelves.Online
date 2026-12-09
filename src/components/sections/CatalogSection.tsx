@@ -5,18 +5,31 @@ import { MOCK_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Star, Eye, Plus, Check } from 'lucide-react';
-import { catalogHandoff, communityHandoff, curatorHandoff, curatorLanding, pricingHandoff } from './coverHandoffs';
+import {
+  catalogHandoff,
+  communityHandoff,
+  curatorHandoff,
+  curatorLanding,
+  faqHandoff,
+  pricingHandoff,
+  sendOffHandoff,
+  sendOffPicks,
+} from './coverHandoffs';
 import {
   catalogBox,
   centreOf,
   clamp,
   communityCover,
   curatorThumb,
+  faqCover,
   flight,
   lerp,
   pricingCover,
+  sendOffSpot,
   smooth,
+  spotOf,
 } from './coverFlight';
+import type { Spot } from './coverFlight';
 
 interface CatalogSectionProps {
   onInspectBook: (book: Book) => void;
@@ -30,6 +43,82 @@ const BADGE =
 
 // the navbar's lower edge on screen, and a little air: a cover lifting off the grid stays below it
 const CEILING = 76 + 12;
+
+/** a leg of the Curator's matches' trip on down the page from the grid */
+type Leg = {
+  /** the leg's store, which tells the sections at either end where the covers are */
+  handoff: typeof pricingHandoff;
+  /** a cover's place at the leg's end, if it has one there */
+  spot: (id: string) => Spot | null;
+  /** where on the screen (a share of its height) the place they leave is as they lift off */
+  liftAt: number;
+  /** and where this leg's place is as they land */
+  landAt: number;
+  /** how far into the leg they reach their new size */
+  growBy: number;
+  /** their paths' sway and spin */
+  seed: number;
+  /** corners and shadow on screen (offset, blur, darkness), at rest at the leg's end */
+  look: { round: number; oy: number; blur: number; alpha: number };
+  /** whether the leg's end is keeping the covers for now, once they have landed there */
+  hold?: () => boolean;
+  /** the right-hand cover leads (on a leg that travels right); otherwise the left-hand one does */
+  rightLeads?: boolean;
+};
+
+/**
+ * The legs, in order. Each takes those of the covers that have a place at its end, from a moment
+ * after they have settled where the previous leg left them, until they land in that place.
+ */
+const LEGS: Leg[] = [
+  {
+    // into the tray of the Pricing section's plan for two. The two are far apart, so the covers float
+    // along with the reader most of the way; they shrink to the tray's covers straight away, so they
+    // hide little of the page passing under them, and cross on the way, one swooping under the other
+    handoff: pricingHandoff,
+    spot: (id) => spotOf(pricingCover(id)),
+    liftAt: 0.45,
+    landAt: 0.5,
+    growBy: 0.18,
+    seed: 403,
+    look: { round: 6, oy: 8, blur: 18, alpha: 0.12 },
+  },
+  {
+    // on to the card of a reader on that plan in the Community section; they part a little on the way
+    handoff: communityHandoff,
+    spot: (id) => spotOf(communityCover(id)),
+    liftAt: 0.3,
+    landAt: 0.5,
+    growBy: 1,
+    seed: 744,
+    look: { round: 4, oy: 6, blur: 14, alpha: 0.14 },
+  },
+  {
+    // on to rest under the FAQ section's introduction, gliding down side by side
+    handoff: faqHandoff,
+    spot: (id) => spotOf(faqCover(id)),
+    liftAt: 0.3,
+    landAt: 0.6,
+    growBy: 1,
+    seed: 1922,
+    look: { round: 6, oy: 8, blur: 18, alpha: 0.14 },
+  },
+  {
+    // and last, tossed across the screen in an arc into the send-off's black box as it rises into view,
+    // landing as it pins. They stand there while the band of covers spins around them, then go out
+    // with the others into its swirl; the send-off draws them from the moment they land, and keeps
+    // them until they are back in the box
+    handoff: sendOffHandoff,
+    spot: sendOffSpot,
+    liftAt: 0.3,
+    landAt: 0.5,
+    growBy: 1,
+    seed: 2559,
+    look: { round: 6, oy: 14, blur: 30, alpha: 0.22 },
+    hold: () => !sendOffPicks.settled,
+    rightLeads: true,
+  },
+];
 
 export const CatalogSection: React.FC<CatalogSectionProps> = ({
   onInspectBook,
@@ -45,12 +134,14 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       ? MOCK_BOOKS
       : MOCK_BOOKS.filter((b) => b.genre.toLowerCase() === selectedGenre.toLowerCase());
 
-  /* ---- the Curator's matches flying on into the grid, into the plan for two, and to a reader ----
+  /* ---- the Curator's matches flying on into the grid, and on down the page from there ----
    * Once the covers have settled in the Curator's result cards, scrolling on lifts them out again one
    * after the other and floats them down into their own cards here, growing from thumbnails to full
    * covers while the page moves up under them. A little further on they lift off once more, shrink to
-   * small covers and float down with the reader into the tray of the Pricing section's plan for two,
-   * and after a moment there, on again to the card of a reader on that plan in the Community section.
+   * small covers and float down with the reader into the tray of the Pricing section's plan for two;
+   * after a moment there, on again to the card of a reader on that plan in the Community section; from
+   * there down to rest under the FAQ section's introduction; and last into the send-off's black box
+   * (the legs listed in LEGS above).
    * While they travel they are drawn in a fixed layer above the sections (under the navbar); the
    * section they left hides its copies, and the one they are heading for keeps an empty place until
    * they land. Scrolling back flies them home again. */
@@ -79,8 +170,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     let raf = 0;
     let last = performance.now();
     let cs = -1; // eased progress of the flight in from the Curator
-    let qs = -1; // and of the flight on to the plan
-    let ds = -1; // and of the flight on from there to a reader's card
+    const ls = LEGS.map(() => -1); // and of each leg on from the grid
     const holds = MOCK_BOOKS.map(() => 0); // frames each cover stays up after it stops
     let flyShown = false;
 
@@ -105,12 +195,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       // wide screens only, as for the other flights; elsewhere every cover simply stays in place
       if (reduce || window.innerWidth < 1024) {
         catalogHandoff.setFlight(false, false, true);
-        pricingHandoff.setFlight(false, false, true, []);
-        communityHandoff.setFlight(false, false, true, []);
+        LEGS.forEach((leg, i) => {
+          leg.handoff.setFlight(false, false, true, []);
+          ls[i] = -1;
+        });
         showFlyers(false);
         cs = -1;
-        qs = -1;
-        ds = -1;
         return;
       }
 
@@ -120,8 +210,6 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       const present = presentRef.current;
       const flying = cur.ids.filter((id) => present.includes(id));
       const movers = flying.filter((id) => !(cur.on && !cur.landed && cur.pool.includes(id)));
-      // and those of them that go on into the Pricing section's plan for two
-      const planBound = flying.filter((id) => pricingCover(id) !== null);
 
       // from a moment after the covers have landed in the Curator, until the grid's covers are a
       // little below the middle of the screen
@@ -134,41 +222,42 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       const landed = cs >= 0.995;
       catalogHandoff.setFlight(true, cs > 0, landed);
 
-      // on into the plan: once they have rested in the grid for a moment (until its covers are a
-      // little above the middle of the screen), until the plan's tray is about the middle of it. The
-      // two are far apart, so the covers float along with the reader most of the way
-      const tray = planBound.length > 0 ? pricingCover(planBound[0]) : null;
-      const trayY = tray ? scrollY + centreOf(tray).y : 0; // its centre on the page
-      const onStart = lead ? Math.max(end + vh * 0.15, leadY - vh * 0.45) : end + vh * 0.15;
-      const onEnd = tray ? Math.max(onStart + vh * 0.5, trayY - vh * 0.5) : onStart + vh;
-      qs = follow(qs, clamp((scrollY - onStart) / (onEnd - onStart)), dt);
-      const arrived = qs >= 0.995;
-      pricingHandoff.setFlight(true, qs > 0, arrived, planBound);
+      // then each leg on: once the covers have rested a moment where the last one left them (until
+      // that place is a little above the middle of the screen), until its own place is about the
+      // middle of it
+      const legNow: Array<{ ids: string[]; p: number; done: boolean }> = [];
+      let bound = flying;
+      let fromY = lead ? leadY : NaN; // the centre on the page of the place they leave
+      let fromEnd = end; // and where the leg that brought them there ended
+      for (let i = 0; i < LEGS.length; i++) {
+        const leg = LEGS[i];
+        bound = bound.filter((id) => leg.spot(id) !== null);
+        const spot = bound.length > 0 ? leg.spot(bound[0]) : null;
+        const spotY = spot ? spot.pageY : NaN;
+        const s0 = Number.isNaN(fromY)
+          ? fromEnd + vh * 0.15
+          : Math.max(fromEnd + vh * 0.15, fromY - vh * leg.liftAt);
+        const s1 = Number.isNaN(spotY) ? s0 + vh : Math.max(s0 + vh * 0.5, spotY - vh * leg.landAt);
+        // (unless the leg's end is keeping them for now)
+        if (!(ls[i] >= 0.995 && leg.hold?.())) ls[i] = follow(ls[i], clamp((scrollY - s0) / (s1 - s0)), dt);
+        const done = ls[i] >= 0.995;
+        leg.handoff.setFlight(true, ls[i] > 0, done, bound);
+        legNow.push({ ids: bound, p: ls[i], done });
+        fromY = spotY;
+        fromEnd = s1;
+      }
 
-      // and on again to the card of a reader on that plan in the Community section: once they have
-      // sat in the tray for a moment (until it is a little above the middle of the screen), until the
-      // card's covers are about the middle of it
-      const readerBound = planBound.filter((id) => communityCover(id) !== null);
-      const card = readerBound.length > 0 ? communityCover(readerBound[0]) : null;
-      const downStart = tray ? Math.max(onEnd + vh * 0.15, trayY - vh * 0.3) : onEnd + vh * 0.15;
-      const downEnd = card
-        ? Math.max(downStart + vh * 0.5, scrollY + centreOf(card).y - vh * 0.5)
-        : downStart + vh;
-      ds = follow(ds, clamp((scrollY - downStart) / (downEnd - downStart)), dt);
-      const delivered = ds >= 0.995;
-      communityHandoff.setFlight(true, ds > 0, delivered, readerBound);
-
-      // each cover is drawn here while it travels (into the grid, on into the plan, or on to the
-      // reader), and for a couple of frames after it reaches either end, so the section there (which
-      // shows its own copy from its next frame) never blinks
+      // each cover is drawn here while it travels (into the grid, or on along a leg), and for a
+      // couple of frames after it reaches either end, so the section there (which shows its own copy
+      // from its next frame) never blinks
       const shown = MOCK_BOOKS.map((book, bi) => {
         if (!movers.includes(book.id)) {
           holds[bi] = 0;
           return false;
         }
-        const toReader = readerBound.includes(book.id) && ds > 0;
-        const toPlanNow = planBound.includes(book.id) && qs > 0;
-        const moving = toReader ? !delivered : toPlanNow ? !arrived : cs > 0 && !landed;
+        // on the furthest leg it has set off on, or else into the grid
+        let moving = cs > 0 && !landed;
+        for (const leg of legNow) if (leg.p > 0 && leg.ids.includes(book.id)) moving = !leg.done;
         if (moving) holds[bi] = 2;
         else if (holds[bi] > 0) holds[bi]--;
         return moving || holds[bi] > 0;
@@ -186,33 +275,16 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         const thumb = curatorThumb(id);
         const box = catalogBox(id);
         if (!thumb || !box) return null;
-        const cover = planBound.includes(id) ? pricingCover(id) : null;
-        const reader = readerBound.includes(id) ? communityCover(id) : null;
         return {
           // the Curator's thumbnail, upright, at its own width and height
           from: { ...centreOf(thumb), sx: thumb.offsetWidth / W, sy: thumb.offsetHeight / H, ry: 0, rz: 0 },
           // the cover slot of its card here, at full size
           to: { ...centreOf(box), sx: 1, sy: 1, ry: 0, rz: 0 },
-          // its place in the plan's tray: a small cover, turned a little
-          on: cover
-            ? {
-                ...centreOf(cover),
-                sx: cover.offsetWidth / W,
-                sy: cover.offsetHeight / H,
-                ry: 0,
-                rz: Number(cover.dataset.tilt) || 0,
-              }
-            : null,
-          // its place on the reader's card: smaller still, turned a little
-          down: reader
-            ? {
-                ...centreOf(reader),
-                sx: reader.offsetWidth / W,
-                sy: reader.offsetHeight / H,
-                ry: 0,
-                rz: Number(reader.dataset.tilt) || 0,
-              }
-            : null,
+          // its place at the end of each leg it goes on along: a smaller cover, turned a little
+          spots: LEGS.map((leg, i) => {
+            const at = legNow[i].ids.includes(id) ? leg.spot(id) : null;
+            return at ? { x: at.x, y: at.y, sx: at.w / W, sy: at.h / H, ry: 0, rz: at.tilt } : null;
+          }),
         };
       });
 
@@ -236,41 +308,32 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         let badge = clamp((hi - 0.6) / 0.4); // the card's badge comes up as it lands
         // once it has left the grid, its shadow on screen: offset, blur, darkness
         let sh: [number, number, number] | null = null;
-        if (r.on && qs > 0) {
-          // on into the plan, from wherever it is (a quick jump may catch it on its way in): they
-          // leave the grid together, shrink to the tray's covers straight away (so they hide little
-          // of the page passing under them), and settle into it one after the other
-          const t = clamp(qs / (n > 1 ? 1 - (0.12 * (n - 1 - k)) / (n - 1) : 1));
+        for (let i = 0; i < LEGS.length; i++) {
+          const spot = r.spots[i];
+          if (!spot || legNow[i].p <= 0) continue;
+          // on along this leg, from wherever it is (a quick jump may catch it on its way along the
+          // one before): they set off together, and settle one after the other, the one in front
+          // (in the direction they travel) first
+          const { growBy, seed, look, rightLeads } = LEGS[i];
+          const ahead = rightLeads ? k : n - 1 - k;
+          const t = clamp(legNow[i].p / (n > 1 ? 1 - (0.12 * ahead) / (n - 1) : 1));
           const ho = smooth(t);
-          const grow = smooth(clamp(t / 0.18));
-          const p = flight(pose, r.on, ho, k + 403, grow);
-          // early on, while it is still large, it stays clear of the navbar even if the page is
-          // scrolled up quickly under it; later it may pass under it to a tray already high up
-          const minY = CEILING + (H * p.sy) / 2;
-          if (p.y < minY) p.y = lerp(minY, p.y, smooth(clamp((ho - 0.4) / 0.3)));
-          round = lerp(round, 6, grow);
-          sh = [8 * ho + 8 * p.arc, 18 * ho + 12 * p.arc, 0.12 * ho + 0.16 * p.arc];
-          blur = (0.6 * p.arc) / p.sy;
-          badge *= 1 - clamp(grow * 2); // and the badge goes as it shrinks
-          pose = p;
-        }
-        if (r.down && ds > 0) {
-          // on again to the reader's card, from wherever it is: they leave the tray together, part
-          // a little on the way and settle onto the card one after the other
-          const t = clamp(ds / (n > 1 ? 1 - (0.12 * (n - 1 - k)) / (n - 1) : 1));
-          const ho = smooth(t);
-          const p = flight(pose, r.down, ho, k + 744);
-          const minY = CEILING + (H * p.sy) / 2;
-          if (p.y < minY) p.y = lerp(minY, p.y, smooth(clamp((ho - 0.4) / 0.3)));
-          round = lerp(round, 4, ho);
-          const was = sh ?? [0, 0, 0];
+          const grow = smooth(clamp(t / growBy));
+          const p = flight(pose, spot, ho, k + seed, grow);
+          // it stays clear of the navbar even if the page is scrolled up quickly under it; only later,
+          // and only as far as its place if that is already high up, may it pass under it
+          const ceiling = CEILING + (H * p.sy) / 2;
+          const minY = Math.min(ceiling, lerp(ceiling, spot.y, smooth(clamp((ho - 0.4) / 0.3))));
+          if (p.y < minY) p.y = minY;
+          round = lerp(round, look.round, grow);
+          const was: [number, number, number] = sh ?? [0, 0, 0];
           sh = [
-            lerp(was[0], 6, ho) + 6 * p.arc,
-            lerp(was[1], 14, ho) + 10 * p.arc,
-            lerp(was[2], 0.14, ho) + 0.14 * p.arc,
+            lerp(was[0], look.oy, ho) + look.oy * p.arc,
+            lerp(was[1], look.blur, ho) + 0.7 * look.blur * p.arc,
+            lerp(was[2], look.alpha, ho) + 0.15 * p.arc,
           ];
           blur = (0.6 * p.arc) / p.sy;
-          badge *= 1 - clamp(ho * 2);
+          badge *= 1 - clamp(grow * 2); // the grid card's badge goes as it shrinks
           pose = p;
         }
         if (sh) {
@@ -297,8 +360,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       cancelAnimationFrame(raf);
       // never leave covers hidden at either end that nobody is drawing
       catalogHandoff.setFlight(false, false, true);
-      pricingHandoff.setFlight(false, false, true, []);
-      communityHandoff.setFlight(false, false, true, []);
+      for (const leg of LEGS) leg.handoff.setFlight(false, false, true, []);
     };
   }, []);
 

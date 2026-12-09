@@ -1,11 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { MOCK_BOOKS } from '../../api/books';
+import type { Book } from '../../api/books';
 import { Button } from '../ui/Button';
+import { coverAway, curatorHandoff, sendOffHandoff, sendOffPicks } from './coverHandoffs';
+import { sendOffBox, sendOffPick } from './coverFlight';
 
 /*
  * Closing scroll sequence (pinned):
- *   1. "Pick it once. → Get it monthly" with plan chips; on the right a black box holds a spinning band of covers
+ *   1. "Pick it once. → Get it monthly" with plan chips; on the right (under them on narrower screens) a black box holds a spinning band of covers
+ *      around the Curator's matches, which stand in its middle (flown in from the FAQ section by the Catalog)
  *   2. scrolling on, the covers break out of the band and swirl outward around the box, which empties
  *   3. the box and text clear; the covers widen into a slow swirl around the whole screen and the closing
  *      headline settles in the middle (difference blend, so it inverts where covers pass behind it)
@@ -28,6 +32,13 @@ const CHIPS: string[][] = [
   ['Monthly', 'Every 2 months', 'Quarterly'],
 ];
 
+/** a cover's pose on the stage: centre, depth, turns (degrees) and scale */
+type Pose3 = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
+
+// how fast (share of the way per second) a match that has just landed in the box catches up with the
+// rest of the send-off, if it has already moved on
+const CATCH_UP = 2;
+
 interface SendOffSectionProps {
   onStartSubscription: () => void;
 }
@@ -42,12 +53,42 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [picked, setPicked] = useState([2, 0]);
 
+  // The Curator's matches stand in the middle of the box while the band spins around them, and go out
+  // with the other covers into the swirl. The Catalog flies them in from the FAQ section; until they
+  // land, their places stay empty
+  const curator = useSyncExternalStore(curatorHandoff.subscribe, curatorHandoff.get);
+  const picks = curator.ids
+    .map((id) => MOCK_BOOKS.find((b) => b.id === id))
+    .filter((b): b is Book => b !== undefined);
+  const pickIds = useRef<string[]>([]);
+  useEffect(() => {
+    pickIds.current = picks.map((b) => b.id);
+  });
+  const pickRefs = useRef<Array<HTMLDivElement | null>>([]);
+
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     let sv = NaN;
     let last = performance.now();
     let clock = 0;
+    // each match's own share of the burst and of the opening (see below), and how many frames it has
+    // been here
+    const phases = new Map<string, { b: number; o: number; here: number }>();
+    const toward = (cur: number, target: number, dt: number) =>
+      cur < target ? Math.min(target, cur + CATCH_UP * dt) : Math.max(target, cur - CATCH_UP * dt);
+
+    // where the copy ends on the stage: on narrower screens the box goes under it. Measured again
+    // whenever the copy or the screen changes size
+    let below = 0;
+    const measure = () => {
+      const el = leftRef.current;
+      below = el ? el.offsetTop + el.offsetHeight : 0;
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (leftRef.current) ro.observe(leftRef.current);
+    window.addEventListener('resize', measure);
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -58,24 +99,37 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const rect = track.getBoundingClientRect();
-      if (rect.top > vh * 1.5 || rect.bottom < -vh * 0.5) return;
+      if (rect.top > vh * 1.5 || rect.bottom < -vh * 0.5) {
+        // out of sight: pick up from the scroll position when it comes back. The matches are in the
+        // box until it has played, and out in the swirl after
+        sv = NaN;
+        const played = rect.top < 0;
+        phases.forEach((ph) => {
+          ph.b = played ? 1 : 0;
+          ph.o = played ? 1 : 0;
+          ph.here = 4;
+        });
+        sendOffPicks.settled = !played;
+        return;
+      }
       if (!reduce) clock += dt;
 
       const target = -rect.top / vh;
       sv = Number.isNaN(sv) || reduce ? target : sv + (target - sv) * (1 - Math.exp(-6 * dt));
       const s = sv;
-      const small = vw < 1024;
 
       const burst = ease(clamp((s - 0.55) / 1.0)); // band → orbit around the box
       const open = ease(clamp((s - 1.55) / 1.0)); // orbit → screen-wide swirl, headline in
 
       // box rectangle (16:9)
-      const bw = small ? vw * 0.9 : vw * 0.37;
-      const bh = bw * 0.5625;
-      const bx = small ? vw * 0.05 : vw * 0.58;
-      const by = small ? vh * 0.5 : vh * 0.5 - bh / 2;
-      const bcx = bx + bw / 2;
-      const bcy = by + bh / 2;
+      const geo = sendOffBox(vw, vh, below);
+      const { small } = geo;
+      const bw = geo.w;
+      const bh = geo.h;
+      const bx = geo.x;
+      const by = geo.y;
+      const bcx = geo.cx;
+      const bcy = geo.cy;
 
       const box = boxRef.current;
       if (box) {
@@ -89,9 +143,9 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
       const fr = frameRef.current;
       if (fr) {
         fr.style.left = `${bx + bw * 0.09}px`;
-        fr.style.top = `${by - bh * 0.24}px`;
+        fr.style.top = `${by - bh * geo.frame}px`;
         fr.style.width = `${bw * 0.82}px`;
-        fr.style.height = `${bh * 1.48}px`;
+        fr.style.height = `${bh * (1 + 2 * geo.frame)}px`;
         fr.style.opacity = String((1 - open) * 0.9);
       }
       const left = leftRef.current;
@@ -115,36 +169,28 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
       }
 
       // covers
-      const cw = small ? Math.max(40, bw * 0.1) : bw * 0.115;
-      const ch = cw * 1.33;
-      COVERS.forEach((_, i) => {
-        const el = cardRefs.current[i];
-        if (!el) return;
+      const cw = geo.cw;
+      const ch = geo.ch;
+      // where they swirl around once the band bursts: the box, or on narrower screens, where the box
+      // goes under the copy, no lower than its usual place half-way down, so the swirl stays on screen
+      const ocy = small ? Math.min(bcy, vh * 0.5 + bh / 2) : bcy;
+      // a cover's angle around the band, from its place (a share of a turn)
+      const ring = (slot: number) => slot * Math.PI * 2 + clock * 0.35;
+      // a cover's way from where it rests (1), out into the orbit around the box as the band bursts
+      // (b, 0 → 1), and on into the wide swirl as the send-off opens (o, 0 → 1); i picks its own
+      // random numbers, slot its place around the swirls
+      const place = (el: HTMLDivElement, i: number, slot: number, rest: Pose3, b: number, o: number) => {
         const r1 = rnd(i);
         const r2 = rnd(i + 40);
         const r3 = rnd(i + 80);
-
-        // 1. band: covers standing in a ring, facing out, seen from above at an angle, spinning
-        const a = (i / COUNT) * Math.PI * 2 + clock * 0.35;
-        const R = bw * 0.36;
-        const lx = Math.cos(a) * R;
-        const lz = Math.sin(a) * R;
-        const band = {
-          x: bcx + lx,
-          y: bcy + lz * 0.42, // nearer covers sit lower: we look down on the band
-          z: lz * 0.6,
-          rx: -28,
-          ry: 90 - (a * 180) / Math.PI,
-          rz: -6,
-          s: 1,
-        };
+        const a = ring(slot);
 
         // 2. orbit: loose swirl around the (now empty) box
         const a2 = a * 0.6 + r1 * 2 + clock * 0.12;
         const R2 = bw * (0.62 + r2 * 0.32);
         const orbit = {
           x: bcx + Math.cos(a2) * R2,
-          y: bcy + Math.sin(a2) * R2 * 0.72 + (r3 - 0.5) * 60,
+          y: ocy + Math.sin(a2) * R2 * 0.72 + (r3 - 0.5) * 60,
           z: (r3 - 0.5) * 320,
           rx: (r2 - 0.5) * 50,
           ry: (r1 - 0.5) * 70,
@@ -153,7 +199,7 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
         };
 
         // 3. wide swirl around the headline
-        const a3 = (i / COUNT) * Math.PI * 2 + r1 * 0.5 + clock * 0.07;
+        const a3 = slot * Math.PI * 2 + r1 * 0.5 + clock * 0.07;
         const R3 = 0.62 + r2 * 0.5;
         const wide = {
           x: vw / 2 + Math.cos(a3) * vw * 0.42 * R3,
@@ -165,9 +211,9 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
           s: small ? 1.6 : 2.1,
         };
 
-        const bi = ease(clamp(burst * 1.3 - r1 * 0.3)); // staggered departures
-        const oi = ease(clamp(open * 1.3 - r2 * 0.3));
-        const mixP = (p: typeof band, q: typeof band, t: number) => ({
+        const bi = ease(clamp(b * 1.3 - r1 * 0.3)); // staggered departures
+        const oi = ease(clamp(o * 1.3 - r2 * 0.3));
+        const mixP = (p: Pose3, q: Pose3, t: number) => ({
           x: lerp(p.x, q.x, t),
           y: lerp(p.y, q.y, t),
           z: lerp(p.z, q.z, t),
@@ -176,7 +222,7 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
           rz: lerp(p.rz, q.rz, t),
           s: lerp(p.s, q.s, t),
         });
-        const p = mixP(mixP(band, orbit, bi), wide, oi);
+        const p = mixP(mixP(rest, orbit, bi), wide, oi);
         // arc toward the viewer while travelling
         p.z += Math.sin(bi * Math.PI) * 220 + Math.sin(oi * Math.PI) * 260;
 
@@ -189,15 +235,70 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
         el.style.filter = reduce ? '' : `blur(${(depthBlur + travel * 1.6).toFixed(2)}px)`;
         // inside the box the band is hidden where it would poke out of the box
         el.style.zIndex = String(Math.round(p.z + 1000));
+      };
+
+      COVERS.forEach((_, i) => {
+        const el = cardRefs.current[i];
+        if (!el) return;
+        // 1. band: covers standing in a ring, facing out, seen from above at an angle, spinning
+        const a = ring(i / COUNT);
+        const R = bw * 0.36;
+        const lx = Math.cos(a) * R;
+        const lz = Math.sin(a) * R;
+        const band = {
+          x: bcx + lx,
+          y: bcy + lz * 0.42, // nearer covers sit lower: we look down on the band
+          z: lz * 0.6,
+          rx: -28,
+          ry: 90 - (a * 180) / Math.PI,
+          rz: -6,
+          s: 1,
+        };
+        place(el, i, i / COUNT, band, burst, open);
       });
+
+      // the Curator's matches: 1. standing in the middle of the band, facing you, then out with the
+      // others, from their own places between the band's
+      const flight = sendOffHandoff.get();
+      const ids = pickIds.current;
+      let settled = true;
+      ids.forEach((id, k) => {
+        const el = pickRefs.current[k];
+        if (!el) return;
+        const away = coverAway(flight, null, id); // still on its way here
+        let ph = phases.get(id);
+        if (!ph) {
+          ph = { b: 0, o: 0, here: 0 };
+          phases.set(id, ph);
+        }
+        ph.here = away ? 0 : ph.here + 1;
+        // its own share of the burst and of the opening: the send-off's, but one that lands after the
+        // send-off has moved on catches up with it rather than jumping (and none while away). It
+        // waits where it landed for the few frames the Catalog still draws it there
+        const moving = !away && ph.here > 3;
+        ph.b = away ? 0 : reduce ? burst : moving ? toward(ph.b, burst, dt) : ph.b;
+        ph.o = away ? 0 : reduce ? open : moving ? toward(ph.o, open, dt) : ph.o;
+        if (ph.b > 0 || ph.o > 0) settled = false;
+        const { dx, dy, tilt } = sendOffPick(k, ids.length, geo);
+        const stand = { x: bcx + dx, y: bcy + dy, z: 0, rx: 0, ry: 0, rz: tilt, s: 1 };
+        place(el, COUNT + k, (k + 0.5) / ids.length + 0.5 / COUNT, stand, ph.b, ph.o);
+        el.style.opacity = away ? '0' : '1';
+      });
+      // the Catalog flies them back out of the box only once they are back in it
+      sendOffPicks.settled = settled;
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      sendOffPicks.settled = true;
+    };
   }, []);
 
   return (
     <section ref={trackRef} id="contact" className="relative h-[420vh] w-full bg-[#f5f5f7] border-t border-[#1d1d1f]/10">
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#f5f5f7] isolate">
+      <div data-sendoff-stage className="sticky top-0 h-screen w-full overflow-hidden bg-[#f5f5f7] isolate">
         {/* left copy with plan chips */}
         <div
           ref={leftRef}
@@ -245,6 +346,20 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
               }}
               className="absolute left-0 top-0 rounded-[6px] overflow-hidden bg-white shadow-[0_14px_30px_rgba(0,0,0,0.22)] will-change-transform"
               style={{ width: 60, height: 80 }}
+            >
+              <img src={book.coverImage} alt="" className="w-full h-full object-cover" draggable={false} />
+            </div>
+          ))}
+          {/* the Curator's matches, standing in the middle of the box */}
+          {picks.map((book, k) => (
+            <div
+              key={book.id}
+              ref={(el) => {
+                pickRefs.current[k] = el;
+              }}
+              data-sendoff-cover={book.id}
+              className="absolute left-0 top-0 rounded-[6px] overflow-hidden bg-white shadow-[0_14px_30px_rgba(0,0,0,0.22)] will-change-transform"
+              style={{ width: 60, height: 80, opacity: 0 }}
             >
               <img src={book.coverImage} alt="" className="w-full h-full object-cover" draggable={false} />
             </div>
