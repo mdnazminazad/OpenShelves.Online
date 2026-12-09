@@ -30,6 +30,7 @@ const schema = z
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
     UPLOAD_DIR: z.string().default('./uploads'),
     MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
+    MAX_FILE_UPLOAD_MB: z.coerce.number().positive().default(25),
     S3_ENDPOINT: z.string().default(''),
     S3_REGION: z.string().default('auto'),
     S3_BUCKET: z.string().default(''),
@@ -67,6 +68,7 @@ export const config = {
   idleMs: env.SESSION_IDLE_MINUTES * 60_000,
   absoluteMs: env.SESSION_ABSOLUTE_HOURS * 3_600_000,
   maxUploadBytes: Math.round(env.MAX_UPLOAD_MB * 1024 * 1024),
+  maxFileBytes: Math.round(env.MAX_FILE_UPLOAD_MB * 1024 * 1024),
   /** __Host- cookies need Secure, Path=/ and no Domain, so only when the API shares the site's host */
   cookiePrefix: env.NODE_ENV === 'production' && !env.COOKIE_DOMAIN ? '__Host-' : '',
 };

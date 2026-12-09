@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { CoverSwirl } from './components/3d/CoverSwirl';
+import { useHeroVisuals } from './visuals/useHeroVisuals';
 import { HeroSection } from './components/sections/HeroSection';
 import { LibraryShowcaseSection } from './components/sections/LibraryShowcaseSection';
 import { GenreFormationsSection } from './components/sections/GenreFormationsSection';
@@ -21,6 +22,8 @@ import type { Book } from './api/books';
 import type { SubscriptionPlan } from './api/plans';
 
 export function App() {
+  // the floating covers come from the admin's Homepage Visuals (or the built-in design)
+  const visuals = useHeroVisuals();
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [inspectedBook, setInspectedBook] = useState<Book | null>(null);
   const [selectedBooks, setSelectedBooks] = useState<Book[]>([]);
@@ -56,9 +59,13 @@ export function App() {
       />
 
       {/* Hero: covers swirl around the headline, then gather into a ring */}
-      <CoverSwirl>
-        <HeroSection onStartSubscription={() => handleOpenOnboarding()} />
-      </CoverSwirl>
+      {visuals.ready ? (
+        <CoverSwirl key={visuals.version} cards={visuals.cards} quick={visuals.preview}>
+          <HeroSection onStartSubscription={() => handleOpenOnboarding()} />
+        </CoverSwirl>
+      ) : (
+        <div className="h-screen w-full bg-[#f5f5f7]" aria-hidden="true" />
+      )}
 
       {/* Main Premotio-Inspired Editorial Sections */}
       <main className="relative z-10 bg-[#f5f5f7]">

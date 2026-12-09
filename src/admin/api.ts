@@ -3,11 +3,10 @@
  * CSRF token the server issued. See server/README.md for the security model.
  */
 
-const ORIGIN = ((import.meta.env.VITE_ADMIN_API_URL as string | undefined) ?? '').replace(/\/$/, '');
-const BASE = `${ORIGIN}/api/v1/admin`;
+import { API_ORIGIN } from '../lib/apiOrigin';
 
-/** Turns a server-relative media path into a full URL (the API may live on another subdomain) */
-export const assetUrl = (path: string | null | undefined) => (path ? `${ORIGIN}${path}` : null);
+export { assetUrl } from '../lib/apiOrigin';
+const BASE = `${API_ORIGIN}/api/v1/admin`;
 
 export type Role = 'super_admin' | 'librarian' | 'content_editor';
 export type Permission =
@@ -22,7 +21,10 @@ export type Permission =
   | 'media:upload'
   | 'media:delete'
   | 'activity:view'
-  | 'users:manage';
+  | 'users:manage'
+  | 'visuals:edit'
+  | 'visuals:publish'
+  | 'settings:manage';
 
 export interface AdminUser {
   id: string;
@@ -34,27 +36,67 @@ export interface AdminUser {
   permissions: Permission[];
 }
 
-export type BookStatus = 'draft' | 'published' | 'archived';
+export type BookStatus = 'draft' | 'published' | 'archived' | 'coming_soon';
+export type ReadingLevel = 'beginner' | 'intermediate' | 'advanced';
+export type BookFormat = 'physical' | 'ebook' | 'audiobook';
+export type Availability = 'available' | 'out_of_stock' | 'preorder' | 'coming_soon' | 'unavailable';
+export type LinkKind = 'buy' | 'read' | 'listen' | 'other';
+
+export interface BookLink {
+  kind: LinkKind;
+  label: string;
+  url: string;
+}
+export interface BookFile {
+  id: string;
+  kind: 'pdf' | 'audio';
+  label: string;
+  mime: string;
+  bytes: number;
+  originalName: string | null;
+  url: string;
+}
+export interface Tag {
+  id: string;
+  name: string;
+  slug: string;
+  books: number;
+}
 
 export interface Book {
   id: string;
   title: string;
   slug: string;
   isbn: string | null;
+  shortDescription: string | null;
   description: string | null;
+  publisher: string | null;
   pages: number | null;
   publishedYear: number | null;
   language: string;
   rating: number | null;
+  readingLevel: ReadingLevel | null;
+  formats: BookFormat[];
+  price: number | null;
+  currency: string;
+  availability: Availability;
+  metaTitle: string | null;
+  metaDescription: string | null;
   status: BookStatus;
   featured: boolean;
+  featuredPosition: number | null;
+  viewCount: number;
   categoryId: string | null;
   coverMediaId: string | null;
-  category: { id: string; name: string } | null;
-  authors: Array<{ id: string; name: string }>;
+  category: { id: string; name: string; slug: string } | null;
+  authors: Array<{ id: string; name: string; slug: string | null }>;
+  tags: Array<{ id: string; name: string; slug: string }>;
+  links: BookLink[];
+  files: BookFile[];
   coverUrl: string | null;
   thumbUrl: string | null;
   updatedByName: string | null;
+  deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -69,6 +111,7 @@ export interface Paged<T> {
 export interface Author {
   id: string;
   name: string;
+  slug: string | null;
   bio: string | null;
   books: number;
 }
@@ -131,7 +174,7 @@ async function loadCsrf() {
 
 type Options = { body?: unknown; form?: FormData; query?: Record<string, string | number | boolean | undefined | null> };
 
-export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, opts: Options = {}, retried = false): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, opts: Options = {}, retried = false): Promise<T> {
   const qs = opts.query
     ? '?' +
       Object.entries(opts.query)
@@ -168,5 +211,6 @@ export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: 
 
 export const get = <T>(path: string, query?: Options['query']) => api<T>('GET', path, { query });
 export const post = <T>(path: string, body?: unknown) => api<T>('POST', path, { body });
+export const put = <T>(path: string, body: unknown) => api<T>('PUT', path, { body });
 export const patch = <T>(path: string, body: unknown) => api<T>('PATCH', path, { body });
 export const del = <T>(path: string) => api<T>('DELETE', path);

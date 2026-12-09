@@ -1,0 +1,66 @@
+import type { VisualObject } from './visuals.js';
+
+// The shipped design: the same cards as src/data/heroCards.ts (a test keeps the two in step).
+const SCREENS = {
+  all: { mobile: {}, tablet: {}, desktop: {} },
+  tablet: { mobile: { visible: false }, tablet: {}, desktop: {} },
+  desktop: { mobile: { visible: false }, tablet: { visible: false }, desktop: {} },
+} as const;
+
+let counter = 0;
+const o = (src: string, shape: VisualObject['shape'], size: number, style: VisualObject['style'], speed: number, screens: keyof typeof SCREENS, name: string): VisualObject => ({
+  id: 'default-' + String(++counter).padStart(2, '0'),
+  name,
+  enabled: true,
+  kind: 'image',
+  src,
+  icon: null,
+  emoji: null,
+  color: '#ffffff',
+  shape,
+  size,
+  x: 0,
+  y: 0,
+  angle: null,
+  speed,
+  spin: 1,
+  direction: 'cw',
+  opacity: 1,
+  blur: 0,
+  style,
+  zIndex: 0,
+  responsive: structuredClone(SCREENS[screens]),
+});
+
+export const DEFAULT_OBJECTS: VisualObject[] = [
+  o('/covers/book_1.svg', 'portrait', 1.15, 'burst', 1.0, 'all', "book 1"),
+  o('/covers/poster_01.svg', 'square', 1.0, 'burst', 0.9, 'all', "poster 01"),
+  o('/covers/book_2.svg', 'tall', 0.95, 'drift', 0.8, 'all', "book 2"),
+  o('/covers/poster_02.svg', 'landscape', 1.1, 'burst', 1.15, 'all', "poster 02"),
+  o('/covers/book_3.svg', 'portrait', 0.9, 'burst', 1.05, 'all', "book 3"),
+  o('/covers/poster_03.svg', 'wide', 1.2, 'drift', 0.7, 'all', "poster 03"),
+  o('/covers/book_4.svg', 'square', 0.85, 'burst', 1.25, 'all', "book 4"),
+  o('/covers/poster_04.svg', 'portrait', 1.3, 'burst', 0.85, 'all', "poster 04"),
+  o('/covers/book_5.svg', 'tall', 1.0, 'burst', 1.1, 'all', "book 5"),
+  o('/covers/poster_05.svg', 'landscape', 0.9, 'drift', 0.95, 'all', "poster 05"),
+  o('/covers/book_6.svg', 'portrait', 1.05, 'burst', 0.95, 'all', "book 6"),
+  o('/covers/poster_06.svg', 'square', 1.2, 'burst', 1.0, 'all', "poster 06"),
+  o('/covers/book_7.svg', 'portrait', 0.8, 'burst', 1.3, 'tablet', "book 7"),
+  o('/covers/poster_07.svg', 'tall', 1.15, 'drift', 0.75, 'tablet', "poster 07"),
+  o('/covers/book_8.svg', 'landscape', 1.0, 'burst', 1.0, 'tablet', "book 8"),
+  o('/covers/poster_08.svg', 'portrait', 0.95, 'burst', 1.15, 'tablet', "poster 08"),
+  o('/covers/poster_09.svg', 'wide', 0.9, 'burst', 0.9, 'tablet', "poster 09"),
+  o('/covers/poster_10.svg', 'square', 1.05, 'drift', 0.85, 'tablet', "poster 10"),
+  o('/covers/poster_11.svg', 'portrait', 1.2, 'burst', 1.05, 'tablet', "poster 11"),
+  o('/covers/poster_12.svg', 'tall', 0.85, 'burst', 1.2, 'tablet', "poster 12"),
+  o('/covers/book_1.svg', 'landscape', 0.8, 'burst', 0.95, 'tablet', "book 1 2"),
+  o('/covers/poster_02.svg', 'portrait', 1.0, 'drift', 1.0, 'tablet', "poster 02 2"),
+  o('/covers/book_3.svg', 'square', 0.95, 'burst', 1.1, 'desktop', "book 3 2"),
+  o('/covers/poster_04.svg', 'wide', 1.05, 'burst', 0.8, 'desktop', "poster 04 2"),
+  o('/covers/book_5.svg', 'portrait', 1.25, 'drift', 0.65, 'desktop', "book 5 2"),
+  o('/covers/poster_06.svg', 'tall', 0.9, 'burst', 1.25, 'desktop', "poster 06 2"),
+  o('/covers/book_7.svg', 'square', 1.1, 'burst', 0.9, 'desktop', "book 7 2"),
+  o('/covers/poster_08.svg', 'landscape', 1.15, 'burst', 1.05, 'desktop', "poster 08 2"),
+  o('/covers/poster_10.svg', 'portrait', 0.85, 'burst', 1.35, 'desktop', "poster 10 2"),
+  o('/covers/poster_12.svg', 'square', 1.0, 'drift', 0.9, 'desktop', "poster 12 2"),
+];

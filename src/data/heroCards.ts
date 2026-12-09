@@ -20,6 +20,24 @@ export interface HeroCardConfig {
   path: CardPath;
   speed: number;
   screens: 'all' | 'tablet' | 'desktop';
+  /* The rest come from the admin's Homepage Visuals (see src/visuals); the built-in list leaves them out */
+  /** an icon or emoji drawn on a coloured card, instead of a picture */
+  glyph?: import('../visuals/glyph').GlyphSpec;
+  /** 0..1, default 1 */
+  opacity?: number;
+  /** extra soft focus, 0..1 */
+  blur?: number;
+  /** rotation speed: 0 = none, 1 = normal */
+  spin?: number;
+  /** 1, or -1 to mirror the path (the other way round) */
+  dir?: 1 | -1;
+  /** shift of the path, in % of the screen width / height */
+  offX?: number;
+  offY?: number;
+  /** heading in degrees; leave out for automatic */
+  angle?: number | null;
+  /** drawing order: higher is in front */
+  zIndex?: number;
 }
 
 /** width / height of each shape */

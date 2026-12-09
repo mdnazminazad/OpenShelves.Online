@@ -12,8 +12,11 @@ import { authRoutes } from './routes/auth.js';
 import { bookRoutes } from './routes/books.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { mediaAdminRoutes, mediaPublicRoutes } from './routes/media.js';
+import { publicRoutes } from './routes/public.js';
+import { settingsRoutes } from './routes/settings.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
 import { userRoutes } from './routes/users.js';
+import { visualRoutes } from './routes/visuals.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -60,6 +63,7 @@ export async function buildApp() {
   app.get('/health', async () => ({ ok: true }));
 
   await app.register(mediaPublicRoutes, { prefix: '/api/v1/media' });
+  await app.register(publicRoutes, { prefix: '/api/v1' });
   await app.register(
     async (admin) => {
       await admin.register(authRoutes, { prefix: '/auth' });
@@ -68,6 +72,8 @@ export async function buildApp() {
       await admin.register(taxonomyRoutes);
       await admin.register(mediaAdminRoutes, { prefix: '/media' });
       await admin.register(userRoutes, { prefix: '/users' });
+      await admin.register(visualRoutes, { prefix: '/visuals' });
+      await admin.register(settingsRoutes);
     },
     { prefix: '/api/v1/admin' },
   );

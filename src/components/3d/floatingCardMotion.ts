@@ -22,6 +22,13 @@ export interface FloatInput {
   theta: number;
   rot: [number, number, number];
   spin: [number, number, number];
+  /** rotation speed multiplier (default 1) */
+  spinSpeed?: number;
+  /** -1 mirrors the path left to right (default 1) */
+  dir?: 1 | -1;
+  /** shift of the path in px */
+  offX?: number;
+  offY?: number;
 }
 
 export interface FloatPose {
@@ -117,28 +124,30 @@ export function floatingCardPose(
   dy /= len;
 
   const scale = vw / 1440;
+  const dir = c.dir ?? 1;
+  const tr = t * (c.spinSpeed ?? 1); // time for the turning terms
   if (c.path === 'burst') {
     out.alpha = smoothstep(0.05, 0.32, u) * (1 - smoothstep(0.86, 1, u));
     out.emerge = 1 - smoothstep(0.08, 0.45, u);
     const streak = reduce ? 0 : lerp(12, 1.5, smoothstep(0.18, 0.7, u)) * scale;
-    out.streakX = dx * streak;
+    out.streakX = dx * streak * dir;
     out.streakY = dy * streak;
     // mostly facing the screen, leaning and turning a little
-    out.rx = Math.sin(t * c.spin[0] * 0.6 + c.rot[0]) * 0.55;
-    out.ry = Math.sin(t * c.spin[1] * 0.6 + c.rot[1]) * 0.65;
-    out.rz = c.rot[2] + c.theta * 0.25 + t * c.spin[2] * 0.5;
+    out.rx = Math.sin(tr * c.spin[0] * 0.6 + c.rot[0]) * 0.55;
+    out.ry = Math.sin(tr * c.spin[1] * 0.6 + c.rot[1]) * 0.65 * dir;
+    out.rz = (c.rot[2] + c.theta * 0.25 + tr * c.spin[2] * 0.5) * dir;
   } else {
     out.alpha = smoothstep(0.0, 0.08, u) * (1 - smoothstep(0.92, 1, u));
     out.emerge = 0;
     const streak = reduce ? 0 : 5 * c.speed * scale; // a light blur in the direction of travel
-    out.streakX = dx * streak;
+    out.streakX = dx * streak * dir;
     out.streakY = dy * streak;
-    out.rx = Math.sin(t * 0.21 + c.rot[0] * 3) * 0.35;
-    out.ry = Math.sin(t * 0.17 + c.rot[1] * 3) * 0.45;
-    out.rz = c.rot[2] + Math.sin(t * 0.09 + c.rr[0] * 6) * 0.6 + t * c.spin[2] * 0.25;
+    out.rx = Math.sin(tr * 0.21 + c.rot[0] * 3) * 0.35;
+    out.ry = Math.sin(tr * 0.17 + c.rot[1] * 3) * 0.45 * dir;
+    out.rz = (c.rot[2] + Math.sin(tr * 0.09 + c.rr[0] * 6) * 0.6 + tr * c.spin[2] * 0.25) * dir;
   }
-  out.x = p.x;
-  out.y = p.y;
+  out.x = p.x * dir + (c.offX ?? 0);
+  out.y = p.y + (c.offY ?? 0);
   out.z = p.z;
   out.lap = lap;
   return out;

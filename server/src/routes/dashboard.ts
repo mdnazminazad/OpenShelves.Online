@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { and, desc, eq, gte, like, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, like, or, sql, type SQL } from 'drizzle-orm';
 import type { MySqlTable } from 'drizzle-orm/mysql-core';
 import { z } from 'zod';
 import { db, schema } from '../db/client.js';
@@ -43,30 +43,33 @@ export async function dashboardRoutes(app: FastifyInstance) {
   app.get('/dashboard', { preHandler: requireAuth }, async (req) => {
     const role = req.admin!.role;
     const startOfMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+    const live = isNull(books.deletedAt);
     const thirtyDaysAgo = new Date(Date.now() - 30 * 86_400_000);
 
-    const [totalBooks, booksThisMonth, featuredBooks, publishedBooks, draftBooks, categoryCount, authorCount, activeUsers] = await Promise.all([
-      count(books),
-      count(books, gte(books.createdAt, startOfMonth)),
-      count(books, eq(books.featured, true)),
-      count(books, eq(books.status, 'published')),
-      count(books, eq(books.status, 'draft')),
+    const [totalBooks, booksThisMonth, featuredBooks, publishedBooks, draftBooks, trashedBooks, comingSoonBooks, categoryCount, authorCount, activeUsers] = await Promise.all([
+      count(books, live),
+      count(books, and(live, gte(books.createdAt, startOfMonth))),
+      count(books, and(live, eq(books.featured, true))),
+      count(books, and(live, eq(books.status, 'published'))),
+      count(books, and(live, eq(books.status, 'draft'))),
+      count(books, isNotNull(books.deletedAt)),
+      count(books, and(live, eq(books.status, 'coming_soon'))),
       count(categories),
       count(authors),
       count(users, and(eq(users.status, 'active'), gte(users.lastLoginAt, thirtyDaysAgo))),
     ]);
 
-    const additions = await db.select({ id: books.id }).from(books).orderBy(desc(books.createdAt)).limit(5);
+    const additions = await db.select({ id: books.id }).from(books).where(live).orderBy(desc(books.createdAt)).limit(5);
     const edits = await db
       .select({ id: books.id })
       .from(books)
-      .where(sql`${books.updatedAt} > ${books.createdAt} + INTERVAL 1 MINUTE`)
+      .where(and(live, sql`${books.updatedAt} > ${books.createdAt} + INTERVAL 1 MINUTE`))
       .orderBy(desc(books.updatedAt))
       .limit(5);
     const activity = can(role, 'activity:view') ? await activityRows(undefined, 8) : [];
 
     return {
-      stats: { totalBooks, booksThisMonth, featuredBooks, publishedBooks, draftBooks, categories: categoryCount, authors: authorCount, activeUsers },
+      stats: { totalBooks, booksThisMonth, featuredBooks, publishedBooks, draftBooks, trashedBooks, comingSoonBooks, categories: categoryCount, authors: authorCount, activeUsers },
       recentAdditions: await loadBooks(additions.map((r) => r.id)),
       recentEdits: await loadBooks(edits.map((r) => r.id)),
       recentActivity: activity,
@@ -80,7 +83,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
     const bookRows = await db
       .select({ id: books.id })
       .from(books)
-      .where(or(like(books.title, pattern), like(books.isbn, pattern), sql`EXISTS (SELECT 1 FROM ${schema.bookAuthors} ba INNER JOIN ${authors} a ON a.id = ba.author_id WHERE ba.book_id = ${books.id} AND a.name LIKE ${pattern})`))
+      .where(and(isNull(books.deletedAt), or(like(books.title, pattern), like(books.isbn, pattern), sql`EXISTS (SELECT 1 FROM ${schema.bookAuthors} ba INNER JOIN ${authors} a ON a.id = ba.author_id WHERE ba.book_id = ${books.id} AND a.name LIKE ${pattern})`)))
       .orderBy(desc(books.updatedAt))
       .limit(6);
     const [authorRows, categoryRows] = await Promise.all([

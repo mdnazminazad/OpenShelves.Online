@@ -57,15 +57,64 @@ With `SMTP_HOST` empty, password-reset emails are **printed to the API log** ins
 | Permission | Super Admin | Librarian | Content Editor |
 | --- | :-: | :-: | :-: |
 | View books, authors, categories, activity | ✓ | ✓ | ✓ |
-| Edit a book's description and cover | ✓ | ✓ | ✓ |
-| Feature / unfeature books | ✓ | ✓ | ✓ |
+| Edit descriptions, cover, links, sample files and SEO text | ✓ | ✓ | ✓ |
+| Feature / unfeature books, reorder featured | ✓ | ✓ | ✓ |
 | Upload images | ✓ | ✓ | ✓ |
-| Create books; edit title, ISBN, authors, category, status… | ✓ | ✓ | |
-| Delete books and images | ✓ | ✓ | |
-| Add / edit / delete authors and categories | ✓ | ✓ | |
-| Manage staff, roles, 2FA resets | ✓ | | |
+| Edit Homepage visuals (draft and preview) | ✓ | | ✓ |
+| Create books; edit title, ISBN, authors, category, tags, format, price, status… | ✓ | ✓ | |
+| Delete / restore books, delete images | ✓ | ✓ | |
+| Add / edit / delete authors, categories and tags | ✓ | ✓ | |
+| Publish, schedule or reset Homepage visuals | ✓ | | |
+| Manage staff, roles, 2FA resets; Settings | ✓ | | |
 
 Permissions are enforced on the server for every request (`src/rbac.ts`); the UI only hides what a role can't do. The last active Super Admin can't be demoted or disabled.
+
+## Library management
+
+Everything lives under **Books** in the admin:
+
+- **Add / edit** a book: title, short card description and long detail description, authors (several), genre/category, tags (several), language, publisher, year, ISBN, pages, reading level (beginner / intermediate / advanced), formats (physical / eBook / audiobook), price and currency, availability, purchase / read / listen links, cover image, and SEO title and description.
+- **Status**: Draft, Published, **Coming soon** (visible, with a label), Archived; plus **Featured**.
+- **Cover**: upload or replace. Images are re-encoded to WebP and stripped of metadata.
+- **Sample chapters and audio**: upload PDFs and MP3 / M4A / OGG / WAV files (up to `MAX_FILE_UPLOAD_MB`, default 25 MB). The type is judged by the file's content, not its name.
+- **Bulk actions**: select rows to publish, unpublish, feature, unfeature, archive or delete (restore, in the Trash).
+- **Featured order**: drag featured books into the order they appear on the public library page, or use the arrow buttons. Both save instantly.
+- **Search and filters**: by title, author, ISBN, category, tag, publisher and status; filter by status, category, author, tag and featured; sort by recently edited, newest, title, author, category, popularity (page views), status or year.
+- **Preview**: shows the book through the same component and data shape as the public page, whatever its status.
+- **Delete**: with **soft delete** on (the default), a deleted book goes to the **Trash** tab. It disappears from the public site at once and can be restored or erased for good. A Super Admin can turn soft delete off under **Settings**; deleting then erases the book, its cover and its files.
+
+## Public library
+
+The visitor-facing pages are in `src/library/` (a lazy-loaded bundle, like the admin):
+
+| URL | Page |
+| --- | --- |
+| `/library` | catalogue: featured, categories, search, sort, pagination |
+| `/library?q=term` | search results (kept out of search engines) |
+| `/library/category/:slug`, `/library/author/:slug`, `/library/tag/:slug` | taxonomy pages |
+| `/books/:slug` | book detail: cover, authors, descriptions, details, samples, buy/read links, related books |
+
+Only **Published** and **Coming soon** books that are not in the trash are ever returned, and the API never lets browsers cache them, so an edit, unpublish or delete shows up on the next page load.
+
+**SEO.** Each page sets its own title, description, canonical link, Open Graph and Twitter tags and schema.org structured data (Book with Offer and rating, BreadcrumbList). Pagination uses real page URLs. Three things to know about a static site:
+
+1. The tags are added by JavaScript. Google runs it, so pages are indexed normally, but most social-media crawlers don't. For link previews, share `https://<api>/api/v1/share/book/<slug>`: it returns a tiny page with the Open Graph tags and sends people on to the book.
+2. Run `npm run sitemap` (in `server/`) before deploying to write `public/sitemap.xml`. `public/robots.txt` already points to it and keeps `/admin` out. The API also serves the live version at `/api/v1/sitemap.xml`.
+3. A static host can't send a real HTTP 404 for a missing book, so the page says so and is marked `noindex`. If you later want server-rendered pages, move the site to a host that runs Node.
+
+## Homepage visuals
+
+**Admin → Homepage visuals** controls the floating covers around the homepage headline, with no code changes:
+
+- Each object is an **image** (a built-in cover or poster, or your upload: PNG, JPEG, WebP, AVIF or a plain SVG), an **icon** (24 built in) or an **emoji**, on a coloured card.
+- Per object: colour, shape, size, opacity, blur, animation style (burst or drift), speed, rotation speed, direction (clockwise or mirrored), heading, horizontal and vertical shift, and layer (z-index).
+- **Responsive**: show or hide each object on phones, tablets and desktops, and override its size, speed and position per device.
+- Add, duplicate, delete, switch on and off, and drag to reorder objects (up to 40).
+- **Live preview**: the real homepage in a frame (desktop, tablet or phone width) that updates as you edit. Nothing is public until you publish.
+- **Draft and publish**: *Save draft*, then *Publish* now or **schedule** a date and time. A scheduled design switches on by itself (the API serves the newest version whose time has passed, so no background job is needed) and can be cancelled before then. Earlier versions are kept and can be loaded back into the draft.
+- **Reset to default** restores the design the site shipped with, and can publish it at once.
+
+Settings are stored in the database (`visual_versions`), validated on every save, and loaded by the homepage from `GET /api/v1/visuals`. If the API is slow or down, the homepage waits at most 0.7 s, then uses the last design that browser saw, then the built-in one. The covers are drawn in the existing WebGL canvas (no extra DOM elements), never intercept clicks or taps, and respect reduced-motion settings. Uploaded SVGs are never served as SVG: they are checked (no scripts, event handlers or links to other files), drawn to pixels and kept as WebP.
 
 ## Security model
 
@@ -113,17 +162,19 @@ Back up the database and the uploads bucket. Rotating `ENCRYPTION_KEY` invalidat
 | `npm run db:migrate` | apply migrations |
 | `npm run db:seed` | load the site's current books and covers (safe to repeat) |
 | `npm run admin:create -- <email> "<name>"` | create a Super Admin |
+| `npm run sitemap` | write `../public/sitemap.xml` from the database |
+
+To run the database tests, point `TEST_DATABASE_URL` at an empty, disposable MySQL database, for example `TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/booknest_test npm test`. Without it, those tests are skipped.
 
 ## API overview
 
-All under `/api/v1/admin` and behind sign-in, except `auth/*` and the public image route `/api/v1/media/:id/(full|thumb)`.
+**Admin** (`/api/v1/admin`, signed in, CSRF-protected): `auth/*` · `dashboard` · `search?q=` · `books` (list with filters and sorts; `featured`; `featured-order`; `bulk`; `:id` get / patch / delete; `:id/preview`; `:id/restore`; `:id/permanent`; `:id/files`) · `authors`, `categories`, `tags` (CRUD) · `media` · `users` · `activity` · `visuals` (draft, publish, reset, restore, scheduled, assets) · `settings`.
 
-`auth/{csrf,me,login,2fa/verify,logout,forgot-password,reset-password,change-password,2fa/setup,2fa/enable,2fa/disable}` ·
-`dashboard` · `search?q=` · `books` (GET with `q,status,categoryId,authorId,featured,sort,dir,page`; POST; GET/PATCH/DELETE `:id`) ·
-`authors`, `categories` (CRUD) · `media` (GET, POST multipart, DELETE) · `users` (Super Admin) · `activity`.
+**Public** (`/api/v1`, no sign-in, read-only): `books` (q, category, tag, author, sort, page) · `books/:slug` · `featured` · `categories` · `tags` · `authors` · `files/:id` · `media/:id/(full|thumb)` · `visuals` · `share/book/:slug` · `sitemap.xml`.
 
 ## Not included yet
 
-- The public pages still read their mock data. Switching them to the database means adding read-only public endpoints for published books.
+- The home page's own Library and Catalog sections still show the built-in sample books. The `/library` pages are the database-driven catalogue. Pointing those sections at the API is a small follow-up.
 - "Active users" on the dashboard counts staff who signed in within 30 days (the site has no customer accounts yet).
-- Search uses `LIKE` matching, which is fine for thousands of books; add a MySQL `FULLTEXT` index if the catalogue grows much larger.
+- Search uses `LIKE` matching, which is fine for thousands of books. Add a MySQL `FULLTEXT` index if the catalogue grows much larger.
+- Page views for "popularity" count one view per visitor per book per half hour, held in memory, so the window restarts if the API restarts.

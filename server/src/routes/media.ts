@@ -35,7 +35,7 @@ export async function mediaAdminRoutes(app: FastifyInstance) {
     return { items: rows.map(toDto), total, page: q.page, pageSize: q.pageSize };
   });
 
-  app.post('/', { preHandler: requirePermission('media:upload'), config: { rateLimit: { max: 60, timeWindow: '1 hour' } } }, async (req, reply) => {
+  app.post('/', { preHandler: requirePermission('media:upload'), bodyLimit: config.maxUploadBytes + 1024 * 1024, config: { rateLimit: { max: 60, timeWindow: '1 hour' } } }, async (req, reply) => {
     if (!req.isMultipart()) throw new HttpError(415, 'unsupported_media_type', 'Send the image as multipart/form-data.');
     const file = await req.file({ limits: { fileSize: config.maxUploadBytes, files: 1 } });
     if (!file) throw new HttpError(400, 'invalid_input', 'Choose an image to upload.', { file: 'Required.' });

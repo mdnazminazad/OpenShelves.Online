@@ -5,9 +5,10 @@ import { db, schema } from '../db/client.js';
 import { audit } from '../lib/audit.js';
 import { HttpError, idSchema, parse } from '../lib/http.js';
 import { likeEscape, slugify } from '../lib/slug.js';
+import { uniqueAuthorSlug } from '../lib/slugs.js';
 import { requirePermission } from '../plugins/auth.js';
 
-const { authors, categories, bookAuthors, books } = schema;
+const { authors, categories, bookAuthors, books, tags, bookTags } = schema;
 
 const authorBody = z.object({ name: z.string().trim().min(1, 'Name is required.').max(160), bio: z.string().trim().max(2000).nullable().optional() });
 const categoryBody = z.object({ name: z.string().trim().min(1, 'Name is required.').max(100), description: z.string().trim().max(500).nullable().optional() });
@@ -25,7 +26,7 @@ export async function taxonomyRoutes(app: FastifyInstance) {
   app.get('/authors', { preHandler: requirePermission('taxonomy:read') }, async (req) => {
     const { q } = parse(listQuery, req.query);
     const rows = await db
-      .select({ id: authors.id, name: authors.name, bio: authors.bio, books: sql<number>`count(${bookAuthors.bookId})`.mapWith(Number) })
+      .select({ id: authors.id, name: authors.name, slug: authors.slug, bio: authors.bio, books: sql<number>`count(${bookAuthors.bookId})`.mapWith(Number) })
       .from(authors)
       .leftJoin(bookAuthors, eq(bookAuthors.authorId, authors.id))
       .where(q ? like(authors.name, `%${likeEscape(q)}%`) : undefined)
@@ -38,7 +39,7 @@ export async function taxonomyRoutes(app: FastifyInstance) {
   app.post('/authors', { preHandler: requirePermission('taxonomy:manage') }, async (req, reply) => {
     const body = parse(authorBody, req.body);
     try {
-      const [row] = await db.insert(authors).values({ name: body.name, bio: body.bio ?? null }).$returningId();
+      const [row] = await db.insert(authors).values({ name: body.name, slug: await uniqueAuthorSlug(body.name), bio: body.bio ?? null }).$returningId();
       await audit(req, { action: 'author_created', summary: `Added author ${body.name}`, entityType: 'author', entityId: row!.id });
       return reply.code(201).send({ id: row!.id, name: body.name, bio: body.bio ?? null, books: 0 });
     } catch (err) {
@@ -51,7 +52,8 @@ export async function taxonomyRoutes(app: FastifyInstance) {
     const { id } = parse(idParam, req.params);
     const body = parse(authorBody, req.body);
     try {
-      const [res] = await db.update(authors).set({ name: body.name, bio: body.bio ?? null }).where(eq(authors.id, id));
+      const [existing] = await db.select({ slug: authors.slug }).from(authors).where(eq(authors.id, id)).limit(1);
+      const [res] = await db.update(authors).set({ name: body.name, bio: body.bio ?? null, ...(existing && !existing.slug ? { slug: await uniqueAuthorSlug(body.name, id) } : {}) }).where(eq(authors.id, id));
       if (res.affectedRows === 0 && !(await db.select({ id: authors.id }).from(authors).where(eq(authors.id, id)).limit(1)).length) {
         return reply.code(404).send({ error: 'not_found', message: 'Author not found.' });
       }
@@ -121,6 +123,57 @@ export async function taxonomyRoutes(app: FastifyInstance) {
     if (n > 0) throw new HttpError(409, 'in_use', `${cat.name} has ${n} book${n === 1 ? '' : 's'}. Move them to another category first.`);
     await db.delete(categories).where(eq(categories.id, id));
     await audit(req, { action: 'category_deleted', summary: `Deleted category ${cat.name}`, entityType: 'category', entityId: id });
+    return { ok: true };
+  });
+
+  // ---- tags: free-form labels on top of the single category ----
+  const tagBody = z.object({ name: z.string().trim().min(1, 'Name is required.').max(60) });
+
+  app.get('/tags', { preHandler: requirePermission('taxonomy:read') }, async () => {
+    const rows = await db
+      .select({ id: tags.id, name: tags.name, slug: tags.slug, books: sql<number>`count(${bookTags.bookId})`.mapWith(Number) })
+      .from(tags)
+      .leftJoin(bookTags, eq(bookTags.tagId, tags.id))
+      .groupBy(tags.id)
+      .orderBy(asc(tags.name));
+    return { items: rows };
+  });
+
+  app.post('/tags', { preHandler: requirePermission('taxonomy:manage') }, async (req, reply) => {
+    const body = parse(tagBody, req.body);
+    const slug = slugify(body.name);
+    try {
+      const [row] = await db.insert(tags).values({ name: body.name, slug }).$returningId();
+      await audit(req, { action: 'tag_created', summary: `Added tag ${body.name}`, entityType: 'tag', entityId: row!.id });
+      return reply.code(201).send({ id: row!.id, name: body.name, slug, books: 0 });
+    } catch (err) {
+      if (isDuplicate(err)) throw new HttpError(409, 'duplicate', 'A tag with that name already exists.', { name: 'Already exists.' });
+      throw err;
+    }
+  });
+
+  app.patch('/tags/:id', { preHandler: requirePermission('taxonomy:manage') }, async (req, reply) => {
+    const { id } = parse(idParam, req.params);
+    const body = parse(tagBody, req.body);
+    const [existing] = await db.select({ id: tags.id }).from(tags).where(eq(tags.id, id)).limit(1);
+    if (!existing) return reply.code(404).send({ error: 'not_found', message: 'Tag not found.' });
+    try {
+      await db.update(tags).set({ name: body.name, slug: slugify(body.name) }).where(eq(tags.id, id));
+    } catch (err) {
+      if (isDuplicate(err)) throw new HttpError(409, 'duplicate', 'A tag with that name already exists.', { name: 'Already exists.' });
+      throw err;
+    }
+    await audit(req, { action: 'tag_updated', summary: `Renamed tag to ${body.name}`, entityType: 'tag', entityId: id });
+    return { ok: true };
+  });
+
+  // removing a tag just unlinks it from its books
+  app.delete('/tags/:id', { preHandler: requirePermission('taxonomy:manage') }, async (req, reply) => {
+    const { id } = parse(idParam, req.params);
+    const [tag] = await db.select().from(tags).where(eq(tags.id, id)).limit(1);
+    if (!tag) return reply.code(404).send({ error: 'not_found', message: 'Tag not found.' });
+    await db.delete(tags).where(eq(tags.id, id));
+    await audit(req, { action: 'tag_deleted', summary: `Deleted tag ${tag.name}`, entityType: 'tag', entityId: id });
     return { ok: true };
   });
 }

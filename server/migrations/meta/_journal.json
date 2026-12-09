@@ -8,6 +8,20 @@
       "when": 1796800424170,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1796807155829,
+      "tag": "0001_library_and_visuals",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796808204238,
+      "tag": "0002_version_ms_precision",
+      "breakpoints": true
     }
   ]
 }

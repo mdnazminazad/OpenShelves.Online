@@ -1,13 +1,14 @@
 # Add these lines to the .htaccess already on your hosting (public_html), above any existing
 # "RewriteRule ^ /index.html" catch-all. Do not replace the file: your host may keep PHP settings in it.
 #
-# It lets deep links such as https://openshelves.online/admin/books open the admin app.
+# The site is one static app, so deep links such as https://openshelves.online/books/some-book or
+# /admin/books must open index.html, which then shows the right page.
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^admin(/.*)?$ /index.html [L]
+  RewriteRule ^(admin|library|books)(/.*)?$ /index.html [L]
 </IfModule>
 
 # Keep the admin out of search results and caches
@@ -15,7 +16,7 @@
   <If "%{REQUEST_URI} =~ m#^/admin#">
     Header set X-Robots-Tag "noindex, nofollow"
     Header set Cache-Control "no-store"
-    Header set X-Frame-Options "DENY"
+    Header set X-Frame-Options "SAMEORIGIN"
     Header set Referrer-Policy "same-origin"
   </If>
 </IfModule>

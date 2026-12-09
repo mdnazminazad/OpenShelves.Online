@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { processImage } from '../lib/images.js';
 import { slugify } from '../lib/slug.js';
+import { uniqueAuthorSlug } from '../lib/slugs.js';
 import { storage } from '../storage/index.js';
 import { db, pool, schema } from './client.js';
 
@@ -35,12 +36,13 @@ async function authorId(name: string) {
   const cached = authorIds.get(name);
   if (cached) return cached;
   const [hit] = await db.select().from(schema.authors).where(eq(schema.authors.name, name)).limit(1);
-  const id = hit?.id ?? (await db.insert(schema.authors).values({ name }).$returningId())[0]!.id;
+  const id = hit?.id ?? (await db.insert(schema.authors).values({ name, slug: await uniqueAuthorSlug(name) }).$returningId())[0]!.id;
   authorIds.set(name, id);
   return id;
 }
 
 let added = 0;
+let featuredCount = 0;
 for (const b of mod.MOCK_BOOKS) {
   const slug = slugify(b.title);
   const [exists] = await db.select({ id: schema.books.id }).from(schema.books).where(eq(schema.books.slug, slug)).limit(1);
@@ -74,7 +76,9 @@ for (const b of mod.MOCK_BOOKS) {
     .values({
       title: b.title,
       slug,
+      shortDescription: b.blurb.length > 160 ? b.blurb.slice(0, 157).trimEnd() + '…' : b.blurb,
       description: b.blurb,
+      formats: ['physical'],
       pages: b.pages,
       publishedYear: b.publishYear,
       rating: b.rating,
@@ -82,6 +86,7 @@ for (const b of mod.MOCK_BOOKS) {
       coverMediaId,
       status: 'published',
       featured: Boolean(b.badge),
+      featuredPosition: b.badge ? featuredCount++ : null,
     })
     .$returningId();
   await db.insert(schema.bookAuthors).values({ bookId: created!.id, authorId: await authorId(b.author), position: 0 });

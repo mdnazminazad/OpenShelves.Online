@@ -6,6 +6,7 @@ import {
   decimal,
   index,
   int,
+  json,
   mysqlEnum,
   mysqlTable,
   primaryKey,
@@ -17,8 +18,14 @@ import {
 export const ROLES = ['super_admin', 'librarian', 'content_editor'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const BOOK_STATUSES = ['draft', 'published', 'archived'] as const;
+export const BOOK_STATUSES = ['draft', 'published', 'archived', 'coming_soon'] as const;
 export type BookStatus = (typeof BOOK_STATUSES)[number];
+
+export const READING_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+export const FORMATS = ['physical', 'ebook', 'audiobook'] as const;
+export const AVAILABILITY = ['available', 'out_of_stock', 'preorder', 'coming_soon', 'unavailable'] as const;
+export const LINK_KINDS = ['buy', 'read', 'listen', 'other'] as const;
+export const FILE_KINDS = ['pdf', 'audio'] as const;
 
 const id = () => varchar('id', { length: 36 }).primaryKey().$defaultFn(() => randomUUID());
 const now = (name: string) => datetime(name, { mode: 'date' }).notNull().$defaultFn(() => new Date());
@@ -94,10 +101,12 @@ export const authors = mysqlTable(
   {
     id: id(),
     name: varchar('name', { length: 160 }).notNull(),
+    /** URL slug; null only until the first backfill after the migration */
+    slug: varchar('slug', { length: 180 }),
     bio: text('bio'),
     createdAt: now('created_at'),
   },
-  (t) => [uniqueIndex('authors_name_uq').on(t.name)],
+  (t) => [uniqueIndex('authors_name_uq').on(t.name), uniqueIndex('authors_slug_uq').on(t.slug)],
 );
 
 export const categories = mysqlTable(
@@ -133,7 +142,23 @@ export const books = mysqlTable(
     title: varchar('title', { length: 255 }).notNull(),
     slug: varchar('slug', { length: 280 }).notNull(),
     isbn: varchar('isbn', { length: 20 }),
+    /** short text for cards and listings */
+    shortDescription: varchar('short_description', { length: 300 }),
+    /** long text for the detail page */
     description: text('description'),
+    publisher: varchar('publisher', { length: 160 }),
+    readingLevel: mysqlEnum('reading_level', READING_LEVELS),
+    formats: json('formats').$type<string[]>(),
+    price: decimal('price', { precision: 8, scale: 2, mode: 'number' }),
+    currency: varchar('currency', { length: 3 }).notNull().default('USD'),
+    availability: mysqlEnum('availability', AVAILABILITY).notNull().default('available'),
+    metaTitle: varchar('meta_title', { length: 120 }),
+    metaDescription: varchar('meta_description', { length: 320 }),
+    viewCount: int('view_count').notNull().default(0),
+    /** order among featured books (lower first); null when not featured */
+    featuredPosition: int('featured_position'),
+    deletedAt: datetime('deleted_at', { mode: 'date' }),
+    deletedBy: varchar('deleted_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
     pages: int('pages'),
     publishedYear: int('published_year'),
     language: varchar('language', { length: 40 }).notNull().default('English'),
@@ -155,6 +180,8 @@ export const books = mysqlTable(
     index('books_category_idx').on(t.categoryId),
     index('books_created_idx').on(t.createdAt),
     index('books_updated_idx').on(t.updatedAt),
+    index('books_deleted_idx').on(t.deletedAt),
+    index('books_views_idx').on(t.viewCount),
   ],
 );
 
@@ -181,4 +208,81 @@ export const activityLog = mysqlTable(
     createdAt: now('created_at'),
   },
   (t) => [index('activity_created_idx').on(t.createdAt), index('activity_user_idx').on(t.userId), index('activity_entity_idx').on(t.entityType, t.entityId)],
+);
+
+export const tags = mysqlTable(
+  'tags',
+  {
+    id: id(),
+    name: varchar('name', { length: 60 }).notNull(),
+    slug: varchar('slug', { length: 80 }).notNull(),
+    createdAt: now('created_at'),
+  },
+  (t) => [uniqueIndex('tags_name_uq').on(t.name), uniqueIndex('tags_slug_uq').on(t.slug)],
+);
+
+export const bookTags = mysqlTable(
+  'book_tags',
+  {
+    bookId: varchar('book_id', { length: 36 }).notNull().references(() => books.id, { onDelete: 'cascade' }),
+    tagId: varchar('tag_id', { length: 36 }).notNull().references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.bookId, t.tagId] }), index('book_tags_tag_idx').on(t.tagId)],
+);
+
+/** buy / read / listen links to other sites */
+export const bookLinks = mysqlTable(
+  'book_links',
+  {
+    id: id(),
+    bookId: varchar('book_id', { length: 36 }).notNull().references(() => books.id, { onDelete: 'cascade' }),
+    kind: mysqlEnum('kind', LINK_KINDS).notNull().default('other'),
+    label: varchar('label', { length: 80 }).notNull(),
+    url: varchar('url', { length: 1000 }).notNull(),
+    position: int('position').notNull().default(0),
+  },
+  (t) => [index('book_links_book_idx').on(t.bookId)],
+);
+
+/** uploaded sample chapters (PDF) and audio samples */
+export const bookFiles = mysqlTable(
+  'book_files',
+  {
+    id: id(),
+    bookId: varchar('book_id', { length: 36 }).notNull().references(() => books.id, { onDelete: 'cascade' }),
+    kind: mysqlEnum('kind', FILE_KINDS).notNull(),
+    label: varchar('label', { length: 120 }).notNull(),
+    storageKey: varchar('storage_key', { length: 255 }).notNull(),
+    mime: varchar('mime', { length: 100 }).notNull(),
+    bytes: int('bytes').notNull(),
+    originalName: varchar('original_name', { length: 255 }),
+    position: int('position').notNull().default(0),
+    createdAt: now('created_at'),
+  },
+  (t) => [index('book_files_book_idx').on(t.bookId)],
+);
+
+/** small key/value switches the Super Admin can change (for example soft delete) */
+export const settings = mysqlTable('settings', {
+  key: varchar('key', { length: 60 }).primaryKey(),
+  value: json('value').notNull(),
+});
+
+/**
+ * Homepage visuals. One draft row being edited, plus an append-only history of published and
+ * scheduled versions: the live one is the newest whose publish_at has passed.
+ */
+export const visualVersions = mysqlTable(
+  'visual_versions',
+  {
+    id: id(),
+    state: mysqlEnum('state', ['draft', 'published', 'scheduled']).notNull(),
+    payload: json('payload').notNull(),
+    // milliseconds, so two publishes in the same second still order correctly
+    publishAt: datetime('publish_at', { mode: 'date', fsp: 3 }),
+    note: varchar('note', { length: 200 }),
+    createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index('visual_versions_state_idx').on(t.state, t.publishAt)],
 );

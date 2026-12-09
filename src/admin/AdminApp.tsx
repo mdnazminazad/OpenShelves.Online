@@ -5,20 +5,28 @@ import { ForgotPasswordPage, LoginPage, ResetPasswordPage, Brand } from './pages
 import { AccountPage } from './pages/AccountPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { BookFormPage } from './pages/BookFormPage';
+import { BookPreviewPage } from './pages/BookPreviewPage';
 import { BooksPage } from './pages/BooksPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { FeaturedPage } from './pages/FeaturedPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { TaxonomyPage } from './pages/TaxonomyPage';
 import { UsersPage } from './pages/UsersPage';
+import { VisualsPage } from './pages/VisualsPage';
 import { Link, navigate, useLocation } from './router';
 import { Button, Loading, ToastProvider, cx, useDebounced } from './ui';
 
 const NAV: Array<{ to: string; label: string; permission?: Permission; match: (p: string) => boolean }> = [
   { to: '/admin', label: 'Dashboard', match: (p) => p === '/admin' },
   { to: '/admin/books', label: 'Books', permission: 'books:read', match: (p) => p.startsWith('/admin/books') },
+  { to: '/admin/featured', label: 'Featured order', permission: 'books:feature', match: (p) => p === '/admin/featured' },
   { to: '/admin/authors', label: 'Authors', permission: 'taxonomy:read', match: (p) => p === '/admin/authors' },
   { to: '/admin/categories', label: 'Categories', permission: 'taxonomy:read', match: (p) => p === '/admin/categories' },
+  { to: '/admin/tags', label: 'Tags', permission: 'taxonomy:read', match: (p) => p === '/admin/tags' },
+  { to: '/admin/visuals', label: 'Homepage visuals', permission: 'visuals:edit', match: (p) => p === '/admin/visuals' },
   { to: '/admin/users', label: 'Staff', permission: 'users:manage', match: (p) => p === '/admin/users' },
   { to: '/admin/activity', label: 'Activity', permission: 'activity:view', match: (p) => p === '/admin/activity' },
+  { to: '/admin/settings', label: 'Settings', permission: 'settings:manage', match: (p) => p === '/admin/settings' },
   { to: '/admin/account', label: 'My account', match: (p) => p === '/admin/account' },
 ];
 
@@ -56,7 +64,10 @@ function Router() {
     }
     return <LoginPage />;
   }
-  if (path === '/admin/login') return <Redirect to="/admin" />;
+  if (path === '/admin/login') {
+    const next = new URLSearchParams(window.location.search).get('next');
+    return <Redirect to={next && next.startsWith('/admin') && !next.startsWith('//') ? next : '/admin'} />;
+  }
   return <Shell path={path} />;
 }
 
@@ -74,10 +85,16 @@ function Shell({ path }: { path: string }) {
 
   let page: ReactNode;
   const bookEdit = path.match(/^\/admin\/books\/([0-9a-f-]{36})$/);
+  const bookPreview = path.match(/^\/admin\/books\/([0-9a-f-]{36})\/preview$/);
   if (path === '/admin') page = <DashboardPage />;
   else if (path === '/admin/books') page = <BooksPage />;
   else if (path === '/admin/books/new') page = can('books:create') ? <BookFormPage /> : <Forbidden />;
+  else if (bookPreview) page = <BookPreviewPage key={bookPreview[1]} id={bookPreview[1]!} />;
   else if (bookEdit) page = <BookFormPage key={bookEdit[1]} id={bookEdit[1]} />;
+  else if (path === '/admin/featured') page = can('books:feature') ? <FeaturedPage /> : <Forbidden />;
+  else if (path === '/admin/tags') page = can('taxonomy:read') ? <TaxonomyPage kind="tags" /> : <Forbidden />;
+  else if (path === '/admin/visuals') page = can('visuals:edit') ? <VisualsPage /> : <Forbidden />;
+  else if (path === '/admin/settings') page = can('settings:manage') ? <SettingsPage /> : <Forbidden />;
   else if (path === '/admin/authors') page = can('taxonomy:read') ? <TaxonomyPage kind="authors" /> : <Forbidden />;
   else if (path === '/admin/categories') page = can('taxonomy:read') ? <TaxonomyPage kind="categories" /> : <Forbidden />;
   else if (path === '/admin/users') page = can('users:manage') ? <UsersPage /> : <Forbidden />;

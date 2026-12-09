@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, del, get, patch, post, type Author, type Category } from '../api';
+import { ApiError, del, get, patch, post, type Author, type Category, type Tag } from '../api';
 import { useAuth } from '../auth';
 import { Link } from '../router';
 import { Button, Card, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, TextArea, TextInput, useLoad, useToast } from '../ui';
@@ -7,16 +7,16 @@ import { Button, Card, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHead
 type Item = { id: string; name: string; books: number; description: string | null };
 
 /** Authors and categories share one screen: a list, an add form, inline edit, and guarded delete */
-export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' }) {
+export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' | 'tags' }) {
   const { can } = useAuth();
   const toast = useToast();
   const manage = can('taxonomy:manage');
-  const noun = kind === 'authors' ? 'author' : 'category';
+  const noun = kind === 'authors' ? 'author' : kind === 'tags' ? 'tag' : 'category';
   const Noun = noun[0]!.toUpperCase() + noun.slice(1);
 
   const list = useLoad(async () => {
-    const res = await get<{ items: Array<Author | Category> }>(`/${kind}`);
-    return res.items.map<Item>((i) => ({ id: i.id, name: i.name, books: i.books, description: 'bio' in i ? i.bio : i.description }));
+    const res = await get<{ items: Array<Author | Category | Tag> }>(`/${kind}`);
+    return res.items.map<Item>((i) => ({ id: i.id, name: i.name, books: i.books, description: 'bio' in i ? i.bio : 'description' in i ? i.description : null }));
   }, [kind]);
 
   const [name, setName] = useState('');
@@ -28,7 +28,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' }) {
   const textKey = kind === 'authors' ? 'bio' : 'description';
 
   useEffect(() => {
-    document.title = `${kind === 'authors' ? 'Authors' : 'Categories'} · BookNest Admin`;
+    document.title = `${kind === 'authors' ? 'Authors' : kind === 'tags' ? 'Tags' : 'Categories'} · BookNest Admin`;
     setName('');
     setText('');
     setEditing(null);
@@ -40,7 +40,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' }) {
     setBusy(true);
     setError('');
     try {
-      const body = { name, [textKey]: text.trim() || null };
+      const body = kind === 'tags' ? { name } : { name, [textKey]: text.trim() || null };
       if (editing) await patch(`/${kind}/${editing.id}`, body);
       else await post(`/${kind}`, body);
       toast(editing ? `${Noun} updated.` : `${Noun} added.`);
@@ -73,7 +73,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' }) {
 
   return (
     <>
-      <PageHeader title={kind === 'authors' ? 'Authors' : 'Categories'} description={kind === 'authors' ? 'Everyone credited on a book.' : 'The genres and shelves that books belong to.'} />
+      <PageHeader title={kind === 'authors' ? 'Authors' : kind === 'tags' ? 'Tags' : 'Categories'} description={kind === 'authors' ? 'Everyone credited on a book.' : kind === 'tags' ? 'Free-form labels, such as “cosy” or “book-club pick”. A book can have many.' : 'The genres and shelves that books belong to.'} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {list.error ? <ErrorNotice error={list.error} onRetry={list.reload} /> : null}
@@ -106,7 +106,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' }) {
                         {i.description && <span className="block max-w-md truncate text-xs font-normal text-[#6e6e73]">{i.description}</span>}
                       </th>
                       <td className="px-4 py-3">
-                        <Link to={`/admin/books?${kind === 'authors' ? 'authorId' : 'categoryId'}=${i.id}`} className="text-[#0a58ca] underline">
+                        <Link to={`/admin/books?${kind === 'authors' ? 'authorId' : kind === 'tags' ? 'tagId' : 'categoryId'}=${i.id}`} className="text-[#0a58ca] underline">
                           {i.books}
                         </Link>
                       </td>
@@ -147,7 +147,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' }) {
             </h2>
             <form onSubmit={submit} noValidate className="space-y-4">
               <TextInput label="Name" required value={name} onChange={(e) => setName(e.target.value)} error={error} maxLength={kind === 'authors' ? 160 : 100} />
-              <TextArea label={kind === 'authors' ? 'Short bio' : 'Description'} value={text} onChange={(e) => setText(e.target.value)} className="" maxLength={kind === 'authors' ? 2000 : 500} />
+              {kind !== 'tags' && <TextArea label={kind === 'authors' ? 'Short bio' : 'Description'} value={text} onChange={(e) => setText(e.target.value)} className="" maxLength={kind === 'authors' ? 2000 : 500} />}
               <div className="flex gap-2">
                 <Button type="submit" loading={busy} disabled={!name.trim()}>
                   {editing ? 'Save' : `Add ${noun}`}

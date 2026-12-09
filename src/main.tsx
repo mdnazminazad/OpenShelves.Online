@@ -3,15 +3,28 @@ import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-// The admin area is its own bundle: visitors to the public site never download it.
+// The admin area and the public library are their own bundles: visitors to the home page never download them.
 const AdminApp = React.lazy(() => import('./admin/AdminApp'));
-const isAdmin = window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/');
+const LibraryApp = React.lazy(() => import('./library/LibraryApp'));
+const path = window.location.pathname;
+const isAdmin = path === '/admin' || path.startsWith('/admin/');
+const isLibrary = path === '/library' || path.startsWith('/library/') || path.startsWith('/books/');
+
+const loading = (
+  <div role="status" className="grid min-h-screen place-items-center bg-[#f5f5f7] text-sm text-[#6e6e73]">
+    Loading…
+  </div>
+);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {isAdmin ? (
-      <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-[#f5f5f7] text-sm text-[#6e6e73]">Loading admin…</div>}>
+      <Suspense fallback={loading}>
         <AdminApp />
+      </Suspense>
+    ) : isLibrary ? (
+      <Suspense fallback={loading}>
+        <LibraryApp />
       </Suspense>
     ) : (
       <App />

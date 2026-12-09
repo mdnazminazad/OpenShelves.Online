@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { heroCardsFor, SHAPE_ASPECT } from '../../data/heroCards';
+import { drawGlyph } from '../../visuals/glyph';
 import type { HeroCardConfig } from '../../data/heroCards';
 import { floatingCardPose } from './floatingCardMotion';
 import type { FloatPose } from './floatingCardMotion';
@@ -54,7 +55,11 @@ const makeSeeds = (cfgs: HeroCardConfig[]): CardSeed[] => {
     fw: cfgs[i].size * Math.sqrt(SHAPE_ASPECT[cfgs[i].shape] / 0.75),
     fh: (cfgs[i].size * Math.sqrt(SHAPE_ASPECT[cfgs[i].shape] / 0.75) * 0.75) / SHAPE_ASPECT[cfgs[i].shape],
     orbitR: 0.14 + rnd() * 0.46,
-    theta: (i / count) * Math.PI * 2 + rnd() * 0.6,
+    theta: (() => {
+      const auto = (i / count) * Math.PI * 2 + rnd() * 0.6; // always draw the number, so one card's heading never shifts the others
+      const set = cfgs[i].angle;
+      return set != null ? (set * Math.PI) / 180 : auto;
+    })(),
     speed: 0.07 + rnd() * 0.05,
     y: (rnd() - 0.5) * 0.95,
     zOff: (rnd() - 0.5) * 260,
@@ -196,7 +201,13 @@ const auraFragment = /* glsl */ `
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+export const CoverSwirl: React.FC<{
+  children?: React.ReactNode;
+  /** the floating cards; the built-in list when omitted (see useHeroVisuals) */
+  cards?: HeroCardConfig[];
+  /** skip the loader and play a short intro: used by the admin's live preview */
+  quick?: boolean;
+}> = ({ children, cards: cardList, quick = false }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -205,15 +216,15 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
   const stackTextRef = useRef<HTMLDivElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
 
-  const [loaded, setLoaded] = useState(false); // loader finished
-  const [loaderGone, setLoaderGone] = useState(false);
-  const [revealed, setRevealed] = useState(false); // headline letters start dropping in
+  const [loaded, setLoaded] = useState(quick); // loader finished
+  const [loaderGone, setLoaderGone] = useState(quick);
+  const [revealed, setRevealed] = useState(quick); // headline letters start dropping in
   const startRef = useRef<number | null>(null); // time the intro started
 
   const isSmall = typeof window !== 'undefined' && window.innerWidth < 768;
   const seeds = useMemo(
-    () => makeSeeds(heroCardsFor(typeof window !== 'undefined' ? window.innerWidth : 1440)),
-    [],
+    () => makeSeeds(cardList ?? heroCardsFor(typeof window !== 'undefined' ? window.innerWidth : 1440)),
+    [cardList],
   );
 
   // Lock scrolling while the loader is up
@@ -279,12 +290,15 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
     const loader = new THREE.TextureLoader(manager);
     const textures = new Map<string, THREE.Texture>();
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
-    for (const src of new Set(seeds.map((s) => s.src))) {
-      const tex = loader.load(src);
+    for (const seed of seeds) {
+      if (textures.has(seed.src)) continue;
+      // an icon or emoji is drawn on a small canvas once; pictures are loaded
+      const tex = seed.cfg.glyph ? new THREE.CanvasTexture(drawGlyph(seed.cfg.glyph)) : loader.load(seed.src);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = Math.min(8, maxAniso);
-      textures.set(src, tex);
+      textures.set(seed.src, tex);
     }
+    if (![...seeds].some((s) => !s.cfg.glyph)) realProgress = 1; // nothing to download
 
     /* ---------- cards ---------- */
     // per-cover random numbers for the formations (deterministic)
@@ -314,6 +328,7 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
         },
       });
       const mesh = new THREE.Mesh(geometry, material);
+      mesh.renderOrder = seed.cfg.zIndex ?? 0; // higher draws in front
       group.add(mesh);
       return {
         mesh,
@@ -545,7 +560,7 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
 
       // loader counter: follows real progress, paced by time (not frames) over at least ~1.1s
       if (startRef.current === null) {
-        const paced = easeOut(clamp((now - loadStart) / 1100));
+        const paced = quick ? 1 : easeOut(clamp((now - loadStart) / 1100));
         shownProgress = Math.max(shownProgress, Math.min(realProgress, paced));
         if (counterRef.current) counterRef.current.textContent = String(Math.round(shownProgress * 100));
         if (shownProgress >= 1 || now - loadStart > 6000) {
@@ -568,7 +583,7 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
       }
 
       // intro: the covers leave the aura one after another over ~5s after the loader
-      const tH = startRef.current === null ? -1 : (now - startRef.current) / 1000;
+      const tH = startRef.current === null ? -1 : ((now - startRef.current) / 1000) * (quick ? 3 : 1);
       const introT = startRef.current === null ? 0 : clamp(tH / 5.2);
       const intro = reduce ? (startRef.current === null ? 0 : 1) : easeOut(introT);
 
@@ -653,7 +668,18 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
 
         // --- idle motion (before any scrolling): see floatingCardMotion.ts ---
         floatingCardPose(
-          { path: s.cfg.path, speed: s.cfg.speed, rr: c.rr, theta: s.theta, rot: s.rot, spin: s.spin },
+          {
+            path: s.cfg.path,
+            speed: s.cfg.speed,
+            rr: c.rr,
+            theta: s.theta,
+            rot: s.rot,
+            spin: s.spin,
+            spinSpeed: s.cfg.spin,
+            dir: s.cfg.dir,
+            offX: ((s.cfg.offX ?? 0) / 100) * vw,
+            offY: -((s.cfg.offY ?? 0) / 100) * vh, // positive moves down, like CSS
+          },
           streamClock,
           vw,
           vh,
@@ -800,9 +826,9 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
 
         // blur: depth of field, plus a burst wherever the cursor passes quickly
         c.wake += (near * pointerSpeed - c.wake) * ease(c.wake < near * pointerSpeed ? 18 : 3.5);
-        const blur = lerp(swirlBlur, layoutBlur, mix) * (1 - h) + c.wake * 0.035;
+        const blur = lerp(swirlBlur, layoutBlur, mix) * (1 - h) + c.wake * 0.035 + (s.cfg.blur ?? 0) * 0.06;
         u.uBlur.value = reduce ? 0 : blur;
-        u.uAlpha.value = ci * lerp(streamA, 1, mix) * lerp(1, poseR.a, mix) * (z < -camDist * 3 ? 0 : 1);
+        u.uAlpha.value = ci * lerp(streamA, 1, mix) * lerp(1, poseR.a, mix) * (z < -camDist * 3 ? 0 : 1) * (s.cfg.opacity ?? 1);
       }
 
       // formations word list, ruler and the stack's line
@@ -860,10 +886,11 @@ export const CoverSwirl: React.FC<{ children?: React.ReactNode }> = ({ children 
       holeMat.dispose();
       textures.forEach((t) => t.dispose());
       renderer.dispose();
+      renderer.forceContextLoss(); // the admin's live preview rebuilds the scene often: release the GL context
       renderer.domElement.remove();
       startRef.current = null;
     };
-  }, [seeds, isSmall]);
+  }, [seeds, isSmall, quick]);
 
   return (
     <div ref={trackRef} className="relative h-[1340vh] w-full" data-testid="cover-swirl">
