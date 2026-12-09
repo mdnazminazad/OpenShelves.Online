@@ -42,6 +42,8 @@ npm run dev                     # API on http://127.0.0.1:5000
 
 In another terminal, from the repo root: `npm run dev` and open <http://localhost:3000/admin>. Vite proxies `/api` to the API, so cookies stay same-origin and no extra front-end configuration is needed.
 
+**No Docker?** A portable MySQL can live in `.local-mysql/` (git-ignored): unzip the official MySQL 8.4 Windows build there as `.local-mysql/server`, initialise it once with `mysqld --initialize-insecure --datadir=.local-mysql\data`, and start it any time with `powershell -File server\dev\start-mysql.ps1`. Create a `booknest` database and user, then point `DATABASE_URL` at it. MySQL 8 authenticates with `caching_sha2_password`, which the driver only allows over TLS, so for a local server append `?ssl=%7B%22rejectUnauthorized%22%3Afalse%7D` to the URL (loopback only; a real database should use proper certificates).
+
 Generate the encryption key for `.env`:
 
 ```powershell

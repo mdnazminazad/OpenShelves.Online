@@ -28,3 +28,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# local development database (see server/README.md)
+.local-mysql
