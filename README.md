@@ -38,6 +38,10 @@ Visit `http://localhost:3000` in your browser.
 
 ---
 
+## 🔐 Admin dashboard
+
+The admin area lives at `/admin` (React, lazy-loaded, so the public site is untouched) and talks to the API in [`server/`](./server/README.md): Node + Fastify + MySQL, with Super Admin / Librarian / Content Editor roles, password reset, optional two-factor sign-in and secure cover uploads. Setup, security notes and deployment steps are in [`server/README.md`](./server/README.md).
+
 ## 📦 How to Replace the 3D Image Sequence
 
 The 3D scroll animation component ([BookBoxScroll.tsx](file:///d:/OpenShelves/src/components/3d/BookBoxScroll.tsx)) is wired to look for frame sequence images inside:
