@@ -1,22 +1,41 @@
 # Add these lines to the .htaccess already on your hosting (public_html), above any existing
 # "RewriteRule ^ /index.html" catch-all. Do not replace the file: your host may keep PHP settings in it.
 #
-# The site is one static app, so deep links such as https://openshelves.online/books/some-book or
-# /admin/books must open index.html, which then shows the right page.
+# 1. The site is one static app, so deep links such as https://openshelves.online/books/some-book or
+#    /admin/books must open index.html, which then shows the right page.
+# 2. Security headers for the whole site, and a strict Content-Security-Policy for the admin.
+#
+# Replace https://api.openshelves.online below with your API's address if it differs.
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # send everything to HTTPS (skip this block if your host already does)
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^(admin|library|books)(/.*)?$ /index.html [L]
 </IfModule>
 
-# Keep the admin out of search results and caches
 <IfModule mod_headers.c>
+  # every page
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
+  # the admin: never indexed, never cached, and only this site's own scripts may run
   <If "%{REQUEST_URI} =~ m#^/admin#">
-    Header set X-Robots-Tag "noindex, nofollow"
-    Header set Cache-Control "no-store"
-    Header set X-Frame-Options "SAMEORIGIN"
-    Header set Referrer-Policy "same-origin"
+    Header always set X-Robots-Tag "noindex, nofollow"
+    Header always set Cache-Control "no-store"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://api.openshelves.online; connect-src 'self' https://api.openshelves.online; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
   </If>
 </IfModule>
+
+# Test /admin after adding this: sign in, open Homepage and Homepage visuals (they show the live
+# homepage in a frame), set up two-step verification (it draws a QR code). If something is blocked,
+# the browser's console names the CSP rule; widen only that one.

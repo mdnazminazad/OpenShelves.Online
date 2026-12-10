@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+uploads
+uploads-test
+backups
+.local-admin-login.txt
+*.log

@@ -306,3 +306,58 @@ export const homepageVersions = mysqlTable(
   },
   (t) => [index('homepage_versions_state_idx').on(t.state, t.publishAt)],
 );
+
+/** Server errors (5xx and crashes), kept so an admin can find what went wrong without server access */
+export const errorLog = mysqlTable(
+  'error_log',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().autoincrement(),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+    requestId: varchar('request_id', { length: 40 }),
+    method: varchar('method', { length: 10 }),
+    route: varchar('route', { length: 200 }),
+    statusCode: int('status_code'),
+    message: varchar('message', { length: 500 }).notNull(),
+    stack: text('stack'),
+    userId: varchar('user_id', { length: 36 }),
+    ip: varchar('ip', { length: 64 }),
+  },
+  (t) => [index('error_log_created_idx').on(t.createdAt)],
+);
+
+export const DOCUMENT_STATUSES = ['queued', 'extracting', 'analyzing', 'generating_cover', 'ready', 'failed'] as const;
+export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+
+/**
+ * An uploaded book document (PDF) and what was read from it. This table is also the job queue:
+ * a worker picks `queued` rows, moves them through the stages, and stores the result here so a
+ * draft can be reviewed later. The PDF and its extracted text live in private storage.
+ */
+export const bookDocuments = mysqlTable(
+  'book_documents',
+  {
+    id: id(),
+    bookId: varchar('book_id', { length: 36 }).references(() => books.id, { onDelete: 'set null' }),
+    status: mysqlEnum('status', DOCUMENT_STATUSES).notNull().default('queued'),
+    originalName: varchar('original_name', { length: 255 }).notNull(),
+    bytes: bigint('bytes', { mode: 'number' }).notNull(),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    pageCount: int('page_count'),
+    /** private storage keys; null once the file has been deleted */
+    storageKey: varchar('storage_key', { length: 255 }),
+    textKey: varchar('text_key', { length: 255 }),
+    /** what was detected: each field with its value, where it came from and how sure we are (see lib/documentResult.ts) */
+    result: json('result'),
+    coverMediaId: varchar('cover_media_id', { length: 36 }).references(() => media.id, { onDelete: 'set null' }),
+    error: varchar('error', { length: 500 }),
+    attempts: int('attempts').notNull().default(0),
+    startedAt: datetime('started_at', { mode: 'date', fsp: 3 }),
+    finishedAt: datetime('finished_at', { mode: 'date', fsp: 3 }),
+    /** set when a draft book was created from it */
+    reviewedAt: datetime('reviewed_at', { mode: 'date', fsp: 3 }),
+    sourceDeletedAt: datetime('source_deleted_at', { mode: 'date', fsp: 3 }),
+    createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index('book_documents_status_idx').on(t.status, t.createdAt), index('book_documents_sha_idx').on(t.sha256), index('book_documents_book_idx').on(t.bookId)],
+);

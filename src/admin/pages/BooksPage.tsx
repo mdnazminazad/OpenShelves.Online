@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ApiError, assetUrl, del, get, patch, post, type Author, type Book, type BookStatus, type Category, type Paged, type Tag } from '../api';
+import { ApiError, assetUrl, del, get, patch, post, type Author, type Book, type BookStatus, type Category, type DocumentList, type Paged, type Tag } from '../api';
+import { STATUS_LABEL as DOC_STATUS } from './UploadPage';
 import { useAuth } from '../auth';
 import { Link, navigate, useQueryState } from '../router';
 import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, Pager, SelectInput, TextInput, formatDate, useDebounced, useLoad, useToast } from '../ui';
@@ -36,6 +37,7 @@ export function BooksPage() {
   const authorId = params.get('authorId') ?? '';
   const tagId = params.get('tagId') ?? '';
   const featured = params.get('featured') ?? '';
+  const fromPdf = params.get('fromPdf') ?? '';
   const sort = params.get('sort') ?? 'updatedAt';
   const dir = params.get('dir') ?? (['title', 'author', 'category', 'status'].includes(sort) ? 'asc' : 'desc');
   const page = Number(params.get('page') ?? '1') || 1;
@@ -52,15 +54,17 @@ export function BooksPage() {
   const categories = useLoad(() => get<{ items: Category[] }>('/categories'), []);
   const authors = useLoad(() => get<{ items: Author[] }>('/authors'), []);
   const tags = useLoad(() => get<{ items: Tag[] }>('/tags'), []);
+  // the latest uploaded PDFs and how they are getting on
+  const uploads = useLoad(() => (can('books:create') ? get<DocumentList>('/documents', { pageSize: 4 }) : Promise.resolve(null)), []);
   const list = useLoad(
-    () => get<Paged<Book>>('/books', { q: params.get('q') ?? '', status, categoryId, authorId, tagId, featured, sort, dir, page, pageSize: PAGE_SIZE, trash: trash ? 'only' : 'none' }),
+    () => get<Paged<Book>>('/books', { q: params.get('q') ?? '', status, categoryId, authorId, tagId, featured, fromPdf, sort, dir, page, pageSize: PAGE_SIZE, trash: trash ? 'only' : 'none' }),
     [params.toString()],
   );
   useEffect(() => setSelected(new Set()), [params.toString()]);
 
   const soft = settings.data?.softDelete ?? true;
   const set = (k: string, v: string) => setParams({ [k]: v || undefined, page: undefined });
-  const filtered = Boolean(params.get('q') || status || categoryId || authorId || tagId || featured);
+  const filtered = Boolean(params.get('q') || status || categoryId || authorId || tagId || featured || fromPdf);
   const items = list.data?.items ?? [];
   const allSelected = items.length > 0 && items.every((b) => selected.has(b.id));
   const toggle = (id: string) =>
@@ -147,7 +151,14 @@ export function BooksPage() {
                 Featured order
               </Button>
             )}
-            {can('books:create') && !trash && <Button onClick={() => navigate('/admin/books/new')}>Add book</Button>}
+            {can('books:create') && !trash && (
+              <>
+                <Button variant="secondary" onClick={() => navigate('/admin/books/new')}>
+                  Add one by hand
+                </Button>
+                <Button onClick={() => navigate('/admin/books/upload')}>Upload books</Button>
+              </>
+            )}
           </>
         }
       />
@@ -169,6 +180,52 @@ export function BooksPage() {
           </button>
         ))}
       </div>
+
+      {!trash && uploads.data && (uploads.data.total > 0 || uploads.data.counts.failed > 0) && (
+        <section aria-labelledby="recent-uploads" className="mb-5 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="recent-uploads" className="text-base font-semibold">
+              Recent uploads
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Link to="/admin/books/upload?bucket=processing" className="rounded-full bg-[#dbe8fb] px-3 py-1 text-[#0b3d91]">
+                {uploads.data.counts.processing} processing
+              </Link>
+              <Link to="/admin/books/upload?bucket=needs_review" className="rounded-full bg-[#fdf0d0] px-3 py-1 text-[#7a4a00]">
+                {uploads.data.counts.needs_review} need review
+              </Link>
+              <Link to="/admin/books/upload?bucket=failed" className="rounded-full bg-[#fde2e0] px-3 py-1 text-[#8c1d18]">
+                {uploads.data.counts.failed} failed
+              </Link>
+              <Link to="/admin/books/upload" className="text-[#0a58ca] underline">
+                See all
+              </Link>
+            </div>
+          </div>
+          <ul className="mt-3 divide-y divide-[#f0f0f2]">
+            {uploads.data.items.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span className="min-w-0 truncate">
+                  <span className="font-medium">{d.result?.title?.value ?? d.originalName}</span> <span className="text-[#6e6e73]">{d.originalName}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Badge tone={d.status === 'ready' ? 'green' : d.status === 'failed' ? 'red' : 'blue'}>{DOC_STATUS[d.status]}</Badge>
+                  {d.status === 'ready' && !d.reviewedAt && (
+                    <Link to={`/admin/books/new?document=${d.id}`} className="text-[#0a58ca] underline">
+                      Review
+                    </Link>
+                  )}
+                  {d.bookId && (
+                    <Link to={`/admin/books/${d.bookId}`} className="text-[#0a58ca] underline">
+                      Open
+                    </Link>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form role="search" aria-label="Filter books" onSubmit={(e) => e.preventDefault()} className="mb-5 grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
         <TextInput className="lg:col-span-2" label="Search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, author, ISBN, category, tag or status" />
@@ -203,6 +260,11 @@ export function BooksPage() {
               {t.name}
             </option>
           ))}
+        </SelectInput>
+        <SelectInput label="Source" value={fromPdf} onChange={(e) => set('fromPdf', e.target.value)}>
+          <option value="">All books</option>
+          <option value="true">Made from a PDF</option>
+          <option value="false">Added by hand</option>
         </SelectInput>
         <SelectInput label="Featured" value={featured} onChange={(e) => set('featured', e.target.value)}>
           <option value="">Any</option>
@@ -300,7 +362,8 @@ export function BooksPage() {
                         {b.thumbUrl ? <img src={assetUrl(b.thumbUrl)!} alt="" loading="lazy" className="h-14 w-11 flex-none rounded-md object-cover" /> : <span className="h-14 w-11 flex-none rounded-md bg-[#ededf0]" aria-hidden="true" />}
                         <span className="min-w-0">
                           <span className="block truncate font-medium">
-                            {b.title} {b.featured && <span title="Featured" aria-label="Featured">★</span>}
+                            {b.title} {b.featured && <span title="Featured" aria-label="Featured">★</span>}{' '}
+                            {b.sourceDocument && <Badge tone={b.sourceDocument.needsReview && b.status === 'draft' ? 'amber' : 'blue'}>{b.sourceDocument.needsReview && b.status === 'draft' ? 'PDF · needs review' : 'PDF'}</Badge>}
                           </span>
                           <span className="block truncate text-xs text-[#6e6e73]">{b.authors.map((a) => a.name).join(', ') || 'No author'}</span>
                         </span>

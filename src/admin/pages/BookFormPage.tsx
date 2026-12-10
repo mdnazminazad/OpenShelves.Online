@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import {
   ApiError,
   api,
@@ -13,6 +13,10 @@ import {
   type BookLink,
   type BookStatus,
   type Category,
+  type Confidence,
+  type Detected,
+  type DocumentItem,
+  type DocumentResult,
   type LinkKind,
   type MediaItem,
   type Permission,
@@ -20,8 +24,8 @@ import {
   type Tag,
 } from '../api';
 import { useAuth } from '../auth';
-import { Link, navigate } from '../router';
-import { Badge, Button, Card, ErrorNotice, Field, Loading, PageHeader, SelectInput, TextArea, TextInput, formatDateTime, useLoad, useToast } from '../ui';
+import { Link, navigate, useLocation } from '../router';
+import { Badge, Button, Card, ConfirmDialog, ErrorNotice, Field, Loading, PageHeader, SelectInput, TextArea, TextInput, formatDateTime, useLoad, useToast } from '../ui';
 import { STATUS_LABEL } from './BooksPage';
 
 interface FormState {
@@ -179,6 +183,38 @@ const LINK_KINDS: Array<[LinkKind, string]> = [
   ['other', 'Other'],
 ];
 
+/** the little note under a field that was filled in from the uploaded PDF, and the highlight when it needs a look */
+const CONF_LABEL: Record<Confidence, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+const CONF_TONE: Record<Confidence, 'green' | 'amber' | 'red'> = { high: 'green', medium: 'amber', low: 'red' };
+
+function Annotated({ res, k, label, edited, className, children }: { res: DocumentResult | null; k: keyof DocumentResult | string; label?: string; edited: boolean; className?: string; children: ReactNode }) {
+  if (!res) return <div className={className}>{children}</div>;
+  const d = (res as unknown as Record<string, Detected<unknown> | undefined>)[k];
+  const missing = res.missing.includes(k);
+  const low = res.lowConfidence.includes(k) || d?.confidence === 'low';
+  const needsLook = (missing || low) && !edited;
+  return (
+    <div className={[className, needsLook ? 'rounded-xl ring-2 ring-[#f5c542] ring-offset-4 ring-offset-white' : ''].filter(Boolean).join(' ')}>
+      {children}
+      <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+        {edited ? (
+          <Badge tone="blue">Edited by you</Badge>
+        ) : d ? (
+          <>
+            <Badge tone="blue">{label ?? 'Auto-detected'}</Badge>
+            <Badge tone={CONF_TONE[d.confidence]}>{CONF_LABEL[d.confidence]}</Badge>
+            <span className="text-[#6e6e73]">
+              From {d.source}. {d.note ?? ''}
+            </span>
+          </>
+        ) : (
+          <Badge tone="amber">Not found: please fill this in</Badge>
+        )}
+      </p>
+    </div>
+  );
+}
+
 const fmtBytes = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export function BookFormPage({ id }: { id?: string }) {
@@ -199,8 +235,16 @@ export function BookFormPage({ id }: { id?: string }) {
   const [fileBusy, setFileBusy] = useState(false);
   const [extraAuthors, setExtraAuthors] = useState<Author[]>([]);
   const [extraTags, setExtraTags] = useState<Tag[]>([]);
+  const [touched, setTouched] = useState<Set<string>>(new Set());
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const prefilled = useRef<string | null>(null);
+  const { search } = useLocation();
+  const docId = isNew ? search.get('document') : null;
 
   const book = useLoad(() => (id ? get<Book>(`/books/${id}`) : Promise.resolve(null)), [id]);
+  const docState = useLoad(() => (docId ? get<DocumentItem>(`/documents/${docId}`) : Promise.resolve(null)), [docId]);
+  const doc = docState.data ?? null;
+  const res = doc?.status === 'ready' ? doc.result : null;
   const categories = useLoad(() => get<{ items: Category[] }>('/categories'), []);
   const authors = useLoad(() => get<{ items: Author[] }>('/authors'), []);
   const tags = useLoad(() => get<{ items: Tag[] }>('/tags'), []);
@@ -217,6 +261,32 @@ export function BookFormPage({ id }: { id?: string }) {
     }
   }, [book.data]);
 
+  // fill the form from the uploaded PDF, once
+  useEffect(() => {
+    if (!doc || !isNew || prefilled.current === doc.id) return;
+    if (doc.bookId) {
+      navigate(`/admin/books/${doc.bookId}`, { replace: true }); // already turned into a book
+      return;
+    }
+    const r = doc.result;
+    if (doc.status !== 'ready' || !r) return;
+    prefilled.current = doc.id;
+    setForm({
+      ...EMPTY,
+      title: r.title?.value ?? '',
+      language: r.language?.value ?? '',
+      pages: r.pages ? String(r.pages.value) : '',
+      publishedYear: r.publishedYear ? String(r.publishedYear.value) : '',
+      isbn: r.isbn?.value ?? '',
+      categoryId: r.category?.value.id ?? '',
+      authorIds: (r.authors?.value ?? []).map((a) => a.authorId).filter((x): x is string => Boolean(x)),
+      description: r.description?.value ?? '',
+      coverMediaId: doc.coverMediaId,
+      status: 'draft', // always: nothing is published until you say so
+    });
+    setCoverPreview(assetUrl(doc.coverUrl));
+  }, [doc, isNew]);
+
   const trashed = Boolean(saved?.deletedAt);
   const editable = (k: keyof Payload) => !trashed && can(FIELD_PERMISSION[k]);
   const allAuthors = useMemo(() => [...(authors.data?.items ?? []), ...extraAuthors].sort((a, b) => a.name.localeCompare(b.name)), [authors.data, extraAuthors]);
@@ -224,6 +294,7 @@ export function BookFormPage({ id }: { id?: string }) {
   const visibleAuthors = allAuthors.filter((a) => a.name.toLowerCase().includes(authorFilter.toLowerCase()) || form.authorIds.includes(a.id));
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
+    setTouched((t) => new Set(t).add(k));
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((e) => ({ ...e, [k]: '' }));
   };
@@ -258,14 +329,14 @@ export function BookFormPage({ id }: { id?: string }) {
     }
   }
 
-  async function addAuthor() {
-    const name = newAuthor.trim();
+  async function addAuthor(suggested?: string) {
+    const name = (suggested ?? newAuthor).trim();
     if (!name) return;
     try {
       const a = await post<Author>('/authors', { name });
       setExtraAuthors((x) => [...x, a]);
       set('authorIds', [...form.authorIds, a.id]);
-      setNewAuthor('');
+      if (!suggested) setNewAuthor('');
     } catch (err) {
       setErrors((x) => ({ ...x, newAuthor: err instanceof ApiError ? err.message : 'Could not add the author.' }));
     }
@@ -327,18 +398,19 @@ export function BookFormPage({ id }: { id?: string }) {
     }
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  /** a new book is saved as a draft unless you publish it; an existing one is updated */
+  async function save(mode: 'draft' | 'preview' | 'publish' | 'update') {
     setBusy(true);
     setErrors({});
     setFormError('');
     try {
       const payload = toPayload(form);
       if (isNew) {
-        const created = await post<Book>('/books', payload);
-        toast(`Added “${created.title}”.`);
+        const status = mode === 'publish' ? 'published' : 'draft';
+        const created = await post<Book>('/books', { ...payload, status, ...(doc ? { documentId: doc.id } : {}) });
+        toast(status === 'published' ? `Published “${created.title}”.` : `Saved “${created.title}” as a draft.`);
         setSaved(created);
-        navigate(`/admin/books/${created.id}`, { replace: true });
+        navigate(mode === 'preview' ? `/admin/books/${created.id}/preview` : '/admin/books');
       } else {
         // send only what changed, so a role is never refused for a field it did not touch
         const changes = Object.fromEntries(Object.entries(payload).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(original?.[k as keyof Payload])));
@@ -359,8 +431,15 @@ export function BookFormPage({ id }: { id?: string }) {
     }
   }
 
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save(isNew ? 'draft' : 'update');
+  };
+
   if (book.error) return <ErrorNotice error={book.error} onRetry={book.reload} />;
   if (!isNew && !saved) return <Loading />;
+  if (docId && docState.loading && !doc) return <Loading label="Loading the uploaded document…" />;
+  if (docState.error) return <ErrorNotice error={docState.error} onRetry={docState.reload} />;
 
   const limited = !isNew && !trashed && !can('books:update');
   const metaTitleShown = form.metaTitle || `${form.title || 'Book title'} by ${allAuthors.filter((a) => form.authorIds.includes(a.id)).map((a) => a.name).join(', ') || 'Author'} · BookNest`;
@@ -400,6 +479,32 @@ export function BookFormPage({ id }: { id?: string }) {
         </div>
       )}
 
+      {isNew && doc && (
+        <div className="mb-5 space-y-2">
+          {doc.status === 'ready' && res ? (
+            <div role="note" className="rounded-2xl bg-white p-4 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <p className="font-medium">Filled in from “{doc.originalName}”.</p>
+              <p className="mt-1 text-[#3a3a3c]">Check every field before you save. Fields outlined in yellow were not found or are uncertain. Nothing is published: this saves as a draft unless you choose Publish.</p>
+              {res.warnings.length > 0 && (
+                <ul className="mt-2 list-disc pl-5 text-[#7a4a00]">
+                  {res.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
+              {doc.duplicateOf && <p className="mt-2 text-[#7a4a00]">This file matches “{doc.duplicateOf.name}”, which you uploaded before. Saving would create a duplicate.</p>}
+            </div>
+          ) : (
+            <div role="alert" className="rounded-2xl bg-[#fdf0d0] p-4 text-sm text-[#7a4a00]">
+              {doc.status === 'failed' ? doc.error : 'This document is still being read.'}{' '}
+              <Link to="/admin/books/upload" className="underline">
+                Back to the uploads
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
       <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card aria-labelledby="basics">
@@ -407,9 +512,13 @@ export function BookFormPage({ id }: { id?: string }) {
               Title and descriptions
             </h2>
             <div className="space-y-4">
-              <TextInput label="Title" required value={form.title} onChange={(e) => set('title', e.target.value)} error={errors.title} disabled={!editable('title')} maxLength={255} />
+              <Annotated res={res} k="title" edited={touched.has('title')}>
+                <TextInput label="Title" required value={form.title} onChange={(e) => set('title', e.target.value)} error={errors.title} disabled={!editable('title')} maxLength={255} />
+              </Annotated>
               <TextArea label="Short description (cards and listings)" value={form.shortDescription} onChange={(e) => set('shortDescription', e.target.value)} error={errors.shortDescription} disabled={!editable('shortDescription')} maxLength={300} className="" hint={`${form.shortDescription.length}/300. One or two sentences shown on book cards.`} />
-              <TextArea label="Long description (detail page)" value={form.description} onChange={(e) => set('description', e.target.value)} error={errors.description} disabled={!editable('description')} maxLength={20000} hint="Shown on the book's page. Leave a blank line between paragraphs." />
+              <Annotated res={res} k="description" edited={touched.has('description')} label={res?.description?.method === 'ai' ? 'AI suggested' : 'Auto-generated summary'}>
+                <TextArea label="Long description (detail page)" value={form.description} onChange={(e) => set('description', e.target.value)} error={errors.description} disabled={!editable('description')} maxLength={20000} hint="Shown on the book's page. Leave a blank line between paragraphs." />
+              </Annotated>
             </div>
           </Card>
 
@@ -419,11 +528,22 @@ export function BookFormPage({ id }: { id?: string }) {
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label="Publisher" value={form.publisher} onChange={(e) => set('publisher', e.target.value)} error={errors.publisher} disabled={!editable('publisher')} maxLength={160} />
-              <TextInput label="Language" required value={form.language} onChange={(e) => set('language', e.target.value)} error={errors.language} disabled={!editable('language')} />
-              <TextInput label="Year published" type="number" value={form.publishedYear} onChange={(e) => set('publishedYear', e.target.value)} error={errors.publishedYear} disabled={!editable('publishedYear')} />
-              <TextInput label="Pages" type="number" min={1} value={form.pages} onChange={(e) => set('pages', e.target.value)} error={errors.pages} disabled={!editable('pages')} />
-              <TextInput label="ISBN" value={form.isbn} onChange={(e) => set('isbn', e.target.value)} error={errors.isbn} disabled={!editable('isbn')} hint="10 or 13 digits" />
-              <TextInput label="Rating (0–5)" type="number" step="0.1" min={0} max={5} value={form.rating} onChange={(e) => set('rating', e.target.value)} error={errors.rating} disabled={!editable('rating')} />
+              <Annotated res={res} k="language" edited={touched.has('language')}>
+                <TextInput label="Language" required value={form.language} onChange={(e) => set('language', e.target.value)} error={errors.language} disabled={!editable('language')} />
+              </Annotated>
+              <Annotated res={res} k="publishedYear" edited={touched.has('publishedYear')}>
+                <TextInput label="Year published" type="number" value={form.publishedYear} onChange={(e) => set('publishedYear', e.target.value)} error={errors.publishedYear} disabled={!editable('publishedYear')} />
+              </Annotated>
+              <Annotated res={res} k="pages" edited={touched.has('pages')}>
+                <TextInput label="Pages" type="number" min={1} value={form.pages} onChange={(e) => set('pages', e.target.value)} error={errors.pages} disabled={!editable('pages')} />
+              </Annotated>
+              <Annotated res={res} k="isbn" edited={touched.has('isbn')}>
+                <TextInput label="ISBN" value={form.isbn} onChange={(e) => set('isbn', e.target.value)} error={errors.isbn} disabled={!editable('isbn')} hint="10 or 13 digits" />
+              </Annotated>
+              <div>
+                <TextInput label="Rating (0–5)" type="number" step="0.1" min={0} max={5} value={form.rating} onChange={(e) => set('rating', e.target.value)} error={errors.rating} disabled={!editable('rating')} />
+                {res && <p className="mt-1.5 text-xs text-[#6e6e73]">Not read from the PDF: add a rating only if you have one.</p>}
+              </div>
             </div>
           </Card>
 
@@ -432,14 +552,16 @@ export function BookFormPage({ id }: { id?: string }) {
               Genre, reading level and tags
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectInput label="Genre / category" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} error={errors.categoryId} disabled={!editable('categoryId')}>
-                <option value="">No category</option>
-                {categories.data?.items.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </SelectInput>
+              <Annotated res={res} k="category" edited={touched.has('categoryId')}>
+                <SelectInput label="Genre / category" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)} error={errors.categoryId} disabled={!editable('categoryId')}>
+                  <option value="">No category</option>
+                  {categories.data?.items.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </SelectInput>
+              </Annotated>
               <SelectInput label="Reading level" value={form.readingLevel} onChange={(e) => set('readingLevel', e.target.value as ReadingLevel | '')} error={errors.readingLevel} disabled={!editable('readingLevel')}>
                 <option value="">Not set</option>
                 <option value="beginner">Beginner</option>
@@ -475,6 +597,29 @@ export function BookFormPage({ id }: { id?: string }) {
               Authors
             </h2>
             <p className="mb-3 text-xs text-[#6e6e73]">Tick everyone credited on this book. The order they were added is the order shown.</p>
+            {res && (
+              <div className="mb-4">
+                <Annotated res={res} k="authors" edited={touched.has('authorIds')}>
+                  <span />
+                </Annotated>
+                {(res.authors?.value ?? [])
+                  .filter((a) => !a.authorId && !extraAuthors.some((x) => x.name === a.name))
+                  .map((a) => (
+                    <div key={a.name} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fdf0d0] px-3 py-2 text-sm text-[#7a4a00]">
+                      <span>
+                        New author suggested: <strong>{a.name}</strong> (not in your authors yet)
+                      </span>
+                      {can('taxonomy:manage') ? (
+                        <Button variant="secondary" className="px-3 py-1" onClick={() => addAuthor(a.name)}>
+                          Add as a new author
+                        </Button>
+                      ) : (
+                        <span className="text-xs">Ask a Librarian to add this author.</span>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            )}
             {errors.authorIds && <p className="mb-2 text-xs font-medium text-[#b3261e]">{errors.authorIds}</p>}
             <TextInput label="Find an author" type="search" value={authorFilter} onChange={(e) => setAuthorFilter(e.target.value)} disabled={!editable('authorIds')} />
             <fieldset className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-[#e5e5ea] p-2" disabled={!editable('authorIds')}>
@@ -490,7 +635,7 @@ export function BookFormPage({ id }: { id?: string }) {
             {can('taxonomy:manage') && editable('authorIds') && (
               <div className="mt-3 flex items-end gap-2">
                 <TextInput className="flex-1" label="Add a new author" value={newAuthor} onChange={(e) => setNewAuthor(e.target.value)} error={errors.newAuthor} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAuthor())} />
-                <Button variant="secondary" onClick={addAuthor} disabled={!newAuthor.trim()}>
+                <Button variant="secondary" onClick={() => addAuthor()} disabled={!newAuthor.trim()}>
                   Add
                 </Button>
               </div>
@@ -651,10 +796,62 @@ export function BookFormPage({ id }: { id?: string }) {
             </div>
           </Card>
 
+          {saved?.sourceDocument && (
+            <Card aria-labelledby="source-h">
+              <h2 id="source-h" className="mb-1 text-base font-semibold">
+                Source PDF
+              </h2>
+              <p className="text-sm text-[#3a3a3c]">
+                Made from “{saved.sourceDocument.name}” ({fmtBytes(saved.sourceDocument.bytes)}).
+              </p>
+              {saved.sourceDocument.needsReview && <p className="mt-1 text-xs text-[#7a4a00]">Some details were uncertain when it was read. Check them above.</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {saved.sourceDocument.hasSource ? (
+                  <>
+                    <a href={assetUrl(`/api/v1/admin/documents/${saved.sourceDocument.id}/file`)!} className="rounded-full border border-[#d2d2d7] px-4 py-2 text-sm font-medium hover:bg-[#f5f5f7]">
+                      Download PDF
+                    </a>
+                    {can('books:create') && (
+                      <Button
+                        variant="ghost"
+                        className="text-[#b3261e]"
+                        onClick={async () => {
+                          try {
+                            await api('DELETE', `/documents/${saved.sourceDocument!.id}?mode=file`);
+                            toast('The stored PDF was deleted. The book is unchanged.');
+                            book.reload();
+                          } catch (err) {
+                            toast(err instanceof ApiError ? err.message : 'Could not delete the file.', 'error');
+                          }
+                        }}
+                      >
+                        Delete stored PDF
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-xs text-[#6e6e73]">The stored PDF was deleted.</p>
+                )}
+              </div>
+            </Card>
+          )}
+
           <Card aria-labelledby="cover">
             <h2 id="cover" className="mb-4 text-base font-semibold">
               Cover image
             </h2>
+            {res && (
+              <p className="-mt-2 mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+                {res.cover ? (
+                  <>
+                    <Badge tone="blue">{res.cover.source === 'pdf' ? 'Auto-detected' : 'Generated'}</Badge>
+                    <span className="text-[#6e6e73]">{res.cover.reason} Replace it below if you prefer another.</span>
+                  </>
+                ) : (
+                  <Badge tone="amber">No cover was made: upload one</Badge>
+                )}
+              </p>
+            )}
             <Field label="Upload or replace the cover" error={errors.coverMediaId} hint="JPEG, PNG, WebP or AVIF, up to 5 MB, at least 200×200. Converted to WebP; metadata is removed.">
               {({ id: fid, describedBy }) => (
                 <>
@@ -684,17 +881,45 @@ export function BookFormPage({ id }: { id?: string }) {
             </Field>
           </Card>
 
-          <div className="sticky bottom-4 flex gap-2 rounded-2xl bg-[#f5f5f7]/90 p-2 backdrop-blur">
-            <Button type="submit" loading={busy} disabled={trashed || (!dirty && !isNew) || uploading} className="flex-1">
-              {isNew ? 'Create book' : 'Save changes'}
-            </Button>
-            <Button variant="secondary" onClick={() => navigate('/admin/books')}>
-              {dirty ? 'Discard' : 'Close'}
-            </Button>
-          </div>
+          {isNew ? (
+            <div className="sticky bottom-4 grid gap-2 rounded-2xl bg-[#f5f5f7]/90 p-2 backdrop-blur">
+              <Button type="submit" loading={busy} disabled={uploading || !form.title.trim() || (Boolean(docId) && !res)}>
+                Save as draft
+              </Button>
+              <Button variant="secondary" disabled={busy || uploading || !form.title.trim() || (Boolean(docId) && !res)} onClick={() => save('preview')}>
+                Save and preview
+              </Button>
+              {can('books:update') && (
+                <Button variant="secondary" disabled={busy || uploading || !form.title.trim() || (Boolean(docId) && !res)} onClick={() => setConfirmPublish(true)}>
+                  Publish…
+                </Button>
+              )}
+              <Button variant="ghost" onClick={() => navigate(docId ? '/admin/books/upload' : '/admin/books')}>
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <div className="sticky bottom-4 flex gap-2 rounded-2xl bg-[#f5f5f7]/90 p-2 backdrop-blur">
+              <Button type="submit" loading={busy} disabled={trashed || !dirty || uploading} className="flex-1">
+                Save changes
+              </Button>
+              <Button variant="secondary" onClick={() => navigate('/admin/books')}>
+                {dirty ? 'Discard' : 'Close'}
+              </Button>
+            </div>
+          )}
           {!isNew && dirty && <p className="text-xs text-[#6e6e73]">The preview shows saved changes. Save first to see these.</p>}
         </div>
       </form>
+
+      <ConfirmDialog open={confirmPublish} title="Publish this book?" confirmLabel="Publish now" busy={busy} onConfirm={() => (setConfirmPublish(false), void save('publish'))} onClose={() => setConfirmPublish(false)}>
+        <p>“{form.title}” becomes visible on the public site straight away.</p>
+        {res && (() => {
+          const formKey = (k: string) => (k === 'category' ? 'categoryId' : k === 'authors' ? 'authorIds' : k);
+          const unreviewed = [...new Set([...res.missing, ...res.lowConfidence])].filter((k) => !touched.has(formKey(k)));
+          return unreviewed.length ? <p className="mt-2 text-[#7a4a00]">These were not found or are uncertain, and you haven't changed them: <strong>{unreviewed.join(', ')}</strong>. Publish anyway, or cancel and review them first.</p> : null;
+        })()}
+      </ConfirmDialog>
     </>
   );
 }

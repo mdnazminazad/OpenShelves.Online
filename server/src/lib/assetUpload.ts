@@ -6,6 +6,7 @@ import { audit } from './audit.js';
 import { mediaUrl } from './books.js';
 import { HttpError } from './http.js';
 import { ImageError, processImage } from './images.js';
+import { scanUpload } from './scan.js';
 import { storage } from '../storage/index.js';
 
 /** Upload an image (PNG, JPEG, WebP, AVIF or a plain SVG) used by the homepage: stored like covers, re-encoded to WebP */
@@ -15,6 +16,7 @@ export async function uploadAsset(req: FastifyRequest, reply: FastifyReply, alt:
   if (!file) throw new HttpError(400, 'invalid_input', 'Choose an image to upload.', { file: 'Required.' });
   const buffer = await file.toBuffer();
   if (file.file.truncated) throw new HttpError(413, 'too_large', `The image is larger than ${config.MAX_UPLOAD_MB} MB.`, { file: 'Too large.' });
+  await scanUpload(buffer, req.log);
   let processed;
   try {
     processed = await processImage(buffer, { svg: true });

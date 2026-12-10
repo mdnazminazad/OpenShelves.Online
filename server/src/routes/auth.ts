@@ -42,6 +42,7 @@ const publicUser = (u: { id: string; email: string; name: string; role: 'super_a
   roleLabel: ROLE_LABELS[u.role],
   twoFactorEnabled: u.twoFactorEnabled,
   permissions: permissionsOf(u.role),
+  appEnv: config.APP_ENV, // so the admin can show a STAGING banner
 });
 
 const recoveryCode = () => {

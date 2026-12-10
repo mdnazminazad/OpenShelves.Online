@@ -70,11 +70,17 @@ describe.skipIf(!URL_)('homepage content', () => {
     expect((await lib.call('PUT', '/homepage/draft', { content: { schemaVersion: 1 } })).status).toBe(403);
     const anon = client(app, '10.4.0.1');
     expect((await anon.get('/homepage')).status).toBe(401);
+    const forged = await app.inject({ method: 'GET', url: '/api/v1/admin/homepage', headers: { cookie: 'booknest_sid=not-a-real-session-token-at-all' }, remoteAddress: '10.4.0.2' });
+    expect(forged.statusCode).toBe(401);
     const ed = await login('editor');
     expect((await ed.get('/homepage')).status).toBe(200);
-    expect((await ed.post('/homepage/publish', {})).status).toBe(403);
-    expect((await ed.post('/homepage/reset', { publish: true })).status).toBe(403);
-    expect((await ed.post('/homepage/revert/00000000-0000-4000-8000-000000000000')).status).toBe(403);
+    // an editor runs the homepage end to end (edit, publish, revert); they just can't do anything about books or people
+    expect((await ed.post('/homepage/revert/00000000-0000-4000-8000-000000000000')).status).toBe(404); // allowed, but no such version
+    expect((await lib.post('/homepage/publish', {})).status).toBe(403);
+    expect((await lib.post('/homepage/reset', { publish: true })).status).toBe(403);
+    expect((await ed.get('/users')).status).toBe(403);
+    expect((await ed.get('/settings')).status).toBe(200);
+    expect((await ed.call('PUT', '/settings', { softDelete: false })).status).toBe(403);
   });
 
   it('validates what is saved', async () => {
@@ -112,7 +118,7 @@ describe.skipIf(!URL_)('homepage content', () => {
       order: ['library', 'shelf'],
       banners: [{ id: 'b1', enabled: true, title: 'New season', text: 'Fresh picks', buttonLabel: 'Look', buttonUrl: '/library', tone: 'dark', imageSrc: null }],
     };
-    expect((await ed.call('PUT', '/homepage/draft', { content })).status).toBe(200); // an editor may draft
+    expect((await ed.call('PUT', '/homepage/draft', { content })).status).toBe(200);
     expect((await pub()).body.content).toEqual({ schemaVersion: 1 }); // not public
 
     const draft = await admin.get('/homepage/draft');
@@ -219,7 +225,9 @@ describe.skipIf(!URL_)('homepage content', () => {
     expect(ratedTitles.indexOf('Bravo')).toBeLessThan(ratedTitles.indexOf('Alpha')); // 4.9 before 3.5
     expect(ratedTitles).not.toContain('Delta'); // a draft, even at 5 stars
     const viewed = await admin.post('/homepage/resolve-featured', { featured: { ...base, mode: 'most_viewed' } });
-    expect(viewed.body.items.slice(0, 2).map((x: any) => x.title.replace(` ${sfx}`, ''))).toEqual(['Bravo', 'Alpha']);
+    const viewedTitles = viewed.body.items.map((x: any) => x.title.replace(` ${sfx}`, ''));
+    expect(viewedTitles.indexOf('Bravo')).toBeGreaterThanOrEqual(0);
+    expect(viewedTitles.indexOf('Bravo')).toBeLessThan(viewedTitles.indexOf('Alpha')); // 2 views before 1 (other tests' books may share the table)
     expect(await resolve({ ...base, mode: 'featured', categorySlug: null, limit: 12 })).toContain('Echo');
     expect(await resolve({ ...base, mode: 'category', limit: 2 })).toHaveLength(2);
     expect(await resolve({ ids: [], categorySlug: null, limit: 3, mode: 'category' })).toEqual([]); // a category rule needs a category

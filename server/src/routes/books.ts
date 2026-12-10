@@ -8,6 +8,7 @@ import { AVAILABILITY, BOOK_STATUSES, FORMATS, LINK_KINDS, READING_LEVELS } from
 import { audit } from '../lib/audit.js';
 import { loadBooks, relatedBookIds, toPublic, type BookDto } from '../lib/books.js';
 import { isSafeUrl, sniffFile } from '../lib/files.js';
+import { scanUpload } from '../lib/scan.js';
 import { HttpError, idSchema, pageSchema, parse } from '../lib/http.js';
 import { likeEscape, slugify } from '../lib/slug.js';
 import { softDeleteEnabled } from '../lib/settings.js';
@@ -15,7 +16,7 @@ import { requirePermission } from '../plugins/auth.js';
 import { can, type Permission } from '../rbac.js';
 import { storage } from '../storage/index.js';
 
-const { books, authors, bookAuthors, categories, media, tags, bookTags, bookLinks, bookFiles } = schema;
+const { books, authors, bookAuthors, categories, media, tags, bookTags, bookLinks, bookFiles, bookDocuments } = schema;
 
 export { loadBooks, mediaUrl } from '../lib/books.js';
 
@@ -91,6 +92,8 @@ const createBody = z.object({
   metaTitle: fields.metaTitle.default(null),
   metaDescription: fields.metaDescription.default(null),
   links: fields.links.default([]),
+  // the uploaded PDF this book was made from, if any
+  documentId: idSchema.nullable().default(null),
 });
 const updateBody = z.object(fields).partial();
 
@@ -129,6 +132,7 @@ const listQuery = pageSchema.extend({
   tagId: idSchema.optional(),
   featured: z.enum(['true', 'false']).optional(),
   trash: z.enum(['none', 'only', 'all']).default('none'),
+  fromPdf: z.enum(['true', 'false']).optional(),
   sort: z.enum(['updatedAt', 'createdAt', 'title', 'author', 'category', 'popularity', 'status', 'publishedYear']).default('updatedAt'),
   dir: z.enum(['asc', 'desc']).default('desc'),
 });
@@ -231,6 +235,7 @@ export async function bookRoutes(app: FastifyInstance) {
         )!,
       );
     }
+    if (q.fromPdf) conds.push(sql`${q.fromPdf === 'true' ? sql`EXISTS` : sql`NOT EXISTS`} (SELECT 1 FROM ${bookDocuments} bd WHERE bd.book_id = ${books.id})`);
     if (q.status) conds.push(eq(books.status, q.status));
     if (q.categoryId) conds.push(eq(books.categoryId, q.categoryId));
     if (q.featured) conds.push(eq(books.featured, q.featured === 'true'));
@@ -363,7 +368,12 @@ export async function bookRoutes(app: FastifyInstance) {
     if (body.featured && !can(req.admin!.role, 'books:feature')) throw new HttpError(403, 'forbidden', 'You cannot feature books.');
     await assertRefs(body);
     await assertIsbnFree(body.isbn);
-    const { authorIds, tagIds, links, ...values } = body;
+    const { authorIds, tagIds, links, documentId, ...values } = body;
+    if (documentId) {
+      const [d] = await db.select({ id: bookDocuments.id, bookId: bookDocuments.bookId }).from(bookDocuments).where(eq(bookDocuments.id, documentId)).limit(1);
+      if (!d) throw new HttpError(400, 'invalid_input', 'That uploaded document no longer exists.', { documentId: 'Not found.' });
+      if (d.bookId) throw new HttpError(409, 'already_used', 'A book has already been created from this document.');
+    }
     const slug = await uniqueSlug(body.title);
     const [created] = await db
       .insert(books)
@@ -371,7 +381,8 @@ export async function bookRoutes(app: FastifyInstance) {
       .$returningId();
     const id = created!.id;
     await Promise.all([setAuthors(id, authorIds), setTags(id, tagIds), setLinks(id, links)]);
-    await audit(req, { action: 'book_created', summary: `Added “${body.title}”`, entityType: 'book', entityId: id });
+    if (documentId) await db.update(bookDocuments).set({ bookId: id, reviewedAt: new Date() }).where(eq(bookDocuments.id, documentId));
+    await audit(req, { action: 'book_created', summary: `Added “${body.title}”${documentId ? ' from an uploaded PDF' : ''}`, entityType: 'book', entityId: id });
     const [book] = await loadBooks([id]);
     return reply.code(201).send(book);
   });
@@ -455,6 +466,7 @@ export async function bookRoutes(app: FastifyInstance) {
       if (!file) throw new HttpError(400, 'invalid_input', 'Choose a file to upload.', { file: 'Required.' });
       const buffer = await file.toBuffer();
       if (file.file.truncated) throw new HttpError(413, 'too_large', `The file is larger than ${config.MAX_FILE_UPLOAD_MB} MB.`, { file: 'Too large.' });
+      await scanUpload(buffer, req.log);
       const sniffed = sniffFile(buffer);
       if (!sniffed) throw new HttpError(400, 'invalid_file', 'Upload a PDF, or an MP3, M4A, OGG or WAV audio file.', { file: 'Unsupported file type.' });
       const labelRaw = (file.fields.label as { value?: unknown } | undefined)?.value;

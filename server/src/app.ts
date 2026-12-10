@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -6,15 +7,18 @@ import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import { ZodError } from 'zod';
 import { config } from './config.js';
+import { logError } from './lib/errorLog.js';
 import { HttpError, sendError } from './lib/http.js';
 import { registerAuth } from './plugins/auth.js';
 import { authRoutes } from './routes/auth.js';
 import { bookRoutes } from './routes/books.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { mediaAdminRoutes, mediaPublicRoutes } from './routes/media.js';
+import { documentRoutes } from './routes/documents.js';
 import { homepageAdminRoutes, publicHomepageRoutes } from './routes/homepage.js';
 import { publicRoutes } from './routes/public.js';
 import { settingsRoutes } from './routes/settings.js';
+import { systemRoutes } from './routes/system.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
 import { userRoutes } from './routes/users.js';
 import { visualRoutes } from './routes/visuals.js';
@@ -22,12 +26,33 @@ import { visualRoutes } from './routes/visuals.js';
 export async function buildApp() {
   const app = Fastify({
     trustProxy: config.TRUST_PROXY,
+    // every request gets its own id (a client-supplied one is never trusted); it is returned in X-Request-Id and logged
+    genReqId: () => randomUUID(),
+    requestIdHeader: false,
     bodyLimit: 1024 * 1024, // JSON bodies: 1 MB (uploads use multipart with their own limit)
     logger: {
       level: config.NODE_ENV === 'test' ? 'silent' : config.isProd ? 'info' : 'debug',
       // never log credentials or session tokens
       redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'],
     },
+  });
+
+  // every route registered anywhere below, so a test can check that all admin routes are protected
+  const routeTable: Array<{ method: string; url: string }> = [];
+  app.addHook('onRoute', (r) => {
+    for (const method of Array.isArray(r.method) ? r.method : [r.method]) routeTable.push({ method, url: r.url });
+  });
+  app.decorate('routeTable', routeTable);
+
+  // plain HTTP is refused in production (TLS is ended by the proxy in front, which sets X-Forwarded-Proto)
+  app.addHook('onRequest', async (req, reply) => {
+    if (config.requireHttps && req.protocol !== 'https' && req.url !== '/health') {
+      return reply.code(426).header('Upgrade', 'TLS/1.2').send({ error: 'https_required', message: 'Use https://.' });
+    }
+  });
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('X-Request-Id', String(req.id));
+    if (config.isStaging) reply.header('X-Robots-Tag', 'noindex, nofollow'); // a staging copy must never be indexed
   });
 
   await app.register(helmet, {
@@ -57,7 +82,8 @@ export async function buildApp() {
     }
     if (status < 500) return reply.code(status).send({ error: 'bad_request', message: 'The request could not be processed.' });
     req.log.error({ err }, 'unhandled error');
-    return reply.code(500).send({ error: 'server_error', message: 'Something went wrong on our side.' });
+    void logError(err, { req, statusCode: status });
+    return reply.code(500).send({ error: 'server_error', message: 'Something went wrong on our side.', requestId: req.id });
   });
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found', message: 'Not found.' }));
 
@@ -71,15 +97,23 @@ export async function buildApp() {
       await admin.register(authRoutes, { prefix: '/auth' });
       await admin.register(dashboardRoutes);
       await admin.register(bookRoutes, { prefix: '/books' });
+      await admin.register(documentRoutes, { prefix: '/documents' });
       await admin.register(taxonomyRoutes);
       await admin.register(mediaAdminRoutes, { prefix: '/media' });
       await admin.register(userRoutes, { prefix: '/users' });
       await admin.register(visualRoutes, { prefix: '/visuals' });
       await admin.register(homepageAdminRoutes, { prefix: '/homepage' });
       await admin.register(settingsRoutes);
+      await admin.register(systemRoutes);
     },
     { prefix: '/api/v1/admin' },
   );
 
   return app;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    routeTable: Array<{ method: string; url: string }>;
+  }
 }

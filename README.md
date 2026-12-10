@@ -40,7 +40,7 @@ Visit `http://localhost:3000` in your browser.
 
 ## 🔐 Admin dashboard
 
-The admin area lives at `/admin` (React, lazy-loaded, so the public site is untouched) and talks to the API in [`server/`](./server/README.md): Node + Fastify + MySQL, with Super Admin / Librarian / Content Editor roles, password reset, optional two-factor sign-in and secure cover uploads. Setup, security notes and deployment steps are in [`server/README.md`](./server/README.md).
+The admin area lives at `/admin` (React, lazy-loaded, so the public site is untouched) and talks to the API in [`server/`](./server/README.md): Node + Fastify + MySQL, with Super Admin / Librarian / Content Editor roles, password reset, optional two-factor sign-in and secure cover uploads. Setup and security notes are in [`server/README.md`](./server/README.md); deployment, staging and backups are in [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 
 ## 📦 How to Replace the 3D Image Sequence
 

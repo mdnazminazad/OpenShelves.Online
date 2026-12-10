@@ -25,6 +25,7 @@ dist-ssr
 
 # Local deployment credentials (never commit secrets)
 .deploy.env
+.deploy.staging.env
 .env
 .env.*
 !.env.example

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -16,7 +16,14 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
     "admin:create": "tsx --env-file-if-exists=.env src/scripts/create-admin.ts",
-    "sitemap": "tsx --env-file-if-exists=.env src/scripts/generate-sitemap.ts"
+    "sitemap": "tsx --env-file-if-exists=.env src/scripts/generate-sitemap.ts",
+    "backup": "tsx --env-file-if-exists=.env src/scripts/backup.ts",
+    "restore": "tsx --env-file-if-exists=.env src/scripts/restore.ts",
+    "migrate:prod": "node --env-file-if-exists=.env dist/db/migrate.js",
+    "admin:create:prod": "node --env-file-if-exists=.env dist/scripts/create-admin.js",
+    "backup:prod": "node --env-file-if-exists=.env dist/scripts/backup.js",
+    "restore:prod": "node --env-file-if-exists=.env dist/scripts/restore.js",
+    "sitemap:prod": "node --env-file-if-exists=.env dist/scripts/generate-sitemap.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1187.0",
@@ -25,12 +32,15 @@
     "@fastify/helmet": "^13.2.1",
     "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^11.3.0",
+    "@fontsource/inter-tight": "^5.3.1",
+    "@napi-rs/canvas": "^1.2.1",
     "argon2": "^0.45.2",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "mysql2": "^3.26.3",
     "nodemailer": "^10.6.5",
     "otplib": "^13.6.0",
+    "pdfjs-dist": "^6.5.438",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
@@ -38,6 +48,7 @@
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "drizzle-kit": "^0.31.11",
+    "pdf-lib": "^1.17.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

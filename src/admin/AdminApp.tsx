@@ -11,7 +11,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { FeaturedPage } from './pages/FeaturedPage';
 import { HomepagePage } from './pages/HomepagePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SystemPage } from './pages/SystemPage';
 import { TaxonomyPage } from './pages/TaxonomyPage';
+import { UploadPage } from './pages/UploadPage';
 import { UsersPage } from './pages/UsersPage';
 import { VisualsPage } from './pages/VisualsPage';
 import { Link, navigate, useLocation } from './router';
@@ -28,6 +30,7 @@ const NAV: Array<{ to: string; label: string; permission?: Permission; match: (p
   { to: '/admin/visuals', label: 'Homepage visuals', permission: 'visuals:edit', match: (p) => p === '/admin/visuals' },
   { to: '/admin/users', label: 'Staff', permission: 'users:manage', match: (p) => p === '/admin/users' },
   { to: '/admin/activity', label: 'Activity', permission: 'activity:view', match: (p) => p === '/admin/activity' },
+  { to: '/admin/system', label: 'Error log', permission: 'settings:manage', match: (p) => p === '/admin/system' },
   { to: '/admin/settings', label: 'Settings', permission: 'settings:manage', match: (p) => p === '/admin/settings' },
   { to: '/admin/account', label: 'My account', match: (p) => p === '/admin/account' },
 ];
@@ -90,6 +93,7 @@ function Shell({ path }: { path: string }) {
   const bookPreview = path.match(/^\/admin\/books\/([0-9a-f-]{36})\/preview$/);
   if (path === '/admin') page = <DashboardPage />;
   else if (path === '/admin/books') page = <BooksPage />;
+  else if (path === '/admin/books/upload') page = can('books:create') ? <UploadPage /> : <Forbidden />;
   else if (path === '/admin/books/new') page = can('books:create') ? <BookFormPage /> : <Forbidden />;
   else if (bookPreview) page = <BookPreviewPage key={bookPreview[1]} id={bookPreview[1]!} />;
   else if (bookEdit) page = <BookFormPage key={bookEdit[1]} id={bookEdit[1]} />;
@@ -97,6 +101,7 @@ function Shell({ path }: { path: string }) {
   else if (path === '/admin/tags') page = can('taxonomy:read') ? <TaxonomyPage kind="tags" /> : <Forbidden />;
   else if (path === '/admin/homepage') page = can('homepage:edit') ? <HomepagePage /> : <Forbidden />;
   else if (path === '/admin/visuals') page = can('visuals:edit') ? <VisualsPage /> : <Forbidden />;
+  else if (path === '/admin/system') page = can('settings:manage') ? <SystemPage /> : <Forbidden />;
   else if (path === '/admin/settings') page = can('settings:manage') ? <SettingsPage /> : <Forbidden />;
   else if (path === '/admin/authors') page = can('taxonomy:read') ? <TaxonomyPage kind="authors" /> : <Forbidden />;
   else if (path === '/admin/categories') page = can('taxonomy:read') ? <TaxonomyPage kind="categories" /> : <Forbidden />;
@@ -106,7 +111,7 @@ function Shell({ path }: { path: string }) {
   else page = <NotFound />;
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f]">
+    <div className={`min-h-screen bg-[#f5f5f7] text-[#1d1d1f] ${user?.appEnv && user.appEnv !== 'production' ? 'pt-6' : ''}`}>
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg">
         Skip to content
       </a>
@@ -114,7 +119,8 @@ function Shell({ path }: { path: string }) {
       <aside
         id="admin-nav"
         className={cx(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#e5e5ea] bg-white px-4 py-5 transition-transform lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#e5e5ea] bg-white px-4 pb-5 transition-transform lg:translate-x-0',
+          user?.appEnv && user.appEnv !== 'production' ? 'pt-11' : 'pt-5',
           menuOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -154,6 +160,11 @@ function Shell({ path }: { path: string }) {
       </aside>
       {menuOpen && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
 
+      {user?.appEnv && user.appEnv !== 'production' && (
+        <div role="status" className="fixed inset-x-0 top-0 z-[150] bg-[#f5c542] px-3 py-1 text-center text-xs font-semibold uppercase tracking-wide text-[#3a2a00]">
+          {user.appEnv === 'staging' ? 'Staging: a test copy. Changes here do not affect the live site.' : 'Development environment'}
+        </div>
+      )}
       <div className="lg:pl-64">
         <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-[#e5e5ea] bg-[#f5f5f7]/90 px-4 py-3 backdrop-blur sm:px-6">
           <button

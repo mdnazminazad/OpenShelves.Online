@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 
-const { books, authors, bookAuthors, categories, users, tags, bookTags, bookLinks, bookFiles } = schema;
+const { books, authors, bookAuthors, categories, users, tags, bookTags, bookLinks, bookFiles, bookDocuments } = schema;
 
 export const mediaUrl = (id: string | null, variant: 'full' | 'thumb' = 'full') => (id ? `/api/v1/media/${id}/${variant}` : null);
 export const fileUrl = (id: string) => `/api/v1/files/${id}`;
@@ -20,7 +20,7 @@ export async function loadBooks(ids: string[]) {
     .leftJoin(categories, eq(categories.id, books.categoryId))
     .leftJoin(users, eq(users.id, books.updatedBy))
     .where(inArray(books.id, ids));
-  const [authorLinks, tagLinks, links, files] = await Promise.all([
+  const [authorLinks, tagLinks, links, files, sources] = await Promise.all([
     db
       .select({ bookId: bookAuthors.bookId, id: authors.id, name: authors.name, slug: authors.slug, position: bookAuthors.position })
       .from(bookAuthors)
@@ -35,6 +35,7 @@ export async function loadBooks(ids: string[]) {
       .orderBy(asc(tags.name)),
     db.select().from(bookLinks).where(inArray(bookLinks.bookId, ids)).orderBy(asc(bookLinks.position)),
     db.select().from(bookFiles).where(inArray(bookFiles.bookId, ids)).orderBy(asc(bookFiles.position), asc(bookFiles.createdAt)),
+    db.select({ id: bookDocuments.id, bookId: bookDocuments.bookId, status: bookDocuments.status, name: bookDocuments.originalName, bytes: bookDocuments.bytes, hasSource: sql<number>`(${bookDocuments.storageKey} IS NOT NULL)`.mapWith(Number), result: bookDocuments.result }).from(bookDocuments).where(inArray(bookDocuments.bookId, ids)),
   ]);
   const byId = new Map(rows.map((r) => [r.book.id, r]));
   return ids.flatMap((id) => {
@@ -51,6 +52,7 @@ export async function loadBooks(ids: string[]) {
         files: files
           .filter((f) => f.bookId === id)
           .map((f) => ({ id: f.id, kind: f.kind, label: f.label, mime: f.mime, bytes: f.bytes, originalName: f.originalName, url: fileUrl(f.id) })),
+        sourceDocument: ((s) => (s ? { id: s.id, name: s.name, bytes: s.bytes, hasSource: Boolean(s.hasSource), needsReview: ((s.result as { lowConfidence?: string[]; missing?: string[] } | null)?.lowConfidence?.length ?? 0) + ((s.result as { missing?: string[] } | null)?.missing?.length ?? 0) > 0 } : null))(sources.find((x) => x.bookId === id)),
         coverUrl: mediaUrl(r.book.coverMediaId),
         thumbUrl: mediaUrl(r.book.coverMediaId, 'thumb'),
         updatedByName: r.updater?.name ?? null,

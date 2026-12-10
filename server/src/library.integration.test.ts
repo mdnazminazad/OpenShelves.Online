@@ -169,6 +169,23 @@ describe.skipIf(!URL_)('library module and homepage visuals', () => {
     expect(rel).toContain(live2.slug);
   });
 
+  it('treats search and sort input as data, never as SQL', async () => {
+    const c = await login('librarian');
+    const evil = ["' OR '1'='1", "'; DROP TABLE books; --", '" OR 1=1 --', '%', '\\', "1' UNION SELECT password_hash FROM users --"];
+    for (const q of evil) {
+      const admin = await c.get(`/books?q=${encodeURIComponent(q)}`);
+      expect(admin.status, q).toBe(200);
+      expect(admin.body.total, q).toBe(0);
+      const pubRes = await pub(`/books?q=${encodeURIComponent(q)}`);
+      expect(pubRes.status, q).toBe(200);
+      expect(pubRes.body.total, q).toBe(0);
+    }
+    expect((await c.get(`/books?sort=${encodeURIComponent('title; DROP TABLE books')}`)).status).toBe(400); // only known sort keys
+    expect((await c.get(`/books?categoryId=${encodeURIComponent("x' OR '1'='1")}`)).status).toBe(400); // ids must be UUIDs
+    expect((await pub(`/books?category=${encodeURIComponent("x' OR '1'='1")}`)).status).toBe(400);
+    expect((await c.get('/books')).body.total).toBeGreaterThan(0); // the table is still there
+  });
+
   it('counts views for popularity sorting, once per visitor', async () => {
     const hit = (ip: string) => app.inject({ method: 'GET', url: `/api/v1/books/beta-harbor-${sfx}`, remoteAddress: ip });
     await hit('10.7.7.7');
@@ -408,10 +425,10 @@ describe.skipIf(!URL_)('library module and homepage visuals', () => {
     tooMany.objects = Array.from({ length: 41 }, (_, i) => ({ ...structuredClone(cfg.objects[0]), id: `o${i}` }));
     expect((await admin.call('PUT', '/visuals/draft', { config: tooMany })).status).toBe(400);
 
-    // an editor may save drafts but not publish
+    // an editor may save drafts (and publish too, since they run the homepage)
     const saved = await ed.call('PUT', '/visuals/draft', { config: cfg });
     expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-    expect((await ed.post('/visuals/publish', {})).status).toBe(403);
+    expect((await lib.post('/visuals/publish', {})).status).toBe(403); // the Librarian has no access to the homepage at all
 
     // the draft is what the preview shows; the public site is untouched
     expect((await admin.get('/visuals/draft')).body.config.objects.at(-1).emoji).toBe('✨');
@@ -451,7 +468,7 @@ describe.skipIf(!URL_)('library module and homepage visuals', () => {
     expect(reset.body.published).toBe(true);
     const { defaultConfig } = await import('./lib/visuals.js');
     expect((await pub('/visuals')).body.config.objects).toHaveLength((await defaultConfig()).objects.length);
-    expect((await ed.post('/visuals/reset', { publish: true })).status).toBe(403);
+    expect((await lib.post('/visuals/reset', { publish: true })).status).toBe(403);
   });
 
   it('accepts safe SVG and images for visuals and refuses unsafe ones', async () => {

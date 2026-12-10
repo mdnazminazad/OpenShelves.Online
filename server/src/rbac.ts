@@ -36,7 +36,8 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'media:delete',
     'activity:view',
   ],
-  content_editor: ['books:read', 'books:edit_content', 'books:feature', 'taxonomy:read', 'media:upload', 'activity:view', 'visuals:edit', 'homepage:edit'],
+  // runs the public homepage (text, sections, banners, visuals: edit, publish and revert) and book content, but can neither delete books nor manage people
+  content_editor: ['books:read', 'books:edit_content', 'books:feature', 'taxonomy:read', 'media:upload', 'activity:view', 'visuals:edit', 'visuals:publish', 'homepage:edit', 'homepage:publish'],
 };
 
 export const can = (role: Role, permission: Permission) => ROLE_PERMISSIONS[role].includes(permission);

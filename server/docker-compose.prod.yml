@@ -1,0 +1,48 @@
+# A complete small production stack on one server: the API, MySQL, and a ClamAV virus scanner.
+# Put a TLS-terminating proxy (Caddy, nginx, Traefik, or your host's load balancer) in front of the API
+# and have it send X-Forwarded-Proto. Copy server/.env.example to server/.env and fill it in first.
+#   docker compose -f docker-compose.prod.yml up -d
+#   docker compose -f docker-compose.prod.yml run --rm api npm run migrate:prod
+#   docker compose -f docker-compose.prod.yml run --rm api npm run admin:create:prod -- you@example.com "Your Name"
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql://booknest:${MYSQL_PASSWORD}@mysql:3306/booknest
+      CLAMAV_HOST: clamav
+      TRUST_PROXY: 'true'
+    ports:
+      - '127.0.0.1:5000:5000'
+    volumes:
+      - uploads:/data/uploads
+      - backups:/data/backups
+    depends_on:
+      mysql:
+        condition: service_healthy
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: booknest
+      MYSQL_USER: booknest
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql:/var/lib/mysql
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci']
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-uroot', '-p${MYSQL_ROOT_PASSWORD}']
+      interval: 10s
+      retries: 20
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+volumes:
+  uploads:
+  backups:
+  mysql:
+  clamav:

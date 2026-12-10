@@ -6,6 +6,7 @@ import { config } from '../config.js';
 import { db, schema } from '../db/client.js';
 import { audit } from '../lib/audit.js';
 import { HttpError, idSchema, pageSchema, parse } from '../lib/http.js';
+import { scanUpload } from '../lib/scan.js';
 import { ImageError, processImage } from '../lib/images.js';
 import { sha256 } from '../lib/crypto.js';
 import { requirePermission } from '../plugins/auth.js';
@@ -42,6 +43,7 @@ export async function mediaAdminRoutes(app: FastifyInstance) {
     const buffer = await file.toBuffer();
     if (file.file.truncated) throw new HttpError(413, 'too_large', `The image is larger than ${config.MAX_UPLOAD_MB} MB.`, { file: 'Too large.' });
 
+    await scanUpload(buffer, req.log);
     let processed;
     try {
       processed = await processImage(buffer);

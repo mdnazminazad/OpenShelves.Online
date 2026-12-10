@@ -6,7 +6,11 @@ import tls from 'node:tls';
 
 const ROOT_DIR = process.cwd();
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
-const ENV_FILE = path.join(ROOT_DIR, '.deploy.env');
+// node scripts/deploy.mjs --staging   builds in staging mode and uploads to the staging site (see DEPLOYMENT.md):
+// it uses .deploy.staging.env, never commits or pushes, and marks the copy as not to be indexed.
+const STAGING = process.argv.includes('--staging');
+const ENV_NAME = STAGING ? '.deploy.staging.env' : '.deploy.env';
+const ENV_FILE = path.join(ROOT_DIR, ENV_NAME);
 
 function run(cmd) {
   console.log(`\n> ${cmd}`);
@@ -16,7 +20,7 @@ function run(cmd) {
 function loadDeployEnv() {
   if (!fs.existsSync(ENV_FILE)) {
     throw new Error(
-      'Missing .deploy.env file. Copy .deploy.env.example to .deploy.env and set your FTP credentials.'
+      `Missing ${ENV_NAME} file. Copy .deploy.env.example to ${ENV_NAME} and set your FTP credentials.`
     );
   }
   const env = {};
@@ -43,9 +47,9 @@ function loadDeployEnv() {
 function ensureEnvIgnored() {
   if (!fs.existsSync(ENV_FILE)) return;
   try {
-    execSync('git check-ignore -q .deploy.env', { cwd: ROOT_DIR, stdio: 'ignore' });
+    execSync(`git check-ignore -q ${ENV_NAME}`, { cwd: ROOT_DIR, stdio: 'ignore' });
   } catch {
-    throw new Error('Safety check failed: .deploy.env is NOT ignored by Git! Aborting push.');
+    throw new Error(`Safety check failed: ${ENV_NAME} is NOT ignored by Git! Aborting push.`);
   }
 }
 
@@ -264,18 +268,23 @@ async function uploadToServer({ host, port, user, pass }) {
   console.log(`FTPS upload complete (${uploaded} files).`);
 }
 
-async function main() {
-  const ftpConfig = loadDeployEnv();
-  ensureEnvIgnored();
+/** a staging copy must never be indexed: a robots.txt that disallows everything, and a noindex tag */
+function markStagingBuild() {
+  fs.writeFileSync(path.join(DIST_DIR, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+  const index = path.join(DIST_DIR, 'index.html');
+  const html = fs.readFileSync(index, 'utf8');
+  if (!html.includes('name="robots"')) {
+    fs.writeFileSync(index, html.replace('<head>', '<head>\n    <meta name="robots" content="noindex, nofollow" />'));
+  }
+  const sitemap = path.join(DIST_DIR, 'sitemap.xml');
+  if (fs.existsSync(sitemap)) fs.rmSync(sitemap);
+}
 
-  console.log('1/4 Running lint and production build...');
-  run('npm run lint');
-  run('npm run build');
-
+function commitAndPush() {
   console.log('\n2/4 Checking Git status and pushing to origin...');
   const status = execSync('git status --porcelain', { cwd: ROOT_DIR, encoding: 'utf8' }).trim();
   if (status) {
-    const customMsg = process.argv.slice(2).join(' ').trim();
+    const customMsg = process.argv.slice(2).filter((a) => !a.startsWith('--')).join(' ').trim();
     const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16);
     const commitMsg = customMsg || `Deploy update ${stamp}`;
     run('git add -A');
@@ -287,11 +296,24 @@ async function main() {
 
   const branch = execSync('git branch --show-current', { cwd: ROOT_DIR, encoding: 'utf8' }).trim() || 'main';
   run(`git push -u origin ${branch}`);
+}
 
-  console.log('\n3/4 Uploading dist/ to BestWebHostBD server...');
+async function main() {
+  const ftpConfig = loadDeployEnv();
+  ensureEnvIgnored();
+
+  console.log(`1/4 Running lint and ${STAGING ? 'staging' : 'production'} build...`);
+  run('npm run lint');
+  run(STAGING ? 'npm run build -- --mode staging' : 'npm run build');
+  if (STAGING) markStagingBuild();
+
+  if (STAGING) console.log('\n2/4 Staging: nothing is committed or pushed.');
+  else commitAndPush();
+
+  console.log(`\n3/4 Uploading dist/ to the ${STAGING ? 'STAGING' : 'live'} server...`);
   await uploadToServer(ftpConfig);
 
-  console.log('\n4/4 All done! Live at https://openshelves.online/');
+  console.log(STAGING ? '\n4/4 All done! The staging copy is updated (it is not the live site).' : '\n4/4 All done! Live at https://openshelves.online/');
 }
 
 main().catch((err) => {

@@ -36,6 +36,7 @@ export interface AdminUser {
   roleLabel: string;
   twoFactorEnabled: boolean;
   permissions: Permission[];
+  appEnv: 'development' | 'staging' | 'production';
 }
 
 export type BookStatus = 'draft' | 'published' | 'archived' | 'coming_soon';
@@ -99,8 +100,90 @@ export interface Book {
   thumbUrl: string | null;
   updatedByName: string | null;
   deletedAt: string | null;
+  sourceDocument: { id: string; name: string; bytes: number; hasSource: boolean; needsReview: boolean } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type DocumentStatus = 'queued' | 'extracting' | 'analyzing' | 'generating_cover' | 'ready' | 'failed';
+export type Confidence = 'high' | 'medium' | 'low';
+export interface Detected<T> {
+  value: T;
+  source: string;
+  confidence: Confidence;
+  note?: string;
+}
+export interface DocumentResult {
+  title?: Detected<string>;
+  authors?: Detected<Array<{ name: string; authorId: string | null }>>;
+  isbn?: Detected<string> & { alternatives?: string[] };
+  language?: Detected<string>;
+  publishedYear?: Detected<number>;
+  pages?: Detected<number>;
+  category?: Detected<{ id: string; name: string }> & { alternatives?: string[] };
+  description?: Detected<string> & { method: 'ai' | 'rules' };
+  themes?: string[];
+  cover?: { source: 'pdf' | 'generated'; reason: string };
+  missing: string[];
+  lowConfidence: string[];
+  warnings: string[];
+  isbnTakenBy?: { id: string; title: string } | null;
+}
+export interface DocumentItem {
+  id: string;
+  status: DocumentStatus;
+  originalName: string;
+  bytes: number;
+  pageCount: number | null;
+  error: string | null;
+  result: DocumentResult | null;
+  coverUrl: string | null;
+  coverMediaId: string | null;
+  bookId: string | null;
+  bookTitle: string | null;
+  bookStatus: string | null;
+  reviewedAt: string | null;
+  hasSource: boolean;
+  createdAt: string;
+  finishedAt: string | null;
+  duplicateOf: { id: string; bookId: string | null; name: string } | null;
+}
+export interface DocumentList extends Paged<DocumentItem> {
+  counts: { processing: number; needs_review: number; failed: number; created: number };
+  limits: { maxMb: number; maxPages: number; maxFiles: number };
+}
+
+/** Uploads one file with progress (fetch cannot report upload progress, XHR can). */
+export function uploadFile<T>(path: string, file: File, onProgress: (fraction: number) => void): { promise: Promise<T>; abort: () => void } {
+  const xhr = new XMLHttpRequest();
+  const promise = (async () => {
+    const send = (token: string) =>
+      new Promise<{ status: number; data: { error?: string; message?: string; fields?: Record<string, string> } }>((resolve, reject) => {
+        xhr.open('POST', `${BASE}${path}`);
+        xhr.withCredentials = true;
+        xhr.setRequestHeader('X-CSRF-Token', token);
+        xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+        xhr.onload = () => {
+          let data = {};
+          try {
+            data = JSON.parse(xhr.responseText);
+          } catch {
+            /* not JSON */
+          }
+          resolve({ status: xhr.status, data });
+        };
+        xhr.onerror = () => reject(new ApiError(0, 'network', 'The upload was interrupted. Check your connection and retry.'));
+        xhr.onabort = () => reject(new ApiError(0, 'aborted', 'Upload cancelled.'));
+        const fd = new FormData();
+        fd.append('file', file);
+        xhr.send(fd);
+      });
+    let res = await send(csrfToken ?? (await loadCsrf()));
+    if (res.status === 403 && res.data.error === 'invalid_csrf') res = await send(await loadCsrf());
+    if (res.status >= 400) throw new ApiError(res.status, res.data.error ?? 'error', res.data.message ?? 'The upload failed.', res.data.fields);
+    return res.data as T;
+  })();
+  return { promise, abort: () => xhr.abort() };
 }
 
 export interface Paged<T> {
@@ -133,6 +216,16 @@ export interface StaffUser {
   twoFactorEnabled: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+}
+export interface ErrorEntry {
+  id: number;
+  createdAt: string;
+  requestId: string | null;
+  method: string | null;
+  route: string | null;
+  statusCode: number | null;
+  message: string;
+  stack: string | null;
 }
 export interface ActivityItem {
   id: number;
