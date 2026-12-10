@@ -41,6 +41,8 @@ function loadDeployEnv() {
     port: Number(env.FTP_PORT || '21'),
     user: env.FTP_USER,
     pass: env.FTP_PASS,
+    // optional remote folder inside the FTP login root (the website's document root)
+    dir: (env.FTP_DIR || '').replace(/\/+$/, ''),
   };
 }
 
@@ -165,8 +167,10 @@ async function listRemoteDir(client, host, tlsCtrl, remoteDir) {
     .filter((s) => s && s !== '.' && s !== '..');
 }
 
-async function uploadToServer({ host, port, user, pass }) {
-  console.log(`\nConnecting via explicit FTPS to ${host}:${port} as ${user}...`);
+async function uploadToServer({ host, port, user, pass, dir }) {
+  const base = dir || '';
+  const remote = (rel) => `${base}/${rel}`;
+  console.log(`\nConnecting via explicit FTPS to ${host}:${port} as ${user}${base ? ` (folder ${base})` : ''}...`);
   const client = new FtpClient();
 
   const rawCtrl = net.connect(port, host);
@@ -200,7 +204,7 @@ async function uploadToServer({ host, port, user, pass }) {
     if (r.code >= 400) throw new Error(`${c} failed: ${r.text}`);
   }
 
-  const existingAssets = await listRemoteDir(client, host, tlsCtrl, '/assets');
+  const existingAssets = await listRemoteDir(client, host, tlsCtrl, remote('assets'));
 
   const files = listFiles(DIST_DIR);
   const dirs = new Set(
@@ -210,7 +214,7 @@ async function uploadToServer({ host, port, user, pass }) {
   );
 
   for (const d of dirs) {
-    await client.cmd(`MKD ${d}`);
+    await client.cmd(`MKD ${remote(d)}`);
   }
 
   let uploaded = 0;
@@ -218,7 +222,7 @@ async function uploadToServer({ host, port, user, pass }) {
     const rel = path.relative(DIST_DIR, file).replaceAll('\\', '/');
     const { rawData } = await openDataSocket(client, host, tlsCtrl);
 
-    const storPre = await client.cmd(`STOR /${rel}`);
+    const storPre = await client.cmd(`STOR ${remote(rel)}`);
     if (storPre.code !== 150 && storPre.code !== 125) {
       rawData.destroy();
       throw new Error(`STOR ${rel} failed: ${storPre.text}`);
@@ -258,7 +262,7 @@ async function uploadToServer({ host, port, user, pass }) {
   );
   for (const remoteAsset of existingAssets) {
     if (!currentAssetNames.has(remoteAsset) && /^index-.*\.(js|css)$/.test(remoteAsset)) {
-      const delRes = await client.cmd(`DELE /assets/${remoteAsset}`);
+      const delRes = await client.cmd(`DELE ${remote(`assets/${remoteAsset}`)}`);
       console.log(`Removed stale asset /assets/${remoteAsset}: ${delRes.text}`);
     }
   }
