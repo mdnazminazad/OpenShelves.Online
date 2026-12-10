@@ -186,7 +186,9 @@ describe.skipIf(!URL_)('homepage content', () => {
     expect((await admin.get('/homepage')).body.scheduled).toHaveLength(0);
 
     // a scheduled version whose time has passed is live, with no job running
-    await dbm.db.insert(dbm.schema.homepageVersions).values({ state: 'scheduled', payload: later, publishAt: new Date(Date.now() - 1000), createdBy: ids[users.admin.email]! });
+    // (newer than any earlier publish in this file, so let a few milliseconds pass first)
+    await new Promise((r) => setTimeout(r, 30));
+    await dbm.db.insert(dbm.schema.homepageVersions).values({ state: 'scheduled', payload: later, publishAt: new Date(Date.now() - 5), createdBy: ids[users.admin.email]! });
     expect((await pub()).body.content.sections.hero.fields.heading1).toBe(`Later ${sfx}`);
   });
 

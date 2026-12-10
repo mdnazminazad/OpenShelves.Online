@@ -22,6 +22,7 @@ import { systemRoutes } from './routes/system.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
 import { userRoutes } from './routes/users.js';
 import { visualRoutes } from './routes/visuals.js';
+import { API_CSP, SITE_CSP, registerSite, siteMode, wantsApp } from './site.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -53,10 +54,21 @@ export async function buildApp() {
   app.addHook('onSend', async (req, reply) => {
     reply.header('X-Request-Id', String(req.id));
     if (config.isStaging) reply.header('X-Robots-Tag', 'noindex, nofollow'); // a staging copy must never be indexed
+    const isApi = req.url === '/api' || req.url.startsWith('/api/');
+    // an API renders nothing; the site (when this server also serves it) gets a policy that lets its own app run
+    reply.header('Content-Security-Policy', siteMode && !isApi ? SITE_CSP : API_CSP);
+    if (siteMode && !isApi) {
+      reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+      if (req.url === '/admin' || req.url.startsWith('/admin/') || req.url.startsWith('/admin?')) {
+        // the admin is never indexed and never cached
+        reply.header('X-Robots-Tag', 'noindex, nofollow').header('Cache-Control', 'no-store');
+      }
+    }
   });
 
   await app.register(helmet, {
-    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }, // an API: nothing should render
+    contentSecurityPolicy: false, // set per response above
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     crossOriginResourcePolicy: { policy: 'same-site' },
     hsts: config.isProd ? { maxAge: 63_072_000, includeSubDomains: true } : false,
   });
@@ -85,7 +97,10 @@ export async function buildApp() {
     void logError(err, { req, statusCode: status });
     return reply.code(500).send({ error: 'server_error', message: 'Something went wrong on our side.', requestId: req.id });
   });
-  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found', message: 'Not found.' }));
+  app.setNotFoundHandler((req, reply) => {
+    if (wantsApp(req.method, req.url)) return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').sendFile('index.html');
+    return reply.code(404).send({ error: 'not_found', message: 'Not found.' });
+  });
 
   app.get('/health', async () => ({ ok: true }));
 
@@ -108,6 +123,8 @@ export async function buildApp() {
     },
     { prefix: '/api/v1/admin' },
   );
+
+  await registerSite(app); // after the API routes, so /api/* always wins
 
   return app;
 }

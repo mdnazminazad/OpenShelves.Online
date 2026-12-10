@@ -5,7 +5,17 @@ import { lt } from 'drizzle-orm';
 import { startDocumentWorker } from './lib/documentQueue.js';
 import { logError, pruneErrorLog } from './lib/errorLog.js';
 
+import { runMigrations } from './db/migrations.js';
+import { ensureFirstAdmin } from './lib/bootstrap.js';
+
 const app = await buildApp();
+
+// hosting without a terminal: set the schema up and create the first admin when the server starts
+if (config.AUTO_MIGRATE) {
+  const { authorSlugs } = await runMigrations();
+  app.log.info(`Migrations applied${authorSlugs ? ` (gave ${authorSlugs} author(s) a URL slug)` : ''}.`);
+}
+await ensureFirstAdmin(app.log);
 
 // Sweep expired sessions and used/expired reset tokens every hour
 // reads uploaded book PDFs in the background (see lib/documentQueue.ts)

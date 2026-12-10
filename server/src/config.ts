@@ -24,6 +24,14 @@ const schema = z
     // optional: lets the description be written by a Claude model from short excerpts of the book (otherwise a rule-based summary is used)
     ANTHROPIC_API_KEY: z.string().default(''),
     AI_MODEL: z.string().default('claude-sonnet-5-5'),
+    // one-hosting mode: a folder holding the built website. When set, this server serves the site (and /admin) as well as the API.
+    SITE_DIR: z.string().default(''),
+    // apply database migrations when the server starts (for hosting without a terminal)
+    AUTO_MIGRATE: bool,
+    // creates the first Super Admin on start-up, only while there are no users at all. Remove these three once you can sign in.
+    INITIAL_ADMIN_EMAIL: z.string().default(''),
+    INITIAL_ADMIN_NAME: z.string().default('Admin'),
+    INITIAL_ADMIN_PASSWORD: z.string().default(''),
     BACKUP_DIR: z.string().default('./backups'),
     BACKUP_KEEP: z.coerce.number().int().positive().default(14),
     PORT: z.coerce.number().int().default(5000),

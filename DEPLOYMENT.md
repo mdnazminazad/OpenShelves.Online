@@ -1,8 +1,50 @@
 # Deploying BookNest with the admin dashboard
 
-This guide takes the site from your computer to production: the API and database, connecting the admin to the existing site, staging, backups and the security settings. For what each part does, see [server/README.md](server/README.md).
+This guide takes the site from your computer to production. **Want everything on one hosting account? Start at [Everything on one hosting account](#everything-on-one-hosting-account-website--admin--api).** The rest covers the API and database, connecting the admin to the existing site, staging, backups and the security settings. For what each part does, see [server/README.md](server/README.md).
 
-## How the pieces fit
+## Everything on one hosting account (website + admin + API)
+
+If your hosting runs Node.js, one account can serve the public site, `/admin` and the API together, all at `https://openshelves.online`. The API server also serves the built website, so there is no second domain, no CORS and nothing to connect. This is the simplest way to host the project.
+
+**First check that your hosting can do it:** in cPanel, look under *Software* for **Setup Node.js App**. If it is missing, ask your host to enable Node.js, or use a small VPS (the same bundle runs with `node app.js` behind Caddy/nginx, see the rest of this guide).
+
+### What to do
+
+1. **Build the upload** on your computer, from the project folder:
+
+   ```powershell
+   npm run bundle:host
+   ```
+
+   This creates `hosting-bundle.zip` (and the same files in `hosting-bundle/`): the website, the admin and API server, the database migrations and a startup file. It changes nothing on your hosting and commits nothing.
+2. **Database:** cPanel → *MySQL® Databases*. Create a database and a user, then add the user to the database with *All Privileges*. cPanel puts your account name in front of both names (for example `acme_booknest`).
+3. **Email:** cPanel → *Email Accounts*. Create `no-reply@openshelves.online` (password reset and invitation emails use it).
+4. **Upload:** cPanel → *File Manager*. In your home folder (**not** `public_html`) create `openshelves-app`, upload `hosting-bundle.zip` into it and *Extract*. You should see `app.js`, `package.json`, `dist`, `site`, `migrations` and `env.template` directly inside `openshelves-app`.
+5. **Create the app:** cPanel → *Setup Node.js App* → *Create Application*:
+   - Node.js version: **22** (use the highest offered; 20 may work but is untested)
+   - Application mode: **Production**
+   - Application root: `openshelves-app`
+   - Application URL: `openshelves.online` (leave the path empty)
+   - Application startup file: `app.js`
+6. **Settings:** in File Manager (turn on *Show Hidden Files* in its Settings) copy `env.template` to `.env` and edit it: the `DATABASE_URL`, the email details, and `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_NAME` / `INITIAL_ADMIN_PASSWORD` (12+ characters, not your email). `ENCRYPTION_KEY` is already a fresh random value: **never change it afterwards** and keep a private copy of `.env`.
+7. **Install and start:** on the Node.js app page press **Run NPM Install**, then **Restart**. On first start the server builds the database tables and creates your Super Admin.
+8. **Remove the old static site:** the old build in `public_html` (`index.html`, `assets/`, …) would be served by Apache before the app. Move it somewhere safe or delete it, but keep the `.htaccess` that cPanel just wrote there (it connects the domain to the app). Also turn on *Domains → Force HTTPS Redirect*.
+9. **Check it:** open `https://openshelves.online` (the site), `https://openshelves.online/admin` (sign in with the account from step 6), and `https://openshelves.online/api/v1/books` (a list of your published books, empty at first). Then edit `.env` again and **delete the three `INITIAL_ADMIN_*` lines** (they hold a password), restart, and switch on two-step verification under *Account*.
+
+### Updating later
+
+Run `npm run bundle:host` again, upload the zip to the same folder and extract over it (the zip never contains `.env`, `uploads/` or `backups/`, so your settings and files are kept), press **Run NPM Install** only if the dependencies changed, then **Restart**. New database changes are applied automatically (`AUTO_MIGRATE=true`). **Do not use `deploy.bat` in this setup:** it uploads the static site into the web root, over the app.
+
+### Good to know on shared hosting
+
+- **Back up before updates.** Uploaded files live in `openshelves-app/uploads`, backups in `openshelves-app/backups`. cPanel's *Backup* covers the folder and the database; `npm run backup` (from the terminal that the Node.js app page offers, if your plan has one) makes a database-and-media backup you can download.
+- **PDF reading uses memory.** The bundle sets `DOC_WORKERS=1` and `PDF_MAX_MB=50`; raise them if your plan allows. If a large PDF fails with "server error", your host's memory limit is the likely cause.
+- **Idle apps are put to sleep** by many hosts. The next visit wakes the app; a PDF that was being read is picked up again automatically.
+- **Request size limits:** some hosts cap uploads below `PDF_MAX_MB`. If uploads fail around a fixed size, ask the host to raise it.
+- **Headers:** the app sends the security headers and Content-Security-Policy itself, so the `.htaccess` snippet in `server/deploy/` is not needed here.
+- **If the app will not start:** the Node.js app page and the log file the host writes in the app folder (often `stderr.log`) show why. A message listing invalid settings names the line in `.env` to fix.
+
+## How the pieces fit (two-host setup)
 
 ```
  Visitors / admins' browsers
@@ -186,5 +228,7 @@ Yours to do: keep the host and Node updated (`npm audit` regularly), use a uniqu
 ## 9. What was and was not tested
 
 Tested automatically (53+ tests, many against a real MySQL 8.4): authentication and roles, all admin routes' protection, CSRF, the HTTPS rule, uploads and their validation, the library module, the homepage and visuals (draft, publish, schedule, revert), SQL-injection inputs, backup and restore, and the ClamAV client against a stand-in scanner. Checked by hand in a browser: the admin screens, the preview, publishing and reverting.
+
+**One-hosting bundle (`npm run bundle:host`):** the zip was extracted into a clean folder, installed with `npm install --omit=dev` and started with `node app.js`. Over HTTP it served the site, `/library` and `/admin` pages, answered a missing file with 404 and unknown API paths with JSON, and sent the right headers; the home, library and admin sign-in pages loaded in a browser with no Content-Security-Policy violations. The server side of this is covered by `site.test.ts`. **Not tested:** the automatic migration and first-admin creation against a real database, and everything on a real cPanel host (Passenger, your Node version, native modules such as `sharp`, `argon2` and the canvas on your Linux server).
 
 **Not tested here, so check them on your servers:** the AI-written descriptions (they need your `ANTHROPIC_API_KEY`), PDFs that are password-protected (the error is mapped but I had no encrypted file to try), very large PDFs, non-Latin book titles on generated covers, the Docker image and `docker-compose.prod.yml` (Docker is not installed on the development machine), a real ClamAV daemon, S3/R2 storage, real email delivery, the `.htaccess` rules on your Apache host, and the staging upload to a real FTP account.

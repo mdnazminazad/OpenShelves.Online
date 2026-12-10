@@ -460,7 +460,9 @@ describe.skipIf(!URL_)('library module and homepage visuals', () => {
 
     // a scheduled version whose time has passed goes live without any job running
     const dbm = await import('./db/client.js');
-    await dbm.db.insert(dbm.schema.visualVersions).values({ state: 'scheduled', payload: later, publishAt: new Date(Date.now() - 1000), createdBy: ids[users.admin.email]! });
+    // (it must be newer than the version published earlier in this test, so let a few milliseconds pass first: a fast database made "one second ago" older than that publish)
+    await new Promise((r) => setTimeout(r, 30));
+    await dbm.db.insert(dbm.schema.visualVersions).values({ state: 'scheduled', payload: later, publishAt: new Date(Date.now() - 5), createdBy: ids[users.admin.email]! });
     expect((await pub('/visuals')).body.config.objects).toHaveLength(3);
 
     // reset to the default design (and put it live)
