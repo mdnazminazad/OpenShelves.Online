@@ -361,3 +361,242 @@ export const bookDocuments = mysqlTable(
   },
   (t) => [index('book_documents_status_idx').on(t.status, t.createdAt), index('book_documents_sha_idx').on(t.sha256), index('book_documents_book_idx').on(t.bookId)],
 );
+
+// ───────────────────────── Comics (a content type beside books) and reader accounts ─────────────────────────
+
+export const COMIC_STATUSES = ['draft', 'published', 'archived'] as const;
+export type ComicStatus = (typeof COMIC_STATUSES)[number];
+export const COMIC_ACCESS = ['public', 'registered', 'private'] as const;
+export type ComicAccess = (typeof COMIC_ACCESS)[number];
+export const READING_DIRECTIONS = ['ltr', 'rtl'] as const;
+export const READING_MODES = ['single', 'spread'] as const;
+export const CREDIT_ROLES = ['writer', 'artist', 'penciler', 'inker', 'colorist', 'letterer', 'cover_artist'] as const;
+export type CreditRole = (typeof CREDIT_ROLES)[number];
+export const LICENSE_TYPES = ['owned', 'permission', 'public_domain', 'creative_commons', 'licensed', 'other'] as const;
+export const COMIC_UPLOAD_STATUSES = ['queued', 'reading', 'building_pages', 'generating_cover', 'ready', 'failed'] as const;
+export type ComicUploadStatus = (typeof COMIC_UPLOAD_STATUSES)[number];
+
+/** Visitors who sign up to read: separate from the staff `users` and with no admin rights at all */
+export const readers = mysqlTable(
+  'readers',
+  {
+    id: id(),
+    email: varchar('email', { length: 255 }).notNull(),
+    name: varchar('name', { length: 120 }).notNull(),
+    passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+    status: mysqlEnum('status', ['active', 'disabled']).notNull().default('active'),
+    failedLogins: int('failed_logins').notNull().default(0),
+    lockedUntil: datetime('locked_until', { mode: 'date' }),
+    lastLoginAt: datetime('last_login_at', { mode: 'date' }),
+    createdAt: now('created_at'),
+  },
+  (t) => [uniqueIndex('readers_email_uq').on(t.email)],
+);
+
+export const readerSessions = mysqlTable(
+  'reader_sessions',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    readerId: varchar('reader_id', { length: 36 }).notNull().references(() => readers.id, { onDelete: 'cascade' }),
+    csrfToken: varchar('csrf_token', { length: 64 }).notNull(),
+    ip: varchar('ip', { length: 64 }),
+    userAgent: varchar('user_agent', { length: 255 }),
+    createdAt: now('created_at'),
+    lastSeenAt: now('last_seen_at'),
+    expiresAt: datetime('expires_at', { mode: 'date' }).notNull(),
+  },
+  (t) => [index('reader_sessions_reader_idx').on(t.readerId), index('reader_sessions_expires_idx').on(t.expiresAt)],
+);
+
+export const comicSeries = mysqlTable(
+  'comic_series',
+  {
+    id: id(),
+    name: varchar('name', { length: 200 }).notNull(),
+    slug: varchar('slug', { length: 220 }).notNull(),
+    description: text('description'),
+    createdAt: now('created_at'),
+  },
+  (t) => [uniqueIndex('comic_series_name_uq').on(t.name), uniqueIndex('comic_series_slug_uq').on(t.slug)],
+);
+
+/** writers, artists and the rest: one row per person */
+export const creators = mysqlTable(
+  'creators',
+  {
+    id: id(),
+    name: varchar('name', { length: 160 }).notNull(),
+    slug: varchar('slug', { length: 180 }).notNull(),
+    bio: text('bio'),
+    createdAt: now('created_at'),
+  },
+  (t) => [uniqueIndex('creators_name_uq').on(t.name), uniqueIndex('creators_slug_uq').on(t.slug)],
+);
+
+export const comics = mysqlTable(
+  'comics',
+  {
+    id: id(),
+    title: varchar('title', { length: 255 }).notNull(),
+    slug: varchar('slug', { length: 280 }).notNull(),
+    seriesId: varchar('series_id', { length: 36 }).references(() => comicSeries.id, { onDelete: 'set null' }),
+    /** text, because issues can be "0", "1.5", "Annual 2" */
+    issueNumber: varchar('issue_number', { length: 30 }),
+    /** the sort key for issueNumber when it is a plain number */
+    issueSort: decimal('issue_sort', { precision: 10, scale: 2, mode: 'number' }),
+    volume: varchar('volume', { length: 30 }),
+    storyArc: varchar('story_arc', { length: 200 }),
+    publisher: varchar('publisher', { length: 160 }),
+    publishedYear: int('published_year'),
+    publishedMonth: int('published_month'),
+    genre: varchar('genre', { length: 100 }),
+    language: varchar('language', { length: 40 }).notNull().default('English'),
+    ageRating: varchar('age_rating', { length: 40 }),
+    synopsis: text('synopsis'),
+    characters: json('characters').$type<string[]>(),
+    pageCount: int('page_count').notNull().default(0),
+    coverMediaId: varchar('cover_media_id', { length: 36 }).references(() => media.id, { onDelete: 'set null' }),
+    status: mysqlEnum('status', COMIC_STATUSES).notNull().default('draft'),
+    featured: boolean('featured').notNull().default(false),
+    readingDirection: mysqlEnum('reading_direction', READING_DIRECTIONS).notNull().default('ltr'),
+    readingMode: mysqlEnum('reading_mode', READING_MODES).notNull().default('single'),
+    access: mysqlEnum('access', COMIC_ACCESS).notNull().default('private'),
+    /** stamp each page with the reader's email (or a guest id) */
+    watermark: boolean('watermark').notNull().default(false),
+    allowDownload: boolean('allow_download').notNull().default(false),
+    copyrightHolder: varchar('copyright_holder', { length: 200 }),
+    licenseType: mysqlEnum('license_type', LICENSE_TYPES),
+    licenseNotes: text('license_notes'),
+    licenseExpires: datetime('license_expires', { mode: 'date' }),
+    /** the admin confirms they hold the rights; publishing is refused until they do */
+    rightsConfirmed: boolean('rights_confirmed').notNull().default(false),
+    metaTitle: varchar('meta_title', { length: 120 }),
+    metaDescription: varchar('meta_description', { length: 320 }),
+    /** what was read from the file for each field: { value-less } { source, confidence, note } — a field leaves this map once an admin edits it */
+    fieldMeta: json('field_meta').$type<Record<string, { source: string; confidence: 'high' | 'medium' | 'low'; note?: string }>>(),
+    /** fields that could not be detected or are doubtful */
+    needsReview: json('needs_review').$type<string[]>(),
+    viewCount: int('view_count').notNull().default(0),
+    deletedAt: datetime('deleted_at', { mode: 'date' }),
+    deletedBy: varchar('deleted_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    updatedBy: varchar('updated_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+    updatedAt: datetime('updated_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex('comics_slug_uq').on(t.slug),
+    index('comics_status_idx').on(t.status),
+    index('comics_series_idx').on(t.seriesId, t.issueSort),
+    index('comics_deleted_idx').on(t.deletedAt),
+    index('comics_created_idx').on(t.createdAt),
+    index('comics_genre_idx').on(t.genre),
+  ],
+);
+
+export const comicCredits = mysqlTable(
+  'comic_credits',
+  {
+    comicId: varchar('comic_id', { length: 36 }).notNull().references(() => comics.id, { onDelete: 'cascade' }),
+    creatorId: varchar('creator_id', { length: 36 }).notNull().references(() => creators.id, { onDelete: 'cascade' }),
+    role: mysqlEnum('role', CREDIT_ROLES).notNull(),
+    position: int('position').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.comicId, t.creatorId, t.role] }), index('comic_credits_creator_idx').on(t.creatorId)],
+);
+
+export const comicTags = mysqlTable(
+  'comic_tags',
+  {
+    comicId: varchar('comic_id', { length: 36 }).notNull().references(() => comics.id, { onDelete: 'cascade' }),
+    tagId: varchar('tag_id', { length: 36 }).notNull().references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.comicId, t.tagId] }), index('comic_tags_tag_idx').on(t.tagId)],
+);
+
+/** One row per page, in reading order. The images are private storage keys, served only through the API. */
+export const comicPages = mysqlTable(
+  'comic_pages',
+  {
+    id: id(),
+    comicId: varchar('comic_id', { length: 36 }).notNull().references(() => comics.id, { onDelete: 'cascade' }),
+    /** 1-based reading order; stays stable until an admin reorders */
+    pageNo: int('page_no').notNull(),
+    thumbKey: varchar('thumb_key', { length: 255 }).notNull(),
+    stdKey: varchar('std_key', { length: 255 }).notNull(),
+    zoomKey: varchar('zoom_key', { length: 255 }).notNull(),
+    width: int('width').notNull(),
+    height: int('height').notNull(),
+    /** a wide page (a double-page spread): shown alone, never paired */
+    spread: boolean('spread').notNull().default(false),
+    bytes: int('bytes').notNull().default(0),
+    originalName: varchar('original_name', { length: 255 }),
+    createdAt: now('created_at'),
+  },
+  (t) => [uniqueIndex('comic_pages_order_uq').on(t.comicId, t.pageNo)],
+);
+
+/** an uploaded comic file and what was read from it; also the job queue (see lib/comicQueue.ts) */
+export const comicUploads = mysqlTable(
+  'comic_uploads',
+  {
+    id: id(),
+    comicId: varchar('comic_id', { length: 36 }).references(() => comics.id, { onDelete: 'set null' }),
+    status: mysqlEnum('status', COMIC_UPLOAD_STATUSES).notNull().default('queued'),
+    format: mysqlEnum('format', ['pdf', 'cbz', 'cbr', 'zip']).notNull(),
+    originalName: varchar('original_name', { length: 255 }).notNull(),
+    bytes: bigint('bytes', { mode: 'number' }).notNull(),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    /** the original archive: private, never served; null once removed */
+    storageKey: varchar('storage_key', { length: 255 }),
+    pageCount: int('page_count'),
+    /** progress while building pages: pages done */
+    pagesDone: int('pages_done').notNull().default(0),
+    result: json('result'),
+    error: varchar('error', { length: 500 }),
+    attempts: int('attempts').notNull().default(0),
+    startedAt: datetime('started_at', { mode: 'date', fsp: 3 }),
+    finishedAt: datetime('finished_at', { mode: 'date', fsp: 3 }),
+    createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: datetime('created_at', { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index('comic_uploads_status_idx').on(t.status, t.createdAt), index('comic_uploads_sha_idx').on(t.sha256), index('comic_uploads_comic_idx').on(t.comicId)],
+);
+
+/** one row per comic and reader (or anonymous visitor): how far they got */
+export const comicReads = mysqlTable(
+  'comic_reads',
+  {
+    id: id(),
+    comicId: varchar('comic_id', { length: 36 }).notNull().references(() => comics.id, { onDelete: 'cascade' }),
+    /** a reader id, or a one-way hash of ip and browser for a visitor */
+    viewerKey: varchar('viewer_key', { length: 64 }).notNull(),
+    maxPage: int('max_page').notNull().default(0),
+    completed: boolean('completed').notNull().default(false),
+    startedAt: now('started_at'),
+    lastAt: now('last_at'),
+  },
+  (t) => [uniqueIndex('comic_reads_viewer_uq').on(t.comicId, t.viewerKey)],
+);
+
+export const readerProgress = mysqlTable(
+  'reader_progress',
+  {
+    readerId: varchar('reader_id', { length: 36 }).notNull().references(() => readers.id, { onDelete: 'cascade' }),
+    comicId: varchar('comic_id', { length: 36 }).notNull().references(() => comics.id, { onDelete: 'cascade' }),
+    page: int('page').notNull().default(1),
+    updatedAt: datetime('updated_at', { mode: 'date' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+  },
+  (t) => [primaryKey({ columns: [t.readerId, t.comicId] })],
+);
+
+export const readerBookmarks = mysqlTable(
+  'reader_bookmarks',
+  {
+    readerId: varchar('reader_id', { length: 36 }).notNull().references(() => readers.id, { onDelete: 'cascade' }),
+    comicId: varchar('comic_id', { length: 36 }).notNull().references(() => comics.id, { onDelete: 'cascade' }),
+    page: int('page').notNull(),
+    createdAt: now('created_at'),
+  },
+  (t) => [primaryKey({ columns: [t.readerId, t.comicId, t.page] })],
+);
