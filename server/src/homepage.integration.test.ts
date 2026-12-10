@@ -224,12 +224,15 @@ describe.skipIf(!URL_)('homepage content', () => {
     expect(await resolve({ ...base, mode: 'top_rated' })).toEqual(expect.arrayContaining(['Bravo']));
     const rated = await admin.post('/homepage/resolve-featured', { featured: { ...base, categorySlug: null, mode: 'top_rated', limit: 12 } });
     const ratedTitles = rated.body.items.map((x: any) => x.title.replace(` ${sfx}`, ''));
-    expect(ratedTitles.indexOf('Bravo')).toBeLessThan(ratedTitles.indexOf('Alpha')); // 4.9 before 3.5
+    // 4.9 before 3.5 (other tests' books share the table and the list is cut at the limit, so Alpha may be cut off, which also means Bravo ranks higher)
+    expect(ratedTitles).toContain('Bravo');
+    if (ratedTitles.includes('Alpha')) expect(ratedTitles.indexOf('Bravo')).toBeLessThan(ratedTitles.indexOf('Alpha'));
     expect(ratedTitles).not.toContain('Delta'); // a draft, even at 5 stars
     const viewed = await admin.post('/homepage/resolve-featured', { featured: { ...base, mode: 'most_viewed' } });
     const viewedTitles = viewed.body.items.map((x: any) => x.title.replace(` ${sfx}`, ''));
     expect(viewedTitles.indexOf('Bravo')).toBeGreaterThanOrEqual(0);
-    expect(viewedTitles.indexOf('Bravo')).toBeLessThan(viewedTitles.indexOf('Alpha')); // 2 views before 1 (other tests' books may share the table)
+    // 2 views before 1. Other tests' books share the table and the list is cut at the limit, so Alpha may be cut off, which also means Bravo ranks higher.
+    if (viewedTitles.includes('Alpha')) expect(viewedTitles.indexOf('Bravo')).toBeLessThan(viewedTitles.indexOf('Alpha'));
     expect(await resolve({ ...base, mode: 'featured', categorySlug: null, limit: 12 })).toContain('Echo');
     expect(await resolve({ ...base, mode: 'category', limit: 2 })).toHaveLength(2);
     expect(await resolve({ ids: [], categorySlug: null, limit: 3, mode: 'category' })).toEqual([]); // a category rule needs a category
