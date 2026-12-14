@@ -262,8 +262,21 @@ export const setCsrfToken = (token: string | null) => {
 };
 
 async function loadCsrf() {
-  const res = await fetch(`${BASE}/auth/csrf`, { credentials: 'include' });
-  csrfToken = ((await res.json()) as { csrfToken: string }).csrfToken;
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/auth/csrf`, { credentials: 'include' });
+  } catch {
+    throw new ApiError(0, 'network', 'Cannot reach the server. Check your connection and try again.');
+  }
+  const data = (await res.json().catch(() => ({}))) as { csrfToken?: string; error?: string; message?: string };
+  if (!res.ok || !data.csrfToken) {
+    const fallback =
+      res.status === 404
+        ? 'Admin API endpoint was not found (404). Make sure the BookNest API server is deployed and running.'
+        : 'Something went wrong.';
+    throw new ApiError(res.status, data.error ?? 'error', data.message ?? fallback);
+  }
+  csrfToken = data.csrfToken;
   return csrfToken;
 }
 
