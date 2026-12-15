@@ -15,7 +15,7 @@ export function FeaturedPage() {
   const saving = useRef(false);
 
   useEffect(() => {
-    document.title = 'Featured order · BookNest Admin';
+    document.title = 'Featured order · OpenShelves Admin';
   }, []);
   useEffect(() => {
     if (data) setItems(data.items);
@@ -56,7 +56,7 @@ export function FeaturedPage() {
 
   return (
     <>
-      <PageHeader title="Featured order" description="The first books here lead the library page. Drag to reorder, or use the arrows." actions={<Link to="/admin/books?featured=true" className="text-sm text-[#0a58ca] underline">Manage in the book list</Link>} />
+      <PageHeader title="Featured order" description="The first books here lead the library page. Drag to reorder, or use the arrows." actions={<Link to="/admin/books?featured=true" className="text-sm text-[var(--a-jade-ink)] underline">Manage in the book list</Link>} />
       <p className="sr-only" role="status" aria-live="assertive">
         {announce}
       </p>
@@ -89,16 +89,16 @@ export function FeaturedPage() {
                 setDragging(null);
                 setOver(null);
               }}
-              className={`flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${dragging === i ? 'opacity-40' : ''} ${over === i && dragging !== null && dragging !== i ? 'ring-2 ring-[#0a58ca]' : ''}`}
+              className={`flex items-center gap-3 rounded-2xl bg-white p-3 adm-clay-sm ${dragging === i ? 'opacity-40' : ''} ${over === i && dragging !== null && dragging !== i ? 'ring-2 ring-[var(--a-jade-ink)]' : ''}`}
             >
-              <span aria-hidden="true" className="cursor-grab select-none px-1 text-xl text-[#8a8a8f]" title="Drag to reorder">
+              <span aria-hidden="true" className="cursor-grab select-none px-1 text-xl text-[var(--a-ink2)]" title="Drag to reorder">
                 ⋮⋮
               </span>
-              <span className="w-6 text-center text-sm font-semibold tabular-nums text-[#6e6e73]">{i + 1}</span>
-              {b.thumbUrl ? <img src={assetUrl(b.thumbUrl)!} alt="" className="h-14 w-11 flex-none rounded-md object-cover" draggable={false} /> : <span className="h-14 w-11 flex-none rounded-md bg-[#ededf0]" aria-hidden="true" />}
+              <span className="w-6 text-center text-sm font-semibold tabular-nums text-[var(--a-ink2)]">{i + 1}</span>
+              {b.thumbUrl ? <img src={assetUrl(b.thumbUrl)!} alt="" className="h-14 w-11 flex-none rounded-md object-cover" draggable={false} /> : <span className="h-14 w-11 flex-none rounded-md bg-[var(--a-sunk)]" aria-hidden="true" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{b.title}</span>
-                <span className="block truncate text-xs text-[#6e6e73]">{b.authors.map((a) => a.name).join(', ') || 'No author'}</span>
+                <span className="block truncate text-xs text-[var(--a-ink2)]">{b.authors.map((a) => a.name).join(', ') || 'No author'}</span>
               </span>
               <Badge tone={statusTone(b.status)}>{STATUS_LABEL[b.status]}</Badge>
               <span className="flex flex-none gap-1">
@@ -108,7 +108,7 @@ export function FeaturedPage() {
                 <Button variant="ghost" className="px-3 py-1.5" disabled={i === items.length - 1} onClick={() => move(i, i + 1)} aria-label={`Move ${b.title} down`}>
                   ↓
                 </Button>
-                <Button variant="ghost" className="px-3 py-1.5 text-[#b3261e]" onClick={() => unfeature(b)} aria-label={`Remove ${b.title} from featured`}>
+                <Button variant="ghost" className="px-3 py-1.5 text-[var(--a-bad)]" onClick={() => unfeature(b)} aria-label={`Remove ${b.title} from featured`}>
                   Remove
                 </Button>
               </span>
@@ -116,7 +116,7 @@ export function FeaturedPage() {
           ))}
         </ol>
       )}
-      <p className="mt-4 text-xs text-[#6e6e73]">Books that are drafts, archived or in the trash don't show on the public site even if they stay in this list.</p>
+      <p className="mt-4 text-xs text-[var(--a-ink2)]">Books that are drafts, archived or in the trash don't show on the public site even if they stay in this list.</p>
     </>
   );
 }

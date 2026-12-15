@@ -70,7 +70,7 @@ describe.skipIf(!URL_)('homepage content', () => {
     expect((await lib.call('PUT', '/homepage/draft', { content: { schemaVersion: 1 } })).status).toBe(403);
     const anon = client(app, '10.4.0.1');
     expect((await anon.get('/homepage')).status).toBe(401);
-    const forged = await app.inject({ method: 'GET', url: '/api/v1/admin/homepage', headers: { cookie: 'booknest_sid=not-a-real-session-token-at-all' }, remoteAddress: '10.4.0.2' });
+    const forged = await app.inject({ method: 'GET', url: '/api/v1/admin/homepage', headers: { cookie: 'openshelves_sid=not-a-real-session-token-at-all' }, remoteAddress: '10.4.0.2' });
     expect(forged.statusCode).toBe(401);
     const ed = await login('editor');
     expect((await ed.get('/homepage')).status).toBe(200);

@@ -31,7 +31,7 @@ export function ComicUploadPage() {
   const lastStatus = useRef<Record<string, string>>({});
 
   useEffect(() => {
-    document.title = 'Upload comics · BookNest Admin';
+    document.title = 'Upload comics · OpenShelves Admin';
     get<ComicList>('/comics', { pageSize: 1 })
       .then((r) => setLimits(r.limits))
       .catch(() => undefined);
@@ -132,7 +132,7 @@ export function ComicUploadPage() {
         title="Upload comics"
         description="Add one or many comics. Each is read in the background: title, series, issue, credits, publisher, date, genre, language, pages and a cover are filled in where the file says so, and anything it does not say is left blank and marked for review. Nothing is published: every comic starts as a private draft."
         actions={
-          <Link to="/admin/comics" className="text-sm text-[#0a58ca] underline">
+          <Link to="/admin/comics" className="text-sm text-[var(--a-jade-ink)] underline">
             Back to comics
           </Link>
         }
@@ -148,28 +148,28 @@ export function ComicUploadPage() {
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
-        className={cx('mb-6 rounded-3xl border-2 border-dashed p-8 text-center transition-colors sm:p-12', dragOver ? 'border-[#1d1d1f] bg-white' : 'border-[#c7c7cc] bg-white/60')}
+        className={cx('mb-6 rounded-3xl border-2 border-dashed p-8 text-center transition-colors sm:p-12', dragOver ? 'border-[var(--a-ink)] bg-white' : 'border-[var(--a-line)] bg-white/60')}
       >
         <p className="text-lg font-semibold">Drop comic files here</p>
-        <p className="mt-1 text-sm text-[#6e6e73]">
+        <p className="mt-1 text-sm text-[var(--a-ink2)]">
           PDF, CBZ, CBR, or a ZIP of numbered page images. Up to {limits.maxFiles} files at a time, {limits.maxMb} MB and {limits.maxPages} pages each.
           {limits.ocr ? ' Covers and credit pages are read with OCR when a file has no metadata.' : ''}
         </p>
         <input id="comic-files" type="file" accept={limits.extensions.join(',')} multiple className="sr-only" onChange={(e) => (e.target.files && addFiles(e.target.files), (e.target.value = ''))} />
-        <label htmlFor="comic-files" className="mt-5 inline-flex cursor-pointer items-center rounded-full bg-[#1d1d1f] px-6 py-3 text-sm font-medium text-white hover:bg-black has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0a58ca]">
+        <label htmlFor="comic-files" className="mt-5 inline-flex cursor-pointer items-center rounded-full adm-solid px-6 py-3 text-sm font-medium text-white hover:bg-black has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--a-jade-ink)]">
           Choose comic files
         </label>
-        <p className="mt-3 text-xs text-[#6e6e73]">Only upload comics you have the right to publish. You will be asked to confirm that before one can go live.</p>
+        <p className="mt-3 text-xs text-[var(--a-ink2)]">Only upload comics you have the right to publish. You will be asked to confirm that before one can go live.</p>
       </div>
 
       {local.length > 0 && (
         <ul className="mb-6 space-y-2" aria-label="Files being uploaded">
           {local.map((l) => (
-            <li key={l.key} className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <li key={l.key} className="rounded-2xl bg-white p-4 adm-clay-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{l.file.name}</span>
-                  <span className="text-xs text-[#6e6e73]">{fmtBytes(l.file.size)}</span>
+                  <span className="text-xs text-[var(--a-ink2)]">{fmtBytes(l.file.size)}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <Badge tone={l.phase === 'error' ? 'red' : 'blue'}>{l.phase === 'error' ? 'Failed' : l.phase === 'waiting' ? 'Waiting' : UPLOAD_LABEL.uploading}</Badge>
@@ -178,7 +178,7 @@ export function ComicUploadPage() {
                       <Button variant="secondary" className="px-3 py-1" onClick={() => setLocal((ls) => ls.map((x) => (x.key === l.key ? { ...x, phase: 'waiting', progress: 0, error: undefined } : x)))}>
                         Retry
                       </Button>
-                      <Button variant="ghost" className="px-3 py-1 text-[#b3261e]" onClick={() => setLocal((ls) => ls.filter((x) => x.key !== l.key))}>
+                      <Button variant="ghost" className="px-3 py-1 text-[var(--a-bad)]" onClick={() => setLocal((ls) => ls.filter((x) => x.key !== l.key))}>
                         Remove
                       </Button>
                     </>
@@ -190,12 +190,12 @@ export function ComicUploadPage() {
                 </span>
               </div>
               {l.phase === 'error' ? (
-                <p role="alert" className="mt-2 text-sm text-[#8c1d18]">
+                <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">
                   {l.error}
                 </p>
               ) : (
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#ededf0]" role="progressbar" aria-label={`Uploading ${l.file.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.progress * 100)}>
-                  <div className="h-full bg-[#1d1d1f] transition-[width]" style={{ width: `${Math.round(l.progress * 100)}%` }} />
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--a-sunk)]" role="progressbar" aria-label={`Uploading ${l.file.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.progress * 100)}>
+                  <div className="h-full adm-fill transition-[width]" style={{ width: `${Math.round(l.progress * 100)}%` }} />
                 </div>
               )}
             </li>
@@ -212,7 +212,7 @@ export function ComicUploadPage() {
           {items.map((u) => {
             const pagesPct = u.status === 'building_pages' && u.pageCount ? u.pagesDone / u.pageCount : 0;
             return (
-              <li key={u.id} className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <li key={u.id} className="rounded-2xl bg-white p-4 adm-clay-sm">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -221,30 +221,30 @@ export function ComicUploadPage() {
                       {u.status === 'ready' && u.needsReviewCount > 0 && <Badge tone="amber">{u.needsReviewCount} to check</Badge>}
                       {u.comicDeleted && <Badge tone="red">In trash</Badge>}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
+                    <p className="mt-0.5 truncate text-xs text-[var(--a-ink2)]">
                       {u.originalName} · {u.format.toUpperCase()} · {fmtBytes(u.bytes)}
                       {u.pageCount ? ` · ${u.pageCount} pages` : ''} · {formatDateTime(u.createdAt)}
                     </p>
                     {uploadBusy(u.status) && (
                       <div className="mt-3" role="progressbar" aria-label={UPLOAD_LABEL[u.status]} aria-valuemin={0} aria-valuemax={5} aria-valuenow={STEP[u.status]}>
-                        <div className="h-2 overflow-hidden rounded-full bg-[#ededf0]">
-                          <div className="h-full bg-[#1d1d1f] motion-safe:transition-[width]" style={{ width: `${((STEP[u.status] - 1 + pagesPct) / 5) * 100}%` }} />
+                        <div className="h-2 overflow-hidden rounded-full bg-[var(--a-sunk)]">
+                          <div className="h-full adm-fill motion-safe:transition-[width]" style={{ width: `${((STEP[u.status] - 1 + pagesPct) / 5) * 100}%` }} />
                         </div>
-                        <p className="mt-1 text-xs text-[#6e6e73]">
+                        <p className="mt-1 text-xs text-[var(--a-ink2)]">
                           {UPLOAD_LABEL[u.status]}
                           {u.status === 'building_pages' && u.pageCount ? ` · page ${u.pagesDone} of ${u.pageCount}` : ''}…
                         </p>
                       </div>
                     )}
                     {u.status === 'failed' && (
-                      <p role="alert" className="mt-2 text-sm text-[#8c1d18]">
+                      <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">
                         {u.error ?? 'This file could not be read.'}
                       </p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {u.status === 'ready' && u.comicId && !u.comicDeleted && (
-                      <Link to={`/admin/comics/${u.comicId}`} className="rounded-full bg-[#1d1d1f] px-4 py-2 text-sm font-medium text-white hover:bg-black">
+                      <Link to={`/admin/comics/${u.comicId}`} className="rounded-full adm-solid px-4 py-2 text-sm font-medium text-white hover:bg-black">
                         Review draft
                       </Link>
                     )}
@@ -254,7 +254,7 @@ export function ComicUploadPage() {
                       </Button>
                     )}
                     {!uploadBusy(u.status) && u.status === 'failed' && !u.comicDeleted && (
-                      <Button variant="ghost" className="px-3 py-2 text-[#b3261e]" onClick={() => setConfirm(u)} aria-label={`Remove ${u.originalName}`}>
+                      <Button variant="ghost" className="px-3 py-2 text-[var(--a-bad)]" onClick={() => setConfirm(u)} aria-label={`Remove ${u.originalName}`}>
                         Remove
                       </Button>
                     )}

@@ -24,7 +24,7 @@ export function DashboardPage() {
   const { user, can } = useAuth();
   const { data, error, loading, reload } = useLoad(() => get<Dashboard>('/dashboard'), []);
   useEffect(() => {
-    document.title = 'Dashboard · BookNest Admin';
+    document.title = 'Dashboard · OpenShelves Admin';
   }, []);
 
   const firstName = user?.name.split(' ')[0] ?? '';
@@ -81,20 +81,20 @@ export function DashboardPage() {
                 <h2 id="recent-activity" className="text-base font-semibold">
                   Recent activity
                 </h2>
-                <Link to="/admin/activity" className="text-sm text-[#0a58ca] underline">
+                <Link to="/admin/activity" className="text-sm text-[var(--a-jade-ink)] underline">
                   See everything
                 </Link>
               </div>
               {data.recentActivity.length === 0 ? (
-                <p className="mt-3 text-sm text-[#6e6e73]">Nothing yet.</p>
+                <p className="mt-3 text-sm text-[var(--a-ink2)]">Nothing yet.</p>
               ) : (
-                <ul className="mt-3 divide-y divide-[#f0f0f2]">
+                <ul className="mt-3 divide-y divide-[var(--a-line)]">
                   {data.recentActivity.map((a) => (
                     <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5 text-sm">
                       <span>
-                        <span className="font-medium">{a.userName ?? 'System'}</span> <span className="text-[#3a3a3c]">— {a.summary}</span>
+                        <span className="font-medium">{a.userName ?? 'System'}</span> <span className="text-[var(--a-ink)]">— {a.summary}</span>
                       </span>
-                      <time dateTime={a.createdAt} className="text-xs text-[#6e6e73]">
+                      <time dateTime={a.createdAt} className="text-xs text-[var(--a-ink2)]">
                         {formatDateTime(a.createdAt)}
                       </time>
                     </li>
@@ -112,14 +112,14 @@ export function DashboardPage() {
 function Stat({ label, value, note, to }: { label: string; value: number; note?: string; to?: string }) {
   const body = (
     <>
-      <p className="text-sm text-[#6e6e73]">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tracking-tight">{value.toLocaleString()}</p>
-      {note && <p className="mt-1 text-xs text-[#6e6e73]">{note}</p>}
+      <p className="text-sm text-[var(--a-ink2)]">{label}</p>
+      <p className="adm-num mt-1.5 text-[2.6rem] leading-none">{value.toLocaleString()}</p>
+      {note && <p className="mt-1 text-xs text-[var(--a-ink2)]">{note}</p>}
     </>
   );
-  const cls = 'block rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(29,29,31,0.05)]';
+  const cls = 'block rounded-[26px] bg-white p-5 adm-clay-sm';
   return to ? (
-    <Link to={to} className={`${cls} transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-[#0a58ca]`}>
+    <Link to={to} className={`${cls} transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-[var(--a-jade-ink)]`}>
       {body}
     </Link>
   ) : (
@@ -140,15 +140,15 @@ function BookList({ title, books, when }: { title: string; books: Book[]; when: 
         <ul className="mt-3 space-y-3">
           {books.map((b) => (
             <li key={b.id}>
-              <Link to={`/admin/books/${b.id}`} className="flex items-center gap-3 rounded-xl p-1 hover:bg-[#f5f5f7] focus-visible:outline-2 focus-visible:outline-[#0a58ca]">
+              <Link to={`/admin/books/${b.id}`} className="flex items-center gap-3 rounded-xl p-1 hover:bg-[var(--a-sunk-soft)] focus-visible:outline-2 focus-visible:outline-[var(--a-jade-ink)]">
                 {b.thumbUrl ? (
                   <img src={assetUrl(b.thumbUrl)!} alt="" className="h-14 w-11 flex-none rounded-md object-cover" />
                 ) : (
-                  <span className="h-14 w-11 flex-none rounded-md bg-[#ededf0]" aria-hidden="true" />
+                  <span className="h-14 w-11 flex-none rounded-md bg-[var(--a-sunk)]" aria-hidden="true" />
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{b.title}</span>
-                  <span className="block truncate text-xs text-[#6e6e73]">{when(b)}</span>
+                  <span className="block truncate text-xs text-[var(--a-ink2)]">{when(b)}</span>
                 </span>
                 {b.status !== 'published' && <Badge tone="amber">{b.status}</Badge>}
               </Link>

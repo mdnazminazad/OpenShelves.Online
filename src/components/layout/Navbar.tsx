@@ -87,7 +87,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
             </svg>
           </div>
           <span className="font-heading font-semibold text-[16px] tracking-tight text-[#000000]">
-            booknest
+            openshelves
           </span>
         </a>
 

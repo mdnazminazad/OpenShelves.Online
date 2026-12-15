@@ -38,7 +38,7 @@ export const FAQ_DATA: FAQItem[] = [
   },
   {
     id: 'faq-6',
-    question: 'Can I gift a BookNest subscription?',
+    question: 'Can I gift a OpenShelves subscription?',
     answer: 'Yes! You can purchase 3, 6, or 12-month gift subscriptions complete with a personalized digital note or custom gift box delivered to their doorstep.',
     category: 'Billing',
   },

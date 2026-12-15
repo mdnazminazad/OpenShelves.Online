@@ -12,13 +12,13 @@ const folder = fileURLToPath(new URL('../../migrations', import.meta.url));
 export async function runMigrations(): Promise<{ authorSlugs: number }> {
   const lock = await pool.getConnection();
   try {
-    const [rows] = await lock.query<import('mysql2').RowDataPacket[]>("SELECT GET_LOCK('booknest_migrate', 120) AS got");
+    const [rows] = await lock.query<import('mysql2').RowDataPacket[]>("SELECT GET_LOCK('openshelves_migrate', 120) AS got");
     if (rows[0]?.got !== 1) throw new Error('Could not get the migration lock (another start-up is migrating); try again.');
     await migrate(db, { migrationsFolder: folder });
     const authorSlugs = await ensureAuthorSlugs(); // authors that pre-date slugs
     return { authorSlugs };
   } finally {
-    await lock.query("SELECT RELEASE_LOCK('booknest_migrate')").catch(() => undefined);
+    await lock.query("SELECT RELEASE_LOCK('openshelves_migrate')").catch(() => undefined);
     lock.release();
   }
 }

@@ -86,10 +86,10 @@ describe.skipIf(!URL_)('backup and restore', () => {
     expect(after.users).toEqual(before.users);
   }, 300_000); // restoring recreates every table, which is slow on a small local database
 
-  it('refuses a file that is not a BookNest backup', async () => {
+  it('refuses a file that is not an OpenShelves backup', async () => {
     const bogus = path.join(dir, 'bogus.sql.gz');
     const { gzipSync } = await import('node:zlib');
-    await writeFile(bogus, gzipSync('DROP DATABASE booknest;'));
-    await expect(backup.restoreDatabase(bogus)).rejects.toThrow(/not a BookNest backup/);
+    await writeFile(bogus, gzipSync('DROP DATABASE openshelves;'));
+    await expect(backup.restoreDatabase(bogus)).rejects.toThrow(/not an OpenShelves backup/);
   });
 });

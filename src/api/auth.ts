@@ -33,8 +33,8 @@ export async function register(data: { name: string; email: string; password: st
   };
   
   const mockToken = `jwt_mock_${Math.random().toString(36).substring(2)}`;
-  localStorage.setItem('booknest_token', mockToken);
-  localStorage.setItem('booknest_user', JSON.stringify(mockUser));
+  localStorage.setItem('openshelves_token', mockToken);
+  localStorage.setItem('openshelves_user', JSON.stringify(mockUser));
   
   return { user: mockUser, token: mockToken };
 }
@@ -54,8 +54,8 @@ export async function login(data: { email: string; password: string }): Promise<
   };
 
   const mockToken = 'jwt_mock_token_active';
-  localStorage.setItem('booknest_token', mockToken);
-  localStorage.setItem('booknest_user', JSON.stringify(mockUser));
+  localStorage.setItem('openshelves_token', mockToken);
+  localStorage.setItem('openshelves_user', JSON.stringify(mockUser));
 
   return { user: mockUser, token: mockToken };
 }
@@ -63,14 +63,14 @@ export async function login(data: { email: string; password: string }): Promise<
 // Replace with real Node.js + MySQL API calls
 export async function logout(): Promise<void> {
   console.log('[API Stub] Auth: Logging out user');
-  localStorage.removeItem('booknest_token');
-  localStorage.removeItem('booknest_user');
+  localStorage.removeItem('openshelves_token');
+  localStorage.removeItem('openshelves_user');
 }
 
 // Replace with real Node.js + MySQL API calls
 export async function getCurrentUser(): Promise<User | null> {
   console.log('[API Stub] Auth: Fetching current session user');
-  const storedUser = localStorage.getItem('booknest_user');
+  const storedUser = localStorage.getItem('openshelves_user');
   if (storedUser) {
     return JSON.parse(storedUser);
   }

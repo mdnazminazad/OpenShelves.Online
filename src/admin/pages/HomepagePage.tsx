@@ -80,7 +80,7 @@ export function HomepagePage() {
   const canPublish = can('homepage:publish');
 
   useEffect(() => {
-    document.title = 'Homepage · BookNest Admin';
+    document.title = 'Homepage · OpenShelves Admin';
   }, []);
   useEffect(() => {
     if (server.data) {
@@ -220,7 +220,7 @@ export function HomepagePage() {
             <Button variant="secondary" onClick={() => saveDraft()} loading={saving} disabled={!dirty}>
               Save draft
             </Button>
-            {canPublish ? <Button onClick={() => setPublishOpen(true)} disabled={saving || (!dirty && changes.length === 0)}>Publish…</Button> : <span className="text-xs text-[#6e6e73]">Only a Super Admin can publish.</span>}
+            {canPublish ? <Button onClick={() => setPublishOpen(true)} disabled={saving || (!dirty && changes.length === 0)}>Publish…</Button> : <span className="text-xs text-[var(--a-ink2)]">Only a Super Admin can publish.</span>}
           </>
         }
       />
@@ -230,7 +230,7 @@ export function HomepagePage() {
         {dirty ? <Badge tone="amber">Unsaved edits</Badge> : changes.length > 0 ? <Badge tone="amber">Draft differs from live ({changes.length})</Badge> : <Badge tone="neutral">Draft matches live</Badge>}
         {state.scheduled.length > 0 && <Badge tone="blue">{state.scheduled.length} scheduled</Badge>}
         <span className="flex-1" />
-        <Link to="/admin/visuals" className="text-[#0a58ca] underline">
+        <Link to="/admin/visuals" className="text-[var(--a-jade-ink)] underline">
           Floating covers: Homepage visuals
         </Link>
         <Button variant="ghost" className="px-3 py-1.5" disabled={!dirty && !state.hasDraft} onClick={() => setConfirm({ kind: 'discard' })}>
@@ -242,7 +242,7 @@ export function HomepagePage() {
       </div>
 
       {problems.length > 0 && (
-        <div role="alert" className="mb-4 rounded-xl border border-[#f1b8b4] bg-[#fdf0ef] px-4 py-3 text-sm text-[#8c1d18]">
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--a-bad-line)] bg-[var(--a-bad-bg)] px-4 py-3 text-sm text-[var(--a-bad)]">
           <p className="font-medium">Fix these, then save again:</p>
           <ul className="mt-1 list-disc pl-5">
             {problems.map((p) => (
@@ -256,7 +256,7 @@ export function HomepagePage() {
         <div className="min-w-0 space-y-4">
           <div role="tablist" aria-label="Homepage settings" className="flex flex-wrap gap-1.5">
             {TABS.map(([id, label]) => (
-              <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('cursor-pointer rounded-full px-4 py-2 text-sm font-medium', tab === id ? 'bg-[#1d1d1f] text-white' : 'bg-white text-[#3a3a3c] hover:bg-[#ededf0]')}>
+              <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('cursor-pointer rounded-full px-4 py-2 text-sm font-medium', tab === id ? 'adm-solid text-white' : 'bg-white text-[var(--a-ink)] hover:bg-[var(--a-sunk)]')}>
                 {label}
               </button>
             ))}
@@ -346,8 +346,8 @@ function SectionsPanel({ content, update }: { content: HomepageContent; update: 
     const def = SECTION_BY_ID[id];
     if (!def) return null;
     return (
-      <div className="mt-3 border-t border-[#f0f0f2] pt-4">
-        <p className="mb-3 text-xs text-[#6e6e73]">{def.description}</p>
+      <div className="mt-3 border-t border-[var(--a-line)] pt-4">
+        <p className="mb-3 text-xs text-[var(--a-ink2)]">{def.description}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {def.fields.map((f) => (
             <FieldEditor key={f.key} def={f} value={content.sections[id]!.fields[f.key] ?? f.default} onChange={(v) => setField(id, f.key, v)} />
@@ -389,15 +389,15 @@ function SectionsPanel({ content, update }: { content: HomepageContent; update: 
           setDragging(null);
           setOver(null);
         }}
-        className={cx('rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]', dragging === index && dragging !== null && 'opacity-40', over === index && dragging !== null && dragging !== index && 'ring-2 ring-[#0a58ca]')}
+        className={cx('rounded-2xl bg-white p-3 adm-clay-sm', dragging === index && dragging !== null && 'opacity-40', over === index && dragging !== null && dragging !== index && 'ring-2 ring-[var(--a-jade-ink)]')}
       >
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className={cx('select-none px-1 text-xl', movable ? 'cursor-grab text-[#8a8a8f]' : 'text-[#d2d2d7]')} title={movable ? 'Drag to reorder' : 'Fixed position'}>
+          <span aria-hidden="true" className={cx('select-none px-1 text-xl', movable ? 'cursor-grab text-[var(--a-ink2)]' : 'text-[var(--a-ink2)]')} title={movable ? 'Drag to reorder' : 'Fixed position'}>
             ⋮⋮
           </span>
-          <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className={cx('min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[#0a58ca]', !visible && 'opacity-50')}>
+          <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className={cx('min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[var(--a-jade-ink)]', !visible && 'opacity-50')}>
             <span className="block truncate font-medium">{label(id)}</span>
-            <span className="block truncate text-xs text-[#6e6e73]">{isBanner ? 'Edit under Banners' : (SECTION_BY_ID[id]?.description ?? '')}</span>
+            <span className="block truncate text-xs text-[var(--a-ink2)]">{isBanner ? 'Edit under Banners' : (SECTION_BY_ID[id]?.description ?? '')}</span>
           </button>
           {movable && (
             <span className="flex flex-none items-center gap-1">
@@ -415,7 +415,7 @@ function SectionsPanel({ content, update }: { content: HomepageContent; update: 
               {visible ? 'Shown' : 'Hidden'}
             </label>
           )}
-          {!movable && <span className="text-xs text-[#6e6e73]">{id === 'hero' ? 'Always first' : 'Always last'}</span>}
+          {!movable && <span className="text-xs text-[var(--a-ink2)]">{id === 'hero' ? 'Always first' : 'Always last'}</span>}
         </div>
         {open === id && !isBanner && textEditor(id)}
       </li>
@@ -427,13 +427,13 @@ function SectionsPanel({ content, update }: { content: HomepageContent; update: 
       <p className="sr-only" role="status" aria-live="assertive">
         {announce}
       </p>
-      <p className="mb-3 text-sm text-[#6e6e73]">Drag sections (or use the arrows) to reorder them, switch them off to hide them, and click a name to edit its text. The hero stays first and the footer last.</p>
+      <p className="mb-3 text-sm text-[var(--a-ink2)]">Drag sections (or use the arrows) to reorder them, switch them off to hide them, and click a name to edit its text. The hero stays first and the footer last.</p>
       <ol className="space-y-2" aria-label="Homepage sections, in order">
         {row('hero', null)}
         {content.order.map((id, i) => row(id, i))}
         {row('footer', null)}
       </ol>
-      <p className="mt-3 text-xs text-[#6e6e73]">The covers that fly from one section to the next follow the page in its usual order; if you move the sections they pass through, they simply skip the ones that are out of order.</p>
+      <p className="mt-3 text-xs text-[var(--a-ink2)]">The covers that fly from one section to the next follow the page in its usual order; if you move the sections they pass through, they simply skip the ones that are out of order.</p>
     </div>
   );
 }
@@ -459,7 +459,7 @@ function AnnouncementPanel({ value, onChange }: { value: Announcement; onChange:
       <h2 id="ann-h" className="mb-1 text-base font-semibold">
         Announcement
       </h2>
-      <p className="mb-4 text-xs text-[#6e6e73]">A short message that floats under the navigation at the top of the page, until a visitor dismisses it or scrolls on.</p>
+      <p className="mb-4 text-xs text-[var(--a-ink2)]">A short message that floats under the navigation at the top of the page, until a visitor dismisses it or scrolls on.</p>
       <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm font-medium">
         <input type="checkbox" role="switch" className="h-4 w-4" checked={value.enabled} onChange={(e) => onChange({ ...value, enabled: e.target.checked })} />
         Show the announcement
@@ -520,7 +520,7 @@ function FeaturedPanel({ value, resolved, onChange }: { value: FeaturedConfig; r
       <h2 id="feat-h" className="mb-1 text-base font-semibold">
         Featured books
       </h2>
-      <p className="mb-4 text-xs text-[#6e6e73]">The “Featured books” section of the homepage. Only published (or coming soon) books ever appear, whatever you choose here. Edit its title and button under Sections and text.</p>
+      <p className="mb-4 text-xs text-[var(--a-ink2)]">The “Featured books” section of the homepage. Only published (or coming soon) books ever appear, whatever you choose here. Edit its title and button under Sections and text.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectInput label="Which books" value={value.mode} onChange={(e) => onChange({ ...value, mode: e.target.value as FeaturedMode })} hint={MODES.find((m) => m[0] === value.mode)?.[2]}>
           {MODES.map(([v, l]) => (
@@ -548,25 +548,25 @@ function FeaturedPanel({ value, resolved, onChange }: { value: FeaturedConfig; r
             <TextInput label="Find a book to add" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, author or ISBN" />
             <ul className="mt-2 space-y-1.5" aria-label="Search results">
               {found.data?.items.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-2 rounded-xl border border-[#e5e5ea] px-3 py-2 text-sm">
+                <li key={b.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--a-line)] px-3 py-2 text-sm">
                   <span className="min-w-0 truncate">
-                    <span className="font-medium">{b.title}</span> <span className="text-[#6e6e73]">{b.authors.map((a) => a.name).join(', ')}</span>
+                    <span className="font-medium">{b.title}</span> <span className="text-[var(--a-ink2)]">{b.authors.map((a) => a.name).join(', ')}</span>
                   </span>
                   <Button variant="secondary" className="px-3 py-1" disabled={value.ids.includes(b.id) || value.ids.length >= 12} onClick={() => (setTitles((t) => ({ ...t, [b.id]: b.title })), onChange({ ...value, ids: [...value.ids, b.id] }))}>
                     {value.ids.includes(b.id) ? 'Added' : 'Add'}
                   </Button>
                 </li>
               ))}
-              {dq && found.data && found.data.items.length === 0 && <li className="text-sm text-[#6e6e73]">No published books match.</li>}
+              {dq && found.data && found.data.items.length === 0 && <li className="text-sm text-[var(--a-ink2)]">No published books match.</li>}
             </ul>
           </div>
           <div>
             <p className="mb-1.5 text-sm font-medium">Chosen, in order</p>
-            {value.ids.length === 0 && <p className="text-sm text-[#6e6e73]">None yet. Search on the left.</p>}
+            {value.ids.length === 0 && <p className="text-sm text-[var(--a-ink2)]">None yet. Search on the left.</p>}
             <ol className="space-y-1.5" aria-label="Chosen books">
               {value.ids.map((id, i) => (
-                <li key={id} className="flex items-center gap-2 rounded-xl border border-[#e5e5ea] px-3 py-2 text-sm">
-                  <span className="w-5 text-center text-xs tabular-nums text-[#6e6e73]">{i + 1}</span>
+                <li key={id} className="flex items-center gap-2 rounded-xl border border-[var(--a-line)] px-3 py-2 text-sm">
+                  <span className="w-5 text-center text-xs tabular-nums text-[var(--a-ink2)]">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate">
                     {titles[id] ?? '…'} {!resolvedIds.has(id) && resolved.length > 0 && <Badge tone="amber">Not public: hidden</Badge>}
                   </span>
@@ -576,7 +576,7 @@ function FeaturedPanel({ value, resolved, onChange }: { value: FeaturedConfig; r
                   <Button variant="ghost" className="px-2 py-1" disabled={i === value.ids.length - 1} onClick={() => move(i, i + 1)} aria-label={`Move ${titles[id] ?? 'book'} down`}>
                     ↓
                   </Button>
-                  <Button variant="ghost" className="px-2 py-1 text-[#b3261e]" onClick={() => onChange({ ...value, ids: value.ids.filter((x) => x !== id) })} aria-label={`Remove ${titles[id] ?? 'book'}`}>
+                  <Button variant="ghost" className="px-2 py-1 text-[var(--a-bad)]" onClick={() => onChange({ ...value, ids: value.ids.filter((x) => x !== id) })} aria-label={`Remove ${titles[id] ?? 'book'}`}>
                     Remove
                   </Button>
                 </li>
@@ -589,12 +589,12 @@ function FeaturedPanel({ value, resolved, onChange }: { value: FeaturedConfig; r
       <div className="mt-6">
         <p className="mb-2 text-sm font-medium">What visitors will see ({resolved.length})</p>
         {resolved.length === 0 ? (
-          <p className="rounded-xl bg-[#f5f5f7] px-4 py-3 text-sm text-[#6e6e73]">No books match, so the section is left out of the homepage.</p>
+          <p className="rounded-xl bg-[var(--a-sunk-soft)] px-4 py-3 text-sm text-[var(--a-ink2)]">No books match, so the section is left out of the homepage.</p>
         ) : (
           <ul className="flex flex-wrap gap-3">
             {resolved.map((b) => (
               <li key={b.id} className="w-20 text-center text-xs">
-                {b.thumbUrl ? <img src={imageUrl(b.thumbUrl)} alt="" className="mb-1 h-28 w-20 rounded-lg object-cover" /> : <div className="mb-1 h-28 w-20 rounded-lg bg-[#ededf0]" />}
+                {b.thumbUrl ? <img src={imageUrl(b.thumbUrl)} alt="" className="mb-1 h-28 w-20 rounded-lg object-cover" /> : <div className="mb-1 h-28 w-20 rounded-lg bg-[var(--a-sunk)]" />}
                 <span className="line-clamp-2">{b.title}</span>
               </li>
             ))}
@@ -623,8 +623,8 @@ function ListEditor<T extends { id: string; enabled: boolean }>({ title, intro, 
   return (
     <Card aria-label={title}>
       <h2 className="mb-1 text-base font-semibold">{title}</h2>
-      <p className="mb-4 text-xs text-[#6e6e73]">{intro}</p>
-      {list.length === 0 && <p className="mb-3 rounded-xl bg-[#f5f5f7] px-4 py-3 text-sm text-[#6e6e73]">Nothing here yet.</p>}
+      <p className="mb-4 text-xs text-[var(--a-ink2)]">{intro}</p>
+      {list.length === 0 && <p className="mb-3 rounded-xl bg-[var(--a-sunk-soft)] px-4 py-3 text-sm text-[var(--a-ink2)]">Nothing here yet.</p>}
       <ol className="space-y-2" aria-label={title}>
         {list.map((item, i) => (
           <li
@@ -649,10 +649,10 @@ function ListEditor<T extends { id: string; enabled: boolean }>({ title, intro, 
               setDragging(null);
               setOver(null);
             }}
-            className={cx('rounded-xl border border-[#e5e5ea] p-2.5', dragging === i && 'opacity-40', over === i && dragging !== null && dragging !== i && 'ring-2 ring-[#0a58ca]')}
+            className={cx('rounded-xl border border-[var(--a-line)] p-2.5', dragging === i && 'opacity-40', over === i && dragging !== null && dragging !== i && 'ring-2 ring-[var(--a-jade-ink)]')}
           >
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="cursor-grab select-none px-1 text-[#8a8a8f]">
+              <span aria-hidden="true" className="cursor-grab select-none px-1 text-[var(--a-ink2)]">
                 ⋮⋮
               </span>
               <button type="button" onClick={() => setOpen(open === item.id ? null : item.id)} aria-expanded={open === item.id} className={cx('min-w-0 flex-1 cursor-pointer truncate text-left text-sm font-medium', !item.enabled && 'opacity-50')}>
@@ -671,11 +671,11 @@ function ListEditor<T extends { id: string; enabled: boolean }>({ title, intro, 
               <Button variant="ghost" className="px-2 py-1" disabled={list.length >= max} onClick={() => onChange([...list.slice(0, i + 1), { ...structuredClone(item), id: newId() }, ...list.slice(i + 1)])}>
                 Copy
               </Button>
-              <Button variant="ghost" className="px-2 py-1 text-[#b3261e]" onClick={() => onChange(list.filter((x) => x.id !== item.id))} aria-label={`Delete ${label(item, i) || 'item'}`}>
+              <Button variant="ghost" className="px-2 py-1 text-[var(--a-bad)]" onClick={() => onChange(list.filter((x) => x.id !== item.id))} aria-label={`Delete ${label(item, i) || 'item'}`}>
                 Delete
               </Button>
             </div>
-            {open === item.id && <div className="mt-3 grid gap-4 border-t border-[#f0f0f2] pt-3 sm:grid-cols-2">{children(item, (patch) => set(item.id, patch))}</div>}
+            {open === item.id && <div className="mt-3 grid gap-4 border-t border-[var(--a-line)] pt-3 sm:grid-cols-2">{children(item, (patch) => set(item.id, patch))}</div>}
           </li>
         ))}
       </ol>
@@ -686,7 +686,7 @@ function ListEditor<T extends { id: string; enabled: boolean }>({ title, intro, 
       }}>
         Add
       </Button>
-      <span className="ml-3 text-xs text-[#6e6e73]">
+      <span className="ml-3 text-xs text-[var(--a-ink2)]">
         {list.length}/{max}
       </span>
     </Card>
@@ -720,9 +720,9 @@ function ImagePicker({ value, onChange }: { value: string | null; onChange: (src
       {({ id }) => (
         <div className="flex items-center gap-3">
           {value && <img src={imageUrl(value)} alt="" className="h-16 w-24 rounded-lg object-cover" />}
-          <input id={id} type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml,.svg" onChange={upload} disabled={busy} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#1d1d1f] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" />
+          <input id={id} type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml,.svg" onChange={upload} disabled={busy} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--a-jade)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0e3a2e]" />
           {value && (
-            <Button variant="ghost" className="px-2 py-1 text-[#b3261e]" onClick={() => onChange(null)}>
+            <Button variant="ghost" className="px-2 py-1 text-[var(--a-bad)]" onClick={() => onChange(null)}>
               Remove
             </Button>
           )}
@@ -852,22 +852,22 @@ function HistoryPanel({ state, canPublish, onLoad, onRevert, onCancel }: { state
       <h2 id="hist-h" className="mb-1 text-base font-semibold">
         Published versions
       </h2>
-      <p className="mb-3 text-xs text-[#6e6e73]">Every publish is kept. “Load into draft” lets you edit an old version; “Revert” puts it on the live homepage straight away (and is itself kept, so you can switch back).</p>
-      {state.scheduled.length === 0 && state.history.length === 0 && <p className="rounded-xl bg-[#f5f5f7] px-4 py-3 text-sm text-[#6e6e73]">Nothing has been published yet: the homepage shows the default design.</p>}
-      <ul className="divide-y divide-[#f0f0f2] text-sm">
+      <p className="mb-3 text-xs text-[var(--a-ink2)]">Every publish is kept. “Load into draft” lets you edit an old version; “Revert” puts it on the live homepage straight away (and is itself kept, so you can switch back).</p>
+      {state.scheduled.length === 0 && state.history.length === 0 && <p className="rounded-xl bg-[var(--a-sunk-soft)] px-4 py-3 text-sm text-[var(--a-ink2)]">Nothing has been published yet: the homepage shows the default design.</p>}
+      <ul className="divide-y divide-[var(--a-line)] text-sm">
         {state.scheduled.map((v) => (
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span>
               <Badge tone="blue">Scheduled</Badge> goes live {formatDateTime(v.publishAt)}
-              {v.by && <span className="text-[#6e6e73]"> · {v.by}</span>}
-              {v.note && <span className="text-[#6e6e73]"> · “{v.note}”</span>}
+              {v.by && <span className="text-[var(--a-ink2)]"> · {v.by}</span>}
+              {v.note && <span className="text-[var(--a-ink2)]"> · “{v.note}”</span>}
             </span>
             <span className="flex gap-1">
               <Button variant="ghost" className="px-3 py-1" onClick={() => onLoad(v.id)}>
                 Load into draft
               </Button>
               {canPublish && (
-                <Button variant="ghost" className="px-3 py-1 text-[#b3261e]" onClick={() => onCancel(v.id)}>
+                <Button variant="ghost" className="px-3 py-1 text-[var(--a-bad)]" onClick={() => onCancel(v.id)}>
                   Cancel
                 </Button>
               )}
@@ -878,8 +878,8 @@ function HistoryPanel({ state, canPublish, onLoad, onRevert, onCancel }: { state
           <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <span>
               <Badge tone={v.id === state.live.version ? 'green' : 'neutral'}>{v.id === state.live.version ? 'Live' : 'Earlier'}</Badge> {formatDateTime(v.publishAt)}
-              {v.by && <span className="text-[#6e6e73]"> · {v.by}</span>}
-              {v.note && <span className="text-[#6e6e73]"> · “{v.note}”</span>}
+              {v.by && <span className="text-[var(--a-ink2)]"> · {v.by}</span>}
+              {v.note && <span className="text-[var(--a-ink2)]"> · “{v.note}”</span>}
             </span>
             <span className="flex gap-1">
               <Button variant="ghost" className="px-3 py-1" onClick={() => onLoad(v.id)}>
@@ -924,10 +924,10 @@ function PreviewPane({ content, featuredBooks }: { content: HomepageContent; fea
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const send = () => frame.current?.contentWindow?.postMessage({ type: 'booknest-homepage-preview', content: toStored(latest.current.content), featuredBooks: latest.current.featuredBooks }, window.location.origin);
+  const send = () => frame.current?.contentWindow?.postMessage({ type: 'openshelves-homepage-preview', content: toStored(latest.current.content), featuredBooks: latest.current.featuredBooks }, window.location.origin);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { type?: string })?.type === 'booknest-homepage-ready') send();
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { type?: string })?.type === 'openshelves-homepage-ready') send();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -945,9 +945,9 @@ function PreviewPane({ content, featuredBooks }: { content: HomepageContent; fea
           Live preview
         </h2>
         <div className="flex items-center gap-2">
-          <div role="group" aria-label="Preview size" className="inline-flex rounded-full bg-[#e5e5ea] p-1 text-sm font-medium">
+          <div role="group" aria-label="Preview size" className="inline-flex rounded-full bg-[var(--a-sunk)] p-1 text-sm font-medium">
             {DEVICES.map((d) => (
-              <button key={d.id} type="button" aria-pressed={device === d.id} onClick={() => setDevice(d.id)} className={cx('cursor-pointer rounded-full px-3 py-1', device === d.id ? 'bg-white shadow-sm' : 'text-[#6e6e73]')}>
+              <button key={d.id} type="button" aria-pressed={device === d.id} onClick={() => setDevice(d.id)} className={cx('cursor-pointer rounded-full px-3 py-1', device === d.id ? 'bg-white shadow-sm' : 'text-[var(--a-ink2)]')}>
                 {d.label}
               </button>
             ))}
@@ -957,12 +957,12 @@ function PreviewPane({ content, featuredBooks }: { content: HomepageContent; fea
           </Button>
         </div>
       </div>
-      <div ref={box} className="overflow-hidden rounded-xl border border-[#d2d2d7] bg-[#f5f5f7]">
+      <div ref={box} className="overflow-hidden rounded-xl border border-[var(--a-line)] bg-[var(--a-sunk-soft)]">
         <div style={{ height: dev.h * scale, width: dev.w * scale, margin: '0 auto' }}>
           <iframe key={key + device} ref={frame} src="/?homepagePreview=1" title={`Homepage preview, ${dev.label.toLowerCase()} size`} style={{ width: dev.w, height: dev.h, border: 0, transform: `scale(${scale})`, transformOrigin: 'top left' }} />
         </div>
       </div>
-      <p className="mt-2 text-xs text-[#6e6e73]">The real homepage at {dev.w}px wide, with your unpublished text, order and visuals. Scroll inside the frame. “Preview full page” opens it in its own tab.</p>
+      <p className="mt-2 text-xs text-[var(--a-ink2)]">The real homepage at {dev.w}px wide, with your unpublished text, order and visuals. Scroll inside the frame. “Preview full page” opens it in its own tab.</p>
     </Card>
   );
 }
@@ -1000,10 +1000,10 @@ function PublishDialog({ open, changes, dirty, onClose, onPublish }: { open: boo
         <h2 id="hp-title" className="text-lg font-semibold">
           Publish homepage changes
         </h2>
-        <p className="mt-1 text-sm text-[#6e6e73]">{dirty ? 'Your unsaved edits are saved as the draft first. ' : ''}Visitors see the changes the next time they load the homepage. You can revert from the History tab at any time.</p>
-        <div className="mt-4 rounded-xl bg-[#f5f5f7] p-3 text-sm">
+        <p className="mt-1 text-sm text-[var(--a-ink2)]">{dirty ? 'Your unsaved edits are saved as the draft first. ' : ''}Visitors see the changes the next time they load the homepage. You can revert from the History tab at any time.</p>
+        <div className="mt-4 rounded-xl bg-[var(--a-sunk-soft)] p-3 text-sm">
           <p className="mb-1 font-medium">What changes</p>
-          {changes.length === 0 ? <p className="text-[#6e6e73]">Nothing differs from the live homepage.</p> : (
+          {changes.length === 0 ? <p className="text-[var(--a-ink2)]">Nothing differs from the live homepage.</p> : (
             <ul className="list-disc space-y-0.5 pl-5">
               {changes.map((c) => (
                 <li key={c}>{c}</li>
@@ -1023,7 +1023,7 @@ function PublishDialog({ open, changes, dirty, onClose, onPublish }: { open: boo
         <div className="mt-3">
           <TextInput label="Note (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Winter campaign" />
         </div>
-        {mode === 'now' && error && <p role="alert" className="mt-2 text-sm text-[#b3261e]">{error}</p>}
+        {mode === 'now' && error && <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             Cancel

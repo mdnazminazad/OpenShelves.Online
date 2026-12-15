@@ -4,7 +4,7 @@ import { heroCardsFor, type HeroCardConfig } from '../data/heroCards';
 import { toHeroCards } from './heroConfig';
 import type { VisualConfig } from './types';
 
-const CACHE_KEY = 'booknest.visuals.v1';
+const CACHE_KEY = 'openshelves.visuals.v1';
 /** how long the hero waits for the saved design before falling back to the last one it saw */
 const WAIT_MS = 1200;
 
@@ -53,13 +53,13 @@ export function useHeroVisuals() {
       const onMessage = (e: MessageEvent) => {
         if (e.origin !== window.location.origin || e.source !== window.parent) return;
         const data = e.data as { type?: string; config?: VisualConfig };
-        if (data?.type !== 'booknest-visuals-preview' || !data.config) return;
+        if (data?.type !== 'openshelves-visuals-preview' || !data.config) return;
         setConfig(data.config);
         setVersion((v) => v + 1);
         setReady(true);
       };
       window.addEventListener('message', onMessage);
-      window.parent.postMessage({ type: 'booknest-visuals-ready' }, window.location.origin);
+      window.parent.postMessage({ type: 'openshelves-visuals-ready' }, window.location.origin);
       return () => window.removeEventListener('message', onMessage);
     }
     const ctrl = new AbortController();

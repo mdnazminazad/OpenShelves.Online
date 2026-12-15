@@ -12,7 +12,7 @@ export function ActivityPage() {
   const list = useLoad(() => get<Paged<ActivityItem>>('/activity', { entityType, page, pageSize: PAGE_SIZE }), [entityType, page]);
 
   useEffect(() => {
-    document.title = 'Activity · BookNest Admin';
+    document.title = 'Activity · OpenShelves Admin';
   }, []);
 
   return (
@@ -33,20 +33,20 @@ export function ActivityPage() {
       {list.data && list.data.items.length === 0 && <EmptyState title="No activity yet" />}
       {list.data && list.data.items.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(29,29,31,0.05)]">
+          <div className="overflow-x-auto rounded-2xl bg-white adm-clay-sm">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">Activity log</caption>
-              <thead className="border-b border-[#f0f0f2] text-xs uppercase tracking-wide text-[#6e6e73]">
+              <thead className="border-b border-[var(--a-line)] text-xs uppercase tracking-wide text-[var(--a-ink2)]">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">When</th>
                   <th scope="col" className="px-4 py-3 font-medium">Who</th>
                   <th scope="col" className="px-4 py-3 font-medium">What</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f0f0f2]">
+              <tbody className="divide-y divide-[var(--a-line)]">
                 {list.data.items.map((a) => (
                   <tr key={a.id}>
-                    <td className="whitespace-nowrap px-4 py-3 text-[#6e6e73]">
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--a-ink2)]">
                       <time dateTime={a.createdAt}>{formatDateTime(a.createdAt)}</time>
                     </td>
                     <td className="px-4 py-3 font-medium">{a.userName ?? 'System'}</td>

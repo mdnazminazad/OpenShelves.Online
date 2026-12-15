@@ -1,4 +1,4 @@
-# Deploying BookNest with the admin dashboard
+# Deploying OpenShelves with the admin dashboard
 
 This guide takes the site from your computer to production. **Want everything on one hosting account? Start at [Everything on one hosting account](#everything-on-one-hosting-account-website--admin--api).** The rest covers the API and database, connecting the admin to the existing site, staging, backups and the security settings. For what each part does, see [server/README.md](server/README.md).
 
@@ -17,7 +17,7 @@ If your hosting runs Node.js, one account can serve the public site, `/admin` an
    ```
 
    This creates `hosting-bundle.zip` (and the same files in `hosting-bundle/`): the website, the admin and API server, the database migrations and a startup file. It changes nothing on your hosting and commits nothing.
-2. **Database:** cPanel → *MySQL® Databases*. Create a database and a user, then add the user to the database with *All Privileges*. cPanel puts your account name in front of both names (for example `acme_booknest`).
+2. **Database:** cPanel → *MySQL® Databases*. Create a database and a user, then add the user to the database with *All Privileges*. cPanel puts your account name in front of both names (for example `acme_openshelves`).
 3. **Email:** cPanel → *Email Accounts*. Create `no-reply@openshelves.online` (password reset and invitation emails use it).
 4. **Upload:** cPanel → *File Manager*. In your home folder (**not** `public_html`) create `openshelves-app`, upload `hosting-bundle.zip` into it and *Extract*. You should see `app.js`, `package.json`, `dist`, `site`, `migrations` and `env.template` directly inside `openshelves-app`.
 5. **Create the app:** cPanel → *Setup Node.js App* → *Create Application*:
@@ -67,7 +67,7 @@ Use one registrable domain for both (`openshelves.online` and `api.openshelves.o
 | Need | Notes |
 | --- | --- |
 | A host for the API | Node 22+, or Docker. 512 MB RAM is enough to start. It must be able to keep running, and to reach MySQL. |
-| MySQL 8 | Managed (Railway, Aiven, your host's) or the container in `server/docker-compose.prod.yml`. Create a database `booknest` and a user that can only use it. |
+| MySQL 8 | Managed (Railway, Aiven, your host's) or the container in `server/docker-compose.prod.yml`. Create a database `openshelves` and a user that can only use it. |
 | A DNS record | `api.openshelves.online` pointing at the API host. TLS (HTTPS) certificate: Let's Encrypt via Caddy/nginx, or your host's built-in HTTPS. |
 | An SMTP account | For password-reset and invitation emails (any provider: Postmark, SES, Brevo, Gmail SMTP…). Required in production. |
 | Optional: S3/R2 bucket | For uploaded files that survive redeploys on hosts without a persistent disk. Otherwise mount a persistent disk at `UPLOAD_DIR`. |
@@ -82,7 +82,7 @@ Set these on the API host (or in `server/.env` there). Nothing secret is ever co
 | `NODE_ENV` | `production` |
 | `APP_ENV` | `production` (use `staging` on the staging copy) |
 | `PORT` / `HOST` | `5000` / `0.0.0.0` (or `127.0.0.1` behind a proxy on the same machine) |
-| `DATABASE_URL` | `mysql://booknest:PASSWORD@db-host:3306/booknest` |
+| `DATABASE_URL` | `mysql://openshelves:PASSWORD@db-host:3306/openshelves` |
 | `ALLOWED_ORIGINS` | `https://openshelves.online` (comma-separate more, e.g. staging) |
 | `APP_URL` | `https://openshelves.online` (used in reset emails and the sitemap) |
 | `COOKIE_DOMAIN` | `.openshelves.online` (needed because the API is on a subdomain) |
@@ -115,10 +115,10 @@ npm start                                                   # or run it under pm
 
 ```bash
 # or with Docker (from the repository root)
-docker build -t booknest-api server
-docker run --rm --env-file server/.env booknest-api npm run migrate:prod
-docker run --rm --env-file server/.env -it booknest-api npm run admin:create:prod -- you@example.com "Your Name"
-docker run -d --restart unless-stopped --env-file server/.env -p 5000:5000 -v booknest-uploads:/data/uploads booknest-api
+docker build -t openshelves-api server
+docker run --rm --env-file server/.env openshelves-api npm run migrate:prod
+docker run --rm --env-file server/.env -it openshelves-api npm run admin:create:prod -- you@example.com "Your Name"
+docker run -d --restart unless-stopped --env-file server/.env -p 5000:5000 -v openshelves-uploads:/data/uploads openshelves-api
 ```
 
 To bring over your current sample books, covers and categories once, run `npm run db:seed` from a checkout of the repository (it reads `src/api/books.ts`). Skip it if you will add books in the admin.
@@ -179,7 +179,7 @@ A staging copy is a second site and a second API with its **own database**, so n
 **Schedule it** (daily is a good start):
 
 - Linux/macOS: `crontab -e`, then `15 3 * * * cd /path/to/server && npm run backup:prod >> backup.log 2>&1`
-- Docker: `15 3 * * * docker exec booknest-api npm run backup:prod` (the `backups` volume holds the files)
+- Docker: `15 3 * * * docker exec openshelves-api npm run backup:prod` (the `backups` volume holds the files)
 - Windows: Task Scheduler, a daily task running `npm run backup` in the `server` folder.
 
 **Copy backups off the server** (another machine, or a bucket: `aws s3 sync backups s3://your-backup-bucket`, `rclone sync`, or your host's snapshot feature). A backup that lives only on the server it protects is not a backup. Also keep a copy of `ENCRYPTION_KEY` apart from the backups.
@@ -187,7 +187,7 @@ A staging copy is a second site and a second API with its **own database**, so n
 **Restore** replaces everything in the database with a dump, so it refuses to run without `--yes`:
 
 ```bash
-npm run restore -- backups/database/booknest-2026-12-09T03-15-00-000Z.sql.gz --yes --media
+npm run restore -- backups/database/openshelves-2026-12-09T03-15-00-000Z.sql.gz --yes --media
 npm run db:migrate        # in case the backup is from an older version
 ```
 
@@ -234,7 +234,7 @@ Yours to do: keep the host and Node updated (`npm audit` regularly), use a uniqu
 - **Memory and time:** reading a comic runs inside the API process (`COMIC_WORKERS`, default 1). Archives are read in memory, so give the process headroom for your biggest file (roughly its size plus a few hundred MB). On small shared hosting lower `COMIC_MAX_MB` (the one-hosting bundle sets 100) and keep `COMIC_WORKERS=1`.
 - **OCR is off** (`COMIC_OCR=false`). Turn it on only on a host with at least 1 GB of free memory; it reads the cover and the next pages of files that have no `ComicInfo.xml`.
 - **Single instance:** as with PDFs, run one API instance, or the queue is shared safely but two workers will compete for memory.
-- **Reader accounts** use their own cookie (`booknest_rid`, `__Host-` prefixed in production) and need the same HTTPS and `ALLOWED_ORIGINS` settings as the admin. There is no reader email verification or password reset yet.
+- **Reader accounts** use their own cookie (`openshelves_rid`, `__Host-` prefixed in production) and need the same HTTPS and `ALLOWED_ORIGINS` settings as the admin. There is no reader email verification or password reset yet.
 - **Rights:** a comic cannot be published until a licence is chosen and rights are confirmed, and the original upload is never served. Only upload comics you may publish.
 - **Search engines:** `public/robots.txt` disallows `/api/`; page images carry `noindex` headers; only comic detail, series and creator pages are in the sitemap.
 ## 9. What was and was not tested

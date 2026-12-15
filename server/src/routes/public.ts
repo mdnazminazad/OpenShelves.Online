@@ -198,7 +198,7 @@ export async function publicRoutes(app: FastifyInstance) {
     const [b] = await loadBooks([row.id]);
     const book = toPublic(b!);
     const url = `${config.APP_URL}/books/${book.slug}`;
-    const title = esc(book.metaTitle || `${book.title}${book.authors.length ? ` by ${book.authors.map((a) => a.name).join(', ')}` : ''} · BookNest`);
+    const title = esc(book.metaTitle || `${book.title}${book.authors.length ? ` by ${book.authors.map((a) => a.name).join(', ')}` : ''} · OpenShelves`);
     const desc = esc(plain(book.metaDescription || book.shortDescription || book.description, 200));
     const image = book.coverUrl ? esc(`${requestOrigin(req.headers['x-forwarded-proto'], req.headers.host)}${book.coverUrl}`) : '';
     reply.header('Content-Type', 'text/html; charset=utf-8').header('Cache-Control', 'public, max-age=300');

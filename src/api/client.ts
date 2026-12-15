@@ -1,5 +1,5 @@
 /**
- * BookNest API Client Config
+ * OpenShelves API Client Config
  * 
  * Replace mock responses below with real Node.js + MySQL API calls using fetch / axios.
  */
@@ -23,7 +23,7 @@ export async function apiRequest<T>(
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('booknest_token') || ''}`,
+        Authorization: `Bearer ${localStorage.getItem('openshelves_token') || ''}`,
         ...options.headers,
       },
       ...options,

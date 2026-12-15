@@ -1,4 +1,4 @@
-# BookNest (`openshelves`) — Technology Stack & Architecture Reference
+# OpenShelves (`openshelves`) — Technology Stack & Architecture Reference
 
 This document details both the **currently installed frontend stack** in `c:\Users\RCL\Documents\OpenShelves` and the **planned full-stack additions** outlined in [plan.md](./plan.md).
 
@@ -38,7 +38,7 @@ This document details both the **currently installed frontend stack** in `c:\Use
 
 ### Client-Side Data & Persistence (Current)
 - **Native Fetch Wrapper (`src/api/client.ts`):** `apiRequest<T>()` reading `import.meta.env.VITE_API_BASE_URL` (defaulting to `http://localhost:5000/api/v1`).
-- **Browser `localStorage`:** Currently stores mock auth tokens (`booknest_token`), user profile JSON (`booknest_user`), and subscription state (`booknest_active_subscription`).
+- **Browser `localStorage`:** Currently stores mock auth tokens (`openshelves_token`), user profile JSON (`openshelves_user`), and subscription state (`openshelves_active_subscription`).
 
 ---
 
@@ -59,7 +59,7 @@ This document details both the **currently installed frontend stack** in `c:\Use
 - **Stripe (Checkout / Elements + PaymentIntents + Webhooks):** Handles card collection in `OnboardingModal` Step 4, self-serve billing portal sessions, and webhook-driven subscription lifecycle sync and recurring order generation.
 
 ### Media & Asset Delivery
-- **Object Storage + CDN (S3 / Cloudflare R2 / CloudFront):** Self-hosted storage for original BookNest-branded WebP 3D sequences and catalog cover photography, replacing third-party CDN/Unsplash URLs.
+- **Object Storage + CDN (S3 / Cloudflare R2 / CloudFront):** Self-hosted storage for original OpenShelves-branded WebP 3D sequences and catalog cover photography, replacing third-party CDN/Unsplash URLs.
 
 ### Testing, CI/CD & Hosting
 - **Unit & Component Tests:** **Vitest** + **React Testing Library** for `src/api/*`, `OnboardingModal`, `CatalogSection`, and `PricingSection`.
@@ -74,7 +74,7 @@ This document details both the **currently installed frontend stack** in `c:\Use
 | Layer | Current Implementation | Planned / Target Addition |
 | :--- | :--- | :--- |
 | **UI & Rendering** | React 19, TypeScript 6, Vite 8 | Same + Member Dashboard & Auth views |
-| **3D & Motion** | Three.js, 2D Canvas (60 WebP frames), CSS 3D, Framer Motion | Original BookNest WebP renders, WebGL disposal, reduced-motion support |
+| **3D & Motion** | Three.js, 2D Canvas (60 WebP frames), CSS 3D, Framer Motion | Original OpenShelves WebP renders, WebGL disposal, reduced-motion support |
 | **Styling & Icons** | Tailwind CSS v4, PostCSS, Lucide React, Google Fonts | Consolidated Tailwind v4 theme cleanup |
 | **API & State** | Mock async stubs (`src/api/`), `fetch` client, `localStorage` | Live REST API (`/api/v1`), typed error/401 handling |
 | **Backend & DB** | None | Node.js + Express/Fastify (TS) + MySQL |

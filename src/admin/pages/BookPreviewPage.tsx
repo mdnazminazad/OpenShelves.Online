@@ -22,7 +22,7 @@ export function BookPreviewPage({ id }: { id: string }) {
   const toast = useToast();
   const { data, error, loading, reload } = useLoad(() => get<Preview>(`/books/${id}/preview`), [id]);
   useEffect(() => {
-    document.title = `Preview · ${data?.book.title ?? 'Book'} · BookNest Admin`;
+    document.title = `Preview · ${data?.book.title ?? 'Book'} · OpenShelves Admin`;
   }, [data]);
 
   if (error) return <ErrorNotice error={error} onRetry={reload} />;
@@ -32,7 +32,7 @@ export function BookPreviewPage({ id }: { id: string }) {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#1d1d1f] px-5 py-3 text-sm text-white">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--a-ink)] px-5 py-3 text-sm text-white">
         <div>
           <p className="font-semibold">Preview</p>
           <p className="text-white/75">{data.visibility}</p>
@@ -47,7 +47,7 @@ export function BookPreviewPage({ id }: { id: string }) {
             </Link>
           )}
           {live && (
-            <a href={`/books/${data.book.slug}`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-4 py-2 font-medium text-[#1d1d1f]">
+            <a href={`/books/${data.book.slug}`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-4 py-2 font-medium text-[var(--a-ink)]">
               Open public page ↗
             </a>
           )}
@@ -55,7 +55,7 @@ export function BookPreviewPage({ id }: { id: string }) {
       </div>
       {/* the public page, as visitors get it; links are inert here */}
       <div
-        className="overflow-hidden rounded-3xl border border-[#d2d2d7]"
+        className="overflow-hidden rounded-3xl border border-[var(--a-line)]"
         onClickCapture={(e) => {
           const a = (e.target as HTMLElement).closest('a');
           if (a) {

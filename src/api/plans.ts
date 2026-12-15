@@ -43,7 +43,7 @@ export const MOCK_PLANS: SubscriptionPlan[] = [
     shippingInfo: 'Free priority shipping worldwide',
     features: [
       '2 Curated Hardcovers / Month',
-      'Exclusive Booknest Tote Bag',
+      'Exclusive OpenShelves Tote Bag',
       'Author Q&A Live Session Invites',
       '15% Store Discount on Past Boxes',
       'Pause or Cancel Anytime',

@@ -27,7 +27,7 @@ export async function dumpDatabase(file: string, url?: string) {
   const write = (s: string) => (out.write(s) ? Promise.resolve() : new Promise<void>((r) => out.once('drain', () => r())));
   const counts: Record<string, number> = {};
   try {
-    await write(`-- BookNest backup, ${new Date().toISOString()}\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET UNIQUE_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n`);
+    await write(`-- OpenShelves backup, ${new Date().toISOString()}\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET UNIQUE_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n`);
     const [tables] = (await conn.query("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' ORDER BY table_name")) as unknown as [Array<{ t: string }>];
     for (const { t } of tables) {
       const [[create]] = (await conn.query(`SHOW CREATE TABLE \`${t}\``)) as unknown as [Array<Record<string, string>>];
@@ -67,7 +67,7 @@ export async function restoreDatabase(file: string, url?: string) {
     const chunks: Buffer[] = [];
     createReadStream(file).pipe(createGunzip()).on('data', (d: Buffer) => chunks.push(d)).on('end', () => resolve(Buffer.concat(chunks).toString('utf8'))).on('error', reject);
   });
-  if (!sql.startsWith('-- BookNest backup')) throw new Error('That file is not a BookNest backup.');
+  if (!sql.startsWith('-- OpenShelves backup')) throw new Error('That file is not an OpenShelves backup.');
   const conn = await connect(url);
   try {
     await conn.query(sql);
@@ -160,10 +160,10 @@ export async function runBackup(opts: { dir?: string; keep?: number; url?: strin
   const dir = path.resolve(opts.dir ?? config.BACKUP_DIR);
   const keep = opts.keep ?? config.BACKUP_KEEP;
   await mkdir(path.join(dir, 'database'), { recursive: true });
-  const dbFile = path.join(dir, 'database', `booknest-${stamp()}.sql.gz`);
+  const dbFile = path.join(dir, 'database', `openshelves-${stamp()}.sql.gz`);
   const tables = await dumpDatabase(dbFile, opts.url);
   const media = await backupMedia(path.join(dir, 'media'));
-  const dumps = (await readdir(path.join(dir, 'database'))).filter((f) => /^booknest-.*\.sql\.gz$/.test(f)).sort();
+  const dumps = (await readdir(path.join(dir, 'database'))).filter((f) => /^openshelves-.*\.sql\.gz$/.test(f)).sort();
   const removed = dumps.slice(0, Math.max(0, dumps.length - keep));
   for (const f of removed) await rm(path.join(dir, 'database', f));
   await writeFile(path.join(dir, 'LAST_BACKUP.txt'), `${new Date().toISOString()}\n${path.basename(dbFile)}\n`);
@@ -172,7 +172,7 @@ export async function runBackup(opts: { dir?: string; keep?: number; url?: strin
 
 export const latestDump = async (dir = config.BACKUP_DIR) => {
   const d = path.join(path.resolve(dir), 'database');
-  const files = (await readdir(d).catch(() => [])).filter((f) => /^booknest-.*\.sql\.gz$/.test(f)).sort();
+  const files = (await readdir(d).catch(() => [])).filter((f) => /^openshelves-.*\.sql\.gz$/.test(f)).sort();
   return files.length ? path.join(d, files.at(-1)!) : null;
 };
 

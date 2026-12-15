@@ -14,7 +14,7 @@ if errorlevel 2 (
 if errorlevel 1 (
   echo MySQL already listening on port 3306; reusing it.
 ) else (
-  start "BookNest MySQL" powershell.exe -NoExit -ExecutionPolicy Bypass -File "%ROOT%server\dev\start-mysql.ps1"
+  start "OpenShelves MySQL" powershell.exe -NoExit -ExecutionPolicy Bypass -File "%ROOT%server\dev\start-mysql.ps1"
   timeout /t 10 /nobreak >nul
   call :checkport 3306 mysqld
   if errorlevel 3 (
@@ -45,7 +45,7 @@ if errorlevel 2 (
 if errorlevel 1 (
   echo API already listening on port 5000; skipping duplicate start.
 ) else (
-  start "BookNest API" cmd.exe /k "cd /d ""%ROOT%server"" && npm run dev"
+  start "OpenShelves API" cmd.exe /k "cd /d ""%ROOT%server"" && npm run dev"
   timeout /t 3 /nobreak >nul
 )
 

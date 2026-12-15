@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: mysql://booknest:${MYSQL_PASSWORD}@mysql:3306/booknest
+      DATABASE_URL: mysql://openshelves:${MYSQL_PASSWORD}@mysql:3306/openshelves
       CLAMAV_HOST: clamav
       TRUST_PROXY: 'true'
     ports:
@@ -25,8 +25,8 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: booknest
-      MYSQL_USER: booknest
+      MYSQL_DATABASE: openshelves
+      MYSQL_USER: openshelves
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:

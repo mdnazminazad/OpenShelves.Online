@@ -4,7 +4,7 @@ const PERIOD = 30;
 
 export const newTotpSecret = () => generateSecret();
 
-export const totpUri = (secret: string, email: string) => generateURI({ issuer: 'BookNest Admin', label: email, secret });
+export const totpUri = (secret: string, email: string) => generateURI({ issuer: 'OpenShelves Admin', label: email, secret });
 
 /**
  * Checks a 6-digit code (one step either side for clock drift) and returns the matched time step,

@@ -13,7 +13,7 @@ export function SystemPage() {
   const list = useLoad(() => get<Paged<ErrorEntry>>('/system/errors', { page, pageSize: PAGE_SIZE }), [page]);
 
   useEffect(() => {
-    document.title = 'Error log · BookNest Admin';
+    document.title = 'Error log · OpenShelves Admin';
   }, []);
 
   async function clear() {
@@ -46,26 +46,26 @@ export function SystemPage() {
         <>
           <ul className="space-y-2">
             {list.data.items.map((e) => (
-              <li key={e.id} className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <li key={e.id} className="rounded-2xl bg-white p-4 adm-clay-sm">
                 <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} className="flex w-full cursor-pointer flex-wrap items-baseline justify-between gap-2 text-left">
                   <span className="min-w-0">
-                    <span className="font-medium text-[#8c1d18]">{e.message}</span>
-                    <span className="block text-xs text-[#6e6e73]">
+                    <span className="font-medium text-[var(--a-bad)]">{e.message}</span>
+                    <span className="block text-xs text-[var(--a-ink2)]">
                       {e.method} {e.route ?? ''} {e.statusCode ? `· ${e.statusCode}` : ''}
                     </span>
                   </span>
-                  <time dateTime={e.createdAt} className="text-xs text-[#6e6e73]">
+                  <time dateTime={e.createdAt} className="text-xs text-[var(--a-ink2)]">
                     {formatDateTime(e.createdAt)}
                   </time>
                 </button>
                 {open === e.id && (
-                  <div className="mt-3 border-t border-[#f0f0f2] pt-3 text-xs">
+                  <div className="mt-3 border-t border-[var(--a-line)] pt-3 text-xs">
                     {e.requestId && (
                       <p className="mb-2">
-                        Request ID: <code className="rounded bg-[#f0f0f2] px-1.5 py-0.5">{e.requestId}</code>
+                        Request ID: <code className="rounded bg-[var(--a-sunk-soft)] px-1.5 py-0.5">{e.requestId}</code>
                       </p>
                     )}
-                    {e.stack && <pre className="max-h-72 overflow-auto rounded-xl bg-[#f5f5f7] p-3 whitespace-pre-wrap">{e.stack}</pre>}
+                    {e.stack && <pre className="max-h-72 overflow-auto rounded-xl bg-[var(--a-sunk-soft)] p-3 whitespace-pre-wrap">{e.stack}</pre>}
                   </div>
                 )}
               </li>

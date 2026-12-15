@@ -1,5 +1,5 @@
 /**
- * Where the BookNest API lives. In development leave VITE_API_URL empty: Vite proxies /api to the
+ * Where the OpenShelves API lives. In development leave VITE_API_URL empty: Vite proxies /api to the
  * local API. In production set it to the API's origin, e.g. https://api.openshelves.online
  * (VITE_ADMIN_API_URL is still read, for setups made before the public pages existed).
  */

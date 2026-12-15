@@ -4,5 +4,5 @@ export default defineConfig({
   dialect: 'mysql',
   schema: './src/db/schema.ts',
   out: './migrations',
-  dbCredentials: { url: process.env.DATABASE_URL ?? 'mysql://booknest:booknest@localhost:3306/booknest' },
+  dbCredentials: { url: process.env.DATABASE_URL ?? 'mysql://openshelves:openshelves@localhost:3306/openshelves' },
 });

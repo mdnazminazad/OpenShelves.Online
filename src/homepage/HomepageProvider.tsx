@@ -5,7 +5,7 @@ import { SECTION_BY_ID } from './registry';
 import { resolveContent } from './resolve';
 import type { HomepageContent, HomepagePayload, StoredHomepage } from './types';
 
-const CACHE_KEY = 'booknest.homepage.v1';
+const CACHE_KEY = 'openshelves.homepage.v1';
 const WAIT_MS = 1200;
 /** a slow answer is still used (a moment late) if the visitor is still at the top; otherwise it is kept for next time */
 const LATE_MS = 6000;
@@ -65,13 +65,13 @@ export function HomepageProvider({ children }: { children: ReactNode }) {
       const onMessage = (e: MessageEvent) => {
         if (e.origin !== window.location.origin || e.source !== window.parent) return;
         const d = e.data as { type?: string; content?: StoredHomepage; featuredBooks?: PublicBook[] };
-        if (d?.type !== 'booknest-homepage-preview' || !d.content) return;
+        if (d?.type !== 'openshelves-homepage-preview' || !d.content) return;
         setPayload({ content: d.content, featuredBooks: d.featuredBooks ?? [] });
         setVersion((v) => v + 1);
         setReady(true);
       };
       window.addEventListener('message', onMessage);
-      window.parent.postMessage({ type: 'booknest-homepage-ready' }, window.location.origin);
+      window.parent.postMessage({ type: 'openshelves-homepage-ready' }, window.location.origin);
       return () => window.removeEventListener('message', onMessage);
     }
     const ctrl = new AbortController();

@@ -8,12 +8,12 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 
-const INDEX = '<!doctype html><html><head><title>BookNest</title></head><body><div id="root"></div></body></html>';
+const INDEX = '<!doctype html><html><head><title>OpenShelves</title></head><body><div id="root"></div></body></html>';
 let dir: string;
 let app: FastifyInstance;
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'booknest-site-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'openshelves-site-'));
   fs.mkdirSync(path.join(dir, 'assets'));
   fs.writeFileSync(path.join(dir, 'index.html'), INDEX);
   fs.writeFileSync(path.join(dir, 'assets', 'index-abc123.js'), 'console.log(1)');

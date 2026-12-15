@@ -28,7 +28,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' | 'tags'
   const textKey = kind === 'authors' ? 'bio' : 'description';
 
   useEffect(() => {
-    document.title = `${kind === 'authors' ? 'Authors' : kind === 'tags' ? 'Tags' : 'Categories'} · BookNest Admin`;
+    document.title = `${kind === 'authors' ? 'Authors' : kind === 'tags' ? 'Tags' : 'Categories'} · OpenShelves Admin`;
     setName('');
     setText('');
     setEditing(null);
@@ -80,10 +80,10 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' | 'tags'
           {list.loading && !list.data ? <Loading /> : null}
           {list.data && list.data.length === 0 && <EmptyState title={`No ${kind} yet`} />}
           {list.data && list.data.length > 0 && (
-            <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(29,29,31,0.05)]">
+            <div className="overflow-x-auto rounded-2xl bg-white adm-clay-sm">
               <table className="w-full min-w-[28rem] text-left text-sm">
                 <caption className="sr-only">{kind}</caption>
-                <thead className="border-b border-[#f0f0f2] text-xs uppercase tracking-wide text-[#6e6e73]">
+                <thead className="border-b border-[var(--a-line)] text-xs uppercase tracking-wide text-[var(--a-ink2)]">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Name
@@ -98,15 +98,15 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' | 'tags'
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f0f0f2]">
+                <tbody className="divide-y divide-[var(--a-line)]">
                   {list.data.map((i) => (
                     <tr key={i.id}>
                       <th scope="row" className="px-4 py-3 font-medium">
                         {i.name}
-                        {i.description && <span className="block max-w-md truncate text-xs font-normal text-[#6e6e73]">{i.description}</span>}
+                        {i.description && <span className="block max-w-md truncate text-xs font-normal text-[var(--a-ink2)]">{i.description}</span>}
                       </th>
                       <td className="px-4 py-3">
-                        <Link to={`/admin/books?${kind === 'authors' ? 'authorId' : kind === 'tags' ? 'tagId' : 'categoryId'}=${i.id}`} className="text-[#0a58ca] underline">
+                        <Link to={`/admin/books?${kind === 'authors' ? 'authorId' : kind === 'tags' ? 'tagId' : 'categoryId'}=${i.id}`} className="text-[var(--a-jade-ink)] underline">
                           {i.books}
                         </Link>
                       </td>
@@ -126,7 +126,7 @@ export function TaxonomyPage({ kind }: { kind: 'authors' | 'categories' | 'tags'
                             >
                               Edit
                             </Button>
-                            <Button variant="ghost" className="px-3 py-1.5 text-[#b3261e]" aria-label={`Delete ${i.name}`} onClick={() => setToDelete(i)}>
+                            <Button variant="ghost" className="px-3 py-1.5 text-[var(--a-bad)]" aria-label={`Delete ${i.name}`} onClick={() => setToDelete(i)}>
                               Delete
                             </Button>
                           </div>

@@ -29,7 +29,7 @@ The tables are:
 
 Double-click `run-local.bat` to start the local stack. It checks ports 3306, 5000, and 3000, reuses the expected MySQL/Node listeners, and starts only missing services. It stops with an error if a required port belongs to an unexpected process. The MySQL script also has its own duplicate-start guard.
 
-To stop only MySQL, press **Ctrl+C once** in the `BookNest MySQL` PowerShell window and wait for MySQL to report `Shutdown complete`. Do not use `taskkill` or delete database files. After it has stopped, run `run-local.bat` again; the API and frontend will be left alone if they are still listening.
+To stop only MySQL, press **Ctrl+C once** in the `OpenShelves MySQL` PowerShell window and wait for MySQL to report `Shutdown complete`. Do not use `taskkill` or delete database files. After it has stopped, run `run-local.bat` again; the API and frontend will be left alone if they are still listening.
 
 ## Create a backup
 

@@ -37,7 +37,7 @@ export const SECTIONS: SectionDef[] = [
       t('heading1', 'Heading, left', 'Stories curated'),
       t('heading2a', 'Heading, right (first line)', 'Now unbox'),
       t('heading2b', 'Heading, right (animated word)', 'yours'),
-      t('line1', 'Supporting line 1', 'BookNest turns your reading taste into monthly hardcover boxes — without endless browsing.', 'textarea'),
+      t('line1', 'Supporting line 1', 'OpenShelves turns your reading taste into monthly hardcover boxes — without endless browsing.', 'textarea'),
       t('line2', 'Supporting line 2', 'Pick your genres. Choose up to 3 titles. Delivered straight to your door.', 'textarea'),
       t('line3', 'Supporting line 3', 'No commitment required'),
       t('ctaLabel', 'Button text', 'Start your box'),
@@ -85,7 +85,7 @@ export const SECTIONS: SectionDef[] = [
     description: 'The open-book story with four steps.',
     movable: true,
     anchor: 'how-it-works',
-    fields: [t('eyebrow', 'Small heading', 'How BookNest works'), t('title', 'Title', 'From taste profile to doorstep unboxing.'), ...steps([
+    fields: [t('eyebrow', 'Small heading', 'How OpenShelves works'), t('title', 'Title', 'From taste profile to doorstep unboxing.'), ...steps([
       ['Take the taste quiz', 'Pick your favorite literary moods, pacing, and genres in 60 seconds so our editorial curation matches your bookshelf.'],
       ['Swap & pick titles', 'Drag through our monthly spotlight editions and lock up to 3 hardcover reads for your box — or choose surprise staff picks.'],
       ['Choose box finish', 'Select your collector edition sleeve finish and optional gift note directly before dispatch.'],
@@ -158,7 +158,7 @@ export const SECTIONS: SectionDef[] = [
       t('title', 'Title', 'Clear answers before you start.'),
       t('subtitle', 'Subtitle', 'Everything about billing cycles, monthly book swaps, and international tracked delivery.', 'textarea'),
       t('buttonLabel', 'Button text', 'Contact support'),
-      t('buttonUrl', 'Button link', 'mailto:support@booknest.club', 'url'),
+      t('buttonUrl', 'Button link', 'mailto:support@openshelves.online', 'url'),
     ],
   },
   {
@@ -185,7 +185,7 @@ export const SECTIONS: SectionDef[] = [
     label: 'Footer',
     description: 'The black footer.',
     movable: false,
-    fields: [t('claim', 'Statement', 'Stories ready before you are'), t('email', 'Contact email', 'support@booknest.club')],
+    fields: [t('claim', 'Statement', 'Stories ready before you are'), t('email', 'Contact email', 'support@openshelves.online')],
   },
 ];
 
@@ -199,7 +199,7 @@ export const DEFAULT_ANNOUNCEMENT: Announcement = { enabled: false, text: '', li
 export const DEFAULT_FEATURED: FeaturedConfig = { mode: 'newest', ids: [], categorySlug: null, limit: 6 };
 
 export const DEFAULT_TESTIMONIALS: Testimonial[] = [
-  { id: 't-1', enabled: true, name: 'Sophia Martinez', role: 'Architect & Avid Reader', quote: 'BookNest restored my love for physical books. Opening that crisp hardcover box every month feels effortless.', rating: 5, plan: 'Bibliophile Pair' },
+  { id: 't-1', enabled: true, name: 'Sophia Martinez', role: 'Architect & Avid Reader', quote: 'OpenShelves restored my love for physical books. Opening that crisp hardcover box every month feels effortless.', rating: 5, plan: 'Bibliophile Pair' },
   { id: 't-2', enabled: true, name: 'David Chen', role: 'Software Engineer', quote: 'The genre taste matching is remarkably accurate. I discovered three new favorite authors in four months.', rating: 5, plan: 'Literary Feast' },
   { id: 't-3', enabled: true, name: 'Amara Okafor', role: 'Creative Director', quote: 'The live author Q&A sessions inside the digital lounge are worth the membership all by themselves.', rating: 5, plan: 'Bibliophile Pair' },
 ];
@@ -210,7 +210,7 @@ export const DEFAULT_FAQ: FaqEntry[] = [
   { id: 'faq-3', enabled: true, question: 'Where do you ship and what are the delivery times?', answer: 'We ship worldwide! Boxes are dispatched on the 5th of each month. Standard shipping takes 3–5 business days locally, and 7–10 days internationally with real-time tracking.' },
   { id: 'faq-4', enabled: true, question: 'How do I return a book if I already read it?', answer: 'If you receive a book you have already read or owned, notify our support team within 14 days and we will send a free replacement credit or replacement hardcover in your next box.' },
   { id: 'faq-5', enabled: true, question: 'Can I customize the genres in my box?', answer: 'Yes! Every month on the 20th, we unlock our monthly curation list. You can choose up to 3 titles from our spotlight selections or let our literary algorithms surprise you based on your taste profile.' },
-  { id: 'faq-6', enabled: true, question: 'Can I gift a BookNest subscription?', answer: 'Yes! You can purchase 3, 6, or 12-month gift subscriptions complete with a personalized digital note or custom gift box delivered to their doorstep.' },
+  { id: 'faq-6', enabled: true, question: 'Can I gift a OpenShelves subscription?', answer: 'Yes! You can purchase 3, 6, or 12-month gift subscriptions complete with a personalized digital note or custom gift box delivered to their doorstep.' },
 ];
 
 export const DEFAULT_PROMO: Omit<PromoCard, 'id'> = { enabled: true, title: 'Give a year of stories', text: 'Gift subscriptions come with a handwritten note and a wrapped box.', emoji: '🎁', imageSrc: null, buttonLabel: 'Learn more', buttonUrl: '#pricing', tone: 'light' };

@@ -20,7 +20,7 @@ export function UsersPage() {
   const [confirm, setConfirm] = useState<{ user: StaffUser; action: 'disable' | 'reset2fa' } | null>(null);
 
   useEffect(() => {
-    document.title = 'Staff · BookNest Admin';
+    document.title = 'Staff · OpenShelves Admin';
   }, []);
 
   async function invite(e: FormEvent) {
@@ -69,10 +69,10 @@ export function UsersPage() {
           {list.error ? <ErrorNotice error={list.error} onRetry={list.reload} /> : null}
           {list.loading && !list.data ? <Loading /> : null}
           {list.data && (
-            <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(29,29,31,0.05)]">
+            <div className="overflow-x-auto rounded-2xl bg-white adm-clay-sm">
               <table className="w-full min-w-[40rem] text-left text-sm">
                 <caption className="sr-only">Staff accounts</caption>
-                <thead className="border-b border-[#f0f0f2] text-xs uppercase tracking-wide text-[#6e6e73]">
+                <thead className="border-b border-[var(--a-line)] text-xs uppercase tracking-wide text-[var(--a-ink2)]">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Person</th>
                     <th scope="col" className="px-4 py-3 font-medium">Role</th>
@@ -81,14 +81,14 @@ export function UsersPage() {
                     <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f0f0f2]">
+                <tbody className="divide-y divide-[var(--a-line)]">
                   {list.data.items.map((u) => {
                     const self = u.id === me?.id;
                     return (
                       <tr key={u.id} className={u.status === 'disabled' ? 'opacity-60' : undefined}>
                         <th scope="row" className="px-4 py-3 font-medium">
                           {u.name} {self && <Badge tone="blue">You</Badge>}
-                          <span className="block text-xs font-normal text-[#6e6e73]">{u.email}</span>
+                          <span className="block text-xs font-normal text-[var(--a-ink2)]">{u.email}</span>
                         </th>
                         <td className="px-4 py-3">
                           <label className="sr-only" htmlFor={`role-${u.id}`}>
@@ -99,7 +99,7 @@ export function UsersPage() {
                             value={u.role}
                             disabled={self}
                             onChange={(e) => run(() => patch(`/users/${u.id}`, { role: e.target.value }), `${u.name} is now ${roleLabel(e.target.value as Role)}.`)}
-                            className="rounded-lg border border-[#d2d2d7] bg-white px-2 py-1.5 text-sm disabled:bg-[#f0f0f2]"
+                            className="rounded-lg border border-[var(--a-line)] bg-white px-2 py-1.5 text-sm disabled:bg-[var(--a-sunk-soft)]"
                           >
                             {ROLE_OPTIONS.map((o) => (
                               <option key={o.value} value={o.value}>
@@ -112,7 +112,7 @@ export function UsersPage() {
                           <Badge tone={u.twoFactorEnabled ? 'green' : 'neutral'}>{u.twoFactorEnabled ? '2FA on' : '2FA off'}</Badge>{' '}
                           {u.status === 'disabled' && <Badge tone="red">Disabled</Badge>}
                         </td>
-                        <td className="px-4 py-3 text-[#6e6e73]">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</td>
+                        <td className="px-4 py-3 text-[var(--a-ink2)]">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap justify-end gap-1">
                             {u.status === 'active' ? (
@@ -126,7 +126,7 @@ export function UsersPage() {
                                   </Button>
                                 )}
                                 {!self && (
-                                  <Button variant="ghost" className="px-3 py-1.5 text-[#b3261e]" aria-label={`Disable ${u.name}`} onClick={() => setConfirm({ user: u, action: 'disable' })}>
+                                  <Button variant="ghost" className="px-3 py-1.5 text-[var(--a-bad)]" aria-label={`Disable ${u.name}`} onClick={() => setConfirm({ user: u, action: 'disable' })}>
                                     Disable
                                   </Button>
                                 )}
@@ -153,7 +153,7 @@ export function UsersPage() {
           </h2>
           <form onSubmit={invite} noValidate className="space-y-4">
             {errors._ && !errors.email && !errors.name && (
-              <p role="alert" className="text-sm font-medium text-[#b3261e]">
+              <p role="alert" className="text-sm font-medium text-[var(--a-bad)]">
                 {errors._}
               </p>
             )}

@@ -277,7 +277,7 @@ async function loadCsrf() {
   if (!res.ok || !data.csrfToken) {
     const fallback =
       res.status === 404
-        ? 'Admin API endpoint was not found (404). Make sure the BookNest API server is deployed and running.'
+        ? 'Admin API endpoint was not found (404). Make sure the OpenShelves API server is deployed and running.'
         : 'Something went wrong.';
     throw new ApiError(res.status, data.error ?? 'error', data.message ?? fallback);
   }

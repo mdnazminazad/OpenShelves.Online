@@ -22,7 +22,7 @@ if (-not $owner -or $owner.ProcessName -ne 'mysqld') {
 }
 
 $databaseDir = Join-Path $BackupDir 'database'
-$existingDumps = @(Get-ChildItem -LiteralPath $databaseDir -Filter 'booknest-*.sql.gz' -File -ErrorAction SilentlyContinue)
+$existingDumps = @(Get-ChildItem -LiteralPath $databaseDir -Filter 'openshelves-*.sql.gz' -File -ErrorAction SilentlyContinue)
 $keep = [int][Math]::Max(14, $existingDumps.Count + 1)
 $startedAt = (Get-Date).AddSeconds(-3)
 $oldBackupDir = [Environment]::GetEnvironmentVariable('BACKUP_DIR', 'Process')
@@ -42,7 +42,7 @@ try {
         throw "npm run backup failed with exit code $LASTEXITCODE."
     }
 
-    $latest = Get-ChildItem -LiteralPath $databaseDir -Filter 'booknest-*.sql.gz' -File -ErrorAction SilentlyContinue |
+    $latest = Get-ChildItem -LiteralPath $databaseDir -Filter 'openshelves-*.sql.gz' -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
     if (-not $latest -or $latest.LastWriteTime -lt $startedAt) {

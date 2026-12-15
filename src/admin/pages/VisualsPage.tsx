@@ -52,7 +52,7 @@ export function VisualsPage() {
   const canPublish = can('visuals:publish');
 
   useEffect(() => {
-    document.title = 'Homepage visuals · BookNest Admin';
+    document.title = 'Homepage visuals · OpenShelves Admin';
   }, []);
   useEffect(() => {
     if (server.data) {
@@ -204,7 +204,7 @@ export function VisualsPage() {
                 Publish…
               </Button>
             ) : (
-              <span className="text-xs text-[#6e6e73]">Only a Super Admin can publish.</span>
+              <span className="text-xs text-[var(--a-ink2)]">Only a Super Admin can publish.</span>
             )}
           </>
         }
@@ -217,11 +217,11 @@ export function VisualsPage() {
         <Badge tone="green">Live: {state.live.version === 'default' ? 'default design' : `published ${formatDateTime(state.live.publishedAt)}`}</Badge>
         {unpublished ? <Badge tone="amber">{dirty ? 'Unsaved edits' : 'Draft differs from live'}</Badge> : <Badge tone="neutral">Draft matches live</Badge>}
         {state.scheduled.length > 0 && <Badge tone="blue">{state.scheduled.length} scheduled</Badge>}
-        <span className="text-[#6e6e73]">{config.objects.filter((o) => o.enabled).length} of {config.objects.length} objects on</span>
+        <span className="text-[var(--a-ink2)]">{config.objects.filter((o) => o.enabled).length} of {config.objects.length} objects on</span>
       </div>
 
       {problems.length > 0 && (
-        <div role="alert" className="mb-4 rounded-xl border border-[#f1b8b4] bg-[#fdf0ef] px-4 py-3 text-sm text-[#8c1d18]">
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--a-bad-line)] bg-[var(--a-bad-bg)] px-4 py-3 text-sm text-[var(--a-bad)]">
           <p className="font-medium">Fix these, then save again:</p>
           <ul className="mt-1 list-disc pl-5">
             {problems.map((p) => (
@@ -238,7 +238,7 @@ export function VisualsPage() {
             <h2 id="objects-h" className="text-base font-semibold">
               Objects
             </h2>
-            <span className="text-xs text-[#6e6e73]">
+            <span className="text-xs text-[var(--a-ink2)]">
               {config.objects.length}/{LIMITS.maxObjects}
             </span>
           </div>
@@ -249,7 +249,7 @@ export function VisualsPage() {
               </Button>
             ))}
           </div>
-          {config.objects.length === 0 && <p className="rounded-xl bg-[#f5f5f7] p-3 text-sm text-[#6e6e73]">No objects: the homepage hero will show only the headline.</p>}
+          {config.objects.length === 0 && <p className="rounded-xl bg-[var(--a-sunk-soft)] p-3 text-sm text-[var(--a-ink2)]">No objects: the homepage hero will show only the headline.</p>}
           <ol className="max-h-[32rem] space-y-1.5 overflow-y-auto pr-1" aria-label="Objects, in order">
             {config.objects.map((o, i) => (
               <li
@@ -274,17 +274,17 @@ export function VisualsPage() {
                   setDragging(null);
                   setOver(null);
                 }}
-                className={cx('rounded-xl border p-1.5', o.id === selectedId ? 'border-[#1d1d1f] bg-[#f5f5f7]' : 'border-[#e5e5ea]', dragging === i && 'opacity-40', over === i && dragging !== null && dragging !== i && 'ring-2 ring-[#0a58ca]')}
+                className={cx('rounded-xl border p-1.5', o.id === selectedId ? 'border-[var(--a-ink)] bg-[var(--a-sunk-soft)]' : 'border-[var(--a-line)]', dragging === i && 'opacity-40', over === i && dragging !== null && dragging !== i && 'ring-2 ring-[var(--a-jade-ink)]')}
               >
                 <div className="flex items-center gap-2">
-                  <span aria-hidden="true" className="cursor-grab select-none px-0.5 text-[#8a8a8f]" title="Drag to reorder">
+                  <span aria-hidden="true" className="cursor-grab select-none px-0.5 text-[var(--a-ink2)]" title="Drag to reorder">
                     ⋮⋮
                   </span>
-                  <button type="button" onClick={() => setSelectedId(o.id)} aria-pressed={o.id === selectedId} className={cx('flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg p-1 text-left focus-visible:outline-2 focus-visible:outline-[#0a58ca]', !o.enabled && 'opacity-50')}>
+                  <button type="button" onClick={() => setSelectedId(o.id)} aria-pressed={o.id === selectedId} className={cx('flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg p-1 text-left focus-visible:outline-2 focus-visible:outline-[var(--a-jade-ink)]', !o.enabled && 'opacity-50')}>
                     <Thumb o={o} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{o.name || '(unnamed)'}</span>
-                      <span className="block truncate text-xs text-[#6e6e73]">
+                      <span className="block truncate text-xs text-[var(--a-ink2)]">
                         {o.kind} · {o.style}
                       </span>
                     </span>
@@ -294,7 +294,7 @@ export function VisualsPage() {
                   </label>
                 </div>
                 {o.id === selectedId && (
-                  <div className="mt-1.5 flex flex-wrap gap-1 border-t border-[#e5e5ea] pt-1.5">
+                  <div className="mt-1.5 flex flex-wrap gap-1 border-t border-[var(--a-line)] pt-1.5">
                     <Button variant="ghost" className="px-2 py-1 text-xs" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Move ${o.name} up`}>
                       ↑
                     </Button>
@@ -304,7 +304,7 @@ export function VisualsPage() {
                     <Button variant="ghost" className="px-2 py-1 text-xs" disabled={config.objects.length >= LIMITS.maxObjects} onClick={() => duplicate(o)}>
                       Duplicate
                     </Button>
-                    <Button variant="ghost" className="px-2 py-1 text-xs text-[#b3261e]" onClick={() => remove(o.id)}>
+                    <Button variant="ghost" className="px-2 py-1 text-xs text-[var(--a-bad)]" onClick={() => remove(o.id)}>
                       Delete
                     </Button>
                   </div>
@@ -323,20 +323,20 @@ export function VisualsPage() {
               <h2 id="hist-h" className="mb-3 text-base font-semibold">
                 Scheduled and published versions
               </h2>
-              <ul className="divide-y divide-[#f0f0f2] text-sm">
+              <ul className="divide-y divide-[var(--a-line)] text-sm">
                 {state.scheduled.map((v) => (
                   <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span>
                       <Badge tone="blue">Scheduled</Badge> goes live {formatDateTime(v.publishAt)}
-                      {v.by && <span className="text-[#6e6e73]"> · {v.by}</span>}
-                      {v.note && <span className="text-[#6e6e73]"> · “{v.note}”</span>}
+                      {v.by && <span className="text-[var(--a-ink2)]"> · {v.by}</span>}
+                      {v.note && <span className="text-[var(--a-ink2)]"> · “{v.note}”</span>}
                     </span>
                     <span className="flex gap-1">
                       <Button variant="ghost" className="px-3 py-1" onClick={() => loadVersion(v.id)}>
                         Load into draft
                       </Button>
                       {canPublish && (
-                        <Button variant="ghost" className="px-3 py-1 text-[#b3261e]" onClick={() => cancelScheduled(v.id)}>
+                        <Button variant="ghost" className="px-3 py-1 text-[var(--a-bad)]" onClick={() => cancelScheduled(v.id)}>
                           Cancel
                         </Button>
                       )}
@@ -347,8 +347,8 @@ export function VisualsPage() {
                   <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span>
                       <Badge tone={v.id === state.live.version ? 'green' : 'neutral'}>{v.id === state.live.version ? 'Live' : 'Earlier'}</Badge> {formatDateTime(v.publishAt)}
-                      {v.by && <span className="text-[#6e6e73]"> · {v.by}</span>}
-                      {v.note && <span className="text-[#6e6e73]"> · “{v.note}”</span>}
+                      {v.by && <span className="text-[var(--a-ink2)]"> · {v.by}</span>}
+                      {v.note && <span className="text-[var(--a-ink2)]"> · “{v.note}”</span>}
                     </span>
                     <Button variant="ghost" className="px-3 py-1" onClick={() => loadVersion(v.id)}>
                       Load into draft
@@ -381,7 +381,7 @@ function Thumb({ o }: { o: VisualObject }) {
     const k = Math.min(40 / src.width, 40 / src.height);
     ctx.drawImage(src, (40 - src.width * k) / 2, (40 - src.height * k) / 2, src.width * k, src.height * k);
   }, [o.kind, o.icon, o.emoji, o.color, o.shape]);
-  if (o.kind === 'image') return <img src={imageUrl(o.src)} alt="" className="h-10 w-10 flex-none rounded-md bg-[#ededf0] object-cover" />;
+  if (o.kind === 'image') return <img src={imageUrl(o.src)} alt="" className="h-10 w-10 flex-none rounded-md bg-[var(--a-sunk)] object-cover" />;
   return <canvas ref={ref} width={40} height={40} className="h-10 w-10 flex-none rounded-md" aria-hidden="true" />;
 }
 
@@ -405,10 +405,10 @@ function PreviewFrame({ config, device, onDevice }: { config: VisualConfig; devi
     return () => ro.disconnect();
   }, []);
 
-  const send = () => frame.current?.contentWindow?.postMessage({ type: 'booknest-visuals-preview', config: latest.current }, window.location.origin);
+  const send = () => frame.current?.contentWindow?.postMessage({ type: 'openshelves-visuals-preview', config: latest.current }, window.location.origin);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { type?: string })?.type === 'booknest-visuals-ready') send();
+      if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && (e.data as { type?: string })?.type === 'openshelves-visuals-ready') send();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -427,9 +427,9 @@ function PreviewFrame({ config, device, onDevice }: { config: VisualConfig; devi
           Live preview
         </h2>
         <div className="flex items-center gap-2">
-          <div role="group" aria-label="Preview size" className="inline-flex rounded-full bg-[#e5e5ea] p-1 text-sm font-medium">
+          <div role="group" aria-label="Preview size" className="inline-flex rounded-full bg-[var(--a-sunk)] p-1 text-sm font-medium">
             {DEVICES.map((d) => (
-              <button key={d.id} type="button" aria-pressed={device === d.id} onClick={() => onDevice(d.id)} className={cx('cursor-pointer rounded-full px-3 py-1', device === d.id ? 'bg-white shadow-sm' : 'text-[#6e6e73]')}>
+              <button key={d.id} type="button" aria-pressed={device === d.id} onClick={() => onDevice(d.id)} className={cx('cursor-pointer rounded-full px-3 py-1', device === d.id ? 'bg-white shadow-sm' : 'text-[var(--a-ink2)]')}>
                 {d.label}
               </button>
             ))}
@@ -439,7 +439,7 @@ function PreviewFrame({ config, device, onDevice }: { config: VisualConfig; devi
           </Button>
         </div>
       </div>
-      <div ref={box} className="overflow-hidden rounded-xl border border-[#d2d2d7] bg-[#f5f5f7]">
+      <div ref={box} className="overflow-hidden rounded-xl border border-[var(--a-line)] bg-[var(--a-sunk-soft)]">
         <div style={{ height: dev.h * scale, width: dev.w * scale, margin: '0 auto' }}>
           <iframe
             key={key + device}
@@ -450,7 +450,7 @@ function PreviewFrame({ config, device, onDevice }: { config: VisualConfig; devi
           />
         </div>
       </div>
-      <p className="mt-2 text-xs text-[#6e6e73]">
+      <p className="mt-2 text-xs text-[var(--a-ink2)]">
         This is the real homepage at {dev.w}px wide ({dev.label.toLowerCase()} settings apply). Scroll inside the frame to see the swirl settle into the wall of covers. Move the pointer over it to see how covers react.
       </p>
     </Card>
@@ -464,8 +464,8 @@ function Range({ label, value, min, max, step = 0.05, onChange, unit = '', hint 
     <Field label={`${label}: ${Number(value.toFixed(2))}${unit}`} hint={hint}>
       {({ id, describedBy }) => (
         <div className="flex items-center gap-3">
-          <input id={id} aria-describedby={describedBy} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-2 flex-1 cursor-pointer accent-[#1d1d1f]" />
-          <input aria-label={`${label}, exact value`} type="number" min={min} max={max} step={step} value={value} onChange={(e) => e.target.value !== '' && onChange(Math.min(max, Math.max(min, Number(e.target.value))))} className="w-20 rounded-lg border border-[#d2d2d7] bg-white px-2 py-1.5 text-sm" />
+          <input id={id} aria-describedby={describedBy} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-2 flex-1 cursor-pointer accent-[var(--a-jade-ink)]" />
+          <input aria-label={`${label}, exact value`} type="number" min={min} max={max} step={step} value={value} onChange={(e) => e.target.value !== '' && onChange(Math.min(max, Math.max(min, Number(e.target.value))))} className="w-20 rounded-lg border border-[var(--a-line)] bg-white px-2 py-1.5 text-sm" />
         </div>
       )}
     </Field>
@@ -474,7 +474,7 @@ function Range({ label, value, min, max, step = 0.05, onChange, unit = '', hint 
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="rounded-xl border border-[#e5e5ea] p-4">
+    <fieldset className="rounded-xl border border-[var(--a-line)] p-4">
       <legend className="px-2 text-sm font-semibold">{title}</legend>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
     </fieldset>
@@ -528,17 +528,17 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
           {o.kind === 'image' && (
             <div className="sm:col-span-2">
               <p className="mb-1.5 text-sm font-medium">Image</p>
-              <ul className="flex max-h-44 flex-wrap gap-2 overflow-y-auto rounded-xl border border-[#e5e5ea] p-2" aria-label="Built-in images">
+              <ul className="flex max-h-44 flex-wrap gap-2 overflow-y-auto rounded-xl border border-[var(--a-line)] p-2" aria-label="Built-in images">
                 {BUILT_IN_IMAGES.map((src) => (
                   <li key={src}>
-                    <button type="button" aria-pressed={o.src === src} aria-label={src.split('/').pop()} onClick={() => onChange({ src })} className={cx('cursor-pointer overflow-hidden rounded-lg border-2', o.src === src ? 'border-[#1d1d1f]' : 'border-transparent')}>
+                    <button type="button" aria-pressed={o.src === src} aria-label={src.split('/').pop()} onClick={() => onChange({ src })} className={cx('cursor-pointer overflow-hidden rounded-lg border-2', o.src === src ? 'border-[var(--a-ink)]' : 'border-transparent')}>
                       <img src={src} alt="" className="h-14 w-11 object-cover" loading="lazy" />
                     </button>
                   </li>
                 ))}
                 {o.src?.startsWith('media:') && (
                   <li>
-                    <button type="button" aria-pressed="true" aria-label="Your uploaded image" className="overflow-hidden rounded-lg border-2 border-[#1d1d1f]">
+                    <button type="button" aria-pressed="true" aria-label="Your uploaded image" className="overflow-hidden rounded-lg border-2 border-[var(--a-ink)]">
                       <img src={imageUrl(o.src)} alt="" className="h-14 w-11 object-cover" />
                     </button>
                   </li>
@@ -546,14 +546,14 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
               </ul>
               <div className="mt-3">
                 <Field label="Or upload your own (PNG, JPEG, WebP, AVIF or a plain SVG, up to 5 MB)" error={uploadError}>
-                  {({ id }) => <input id={id} type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml,.svg" onChange={upload} disabled={uploading} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#1d1d1f] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" />}
+                  {({ id }) => <input id={id} type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml,.svg" onChange={upload} disabled={uploading} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--a-jade)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0e3a2e]" />}
                 </Field>
                 {uploading && (
-                  <p role="status" className="mt-1 text-xs text-[#6e6e73]">
+                  <p role="status" className="mt-1 text-xs text-[var(--a-ink2)]">
                     Uploading…
                   </p>
                 )}
-                <p className="mt-1 text-xs text-[#6e6e73]">SVGs are converted to pictures when uploaded; scripts and links in them are refused.</p>
+                <p className="mt-1 text-xs text-[var(--a-ink2)]">SVGs are converted to pictures when uploaded; scripts and links in them are refused.</p>
               </div>
             </div>
           )}
@@ -564,7 +564,7 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
               <ul className="grid grid-cols-6 gap-2 sm:grid-cols-8" aria-label="Icons">
                 {ICONS.map((ic) => (
                   <li key={ic.id}>
-                    <button type="button" title={ic.label} aria-label={ic.label} aria-pressed={o.icon === ic.id} onClick={() => onChange({ icon: ic.id })} className={cx('grid h-11 w-full cursor-pointer place-items-center rounded-lg border-2', o.icon === ic.id ? 'border-[#1d1d1f] bg-[#f5f5f7]' : 'border-[#e5e5ea]')}>
+                    <button type="button" title={ic.label} aria-label={ic.label} aria-pressed={o.icon === ic.id} onClick={() => onChange({ icon: ic.id })} className={cx('grid h-11 w-full cursor-pointer place-items-center rounded-lg border-2', o.icon === ic.id ? 'border-[var(--a-ink)] bg-[var(--a-sunk-soft)]' : 'border-[var(--a-line)]')}>
                       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         {iconById(ic.id).paths.map((d) => (
                           <path key={d} d={d} />
@@ -583,7 +583,7 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
               <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Quick picks">
                 {EMOJI_PICKS.map((em) => (
                   <li key={em}>
-                    <button type="button" aria-label={`Use ${em}`} onClick={() => onChange({ emoji: em })} className="cursor-pointer rounded-lg border border-[#e5e5ea] px-2.5 py-1.5 text-xl hover:bg-[#f5f5f7]">
+                    <button type="button" aria-label={`Use ${em}`} onClick={() => onChange({ emoji: em })} className="cursor-pointer rounded-lg border border-[var(--a-line)] px-2.5 py-1.5 text-xl hover:bg-[var(--a-sunk-soft)]">
                       {em}
                     </button>
                   </li>
@@ -596,8 +596,8 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
             <Field label="Card colour">
               {({ id }) => (
                 <div className="flex items-center gap-2">
-                  <input id={id} type="color" value={o.color} onChange={(e) => onChange({ color: e.target.value })} className="h-10 w-14 cursor-pointer rounded-lg border border-[#d2d2d7] bg-white p-1" />
-                  <input aria-label="Card colour, hex code" value={o.color} maxLength={7} onChange={(e) => /^#[0-9a-fA-F]{0,6}$/.test(e.target.value) && onChange({ color: e.target.value })} className="w-28 rounded-lg border border-[#d2d2d7] bg-white px-3 py-2 text-sm" />
+                  <input id={id} type="color" value={o.color} onChange={(e) => onChange({ color: e.target.value })} className="h-10 w-14 cursor-pointer rounded-lg border border-[var(--a-line)] bg-white p-1" />
+                  <input aria-label="Card colour, hex code" value={o.color} maxLength={7} onChange={(e) => /^#[0-9a-fA-F]{0,6}$/.test(e.target.value) && onChange({ color: e.target.value })} className="w-28 rounded-lg border border-[var(--a-line)] bg-white px-3 py-2 text-sm" />
                 </div>
               )}
             </Field>
@@ -616,7 +616,7 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
           <Range label="Opacity" value={o.opacity} min={LIMITS.opacity[0]} max={LIMITS.opacity[1]} onChange={(opacity) => onChange({ opacity })} />
           <Range label="Blur" value={o.blur} min={LIMITS.blur[0]} max={LIMITS.blur[1]} onChange={(blur) => onChange({ blur })} hint="Extra soft focus, on top of the depth blur." />
           <Field label="Layer (z-index)" hint="Higher numbers draw in front of lower ones.">
-            {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} type="number" min={LIMITS.zIndex[0]} max={LIMITS.zIndex[1]} step={1} value={o.zIndex} onChange={(e) => onChange({ zIndex: Math.round(Math.min(LIMITS.zIndex[1], Math.max(LIMITS.zIndex[0], Number(e.target.value) || 0))) })} className="w-full rounded-xl border border-[#d2d2d7] bg-white px-3.5 py-2.5 text-sm" />}
+            {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} type="number" min={LIMITS.zIndex[0]} max={LIMITS.zIndex[1]} step={1} value={o.zIndex} onChange={(e) => onChange({ zIndex: Math.round(Math.min(LIMITS.zIndex[1], Math.max(LIMITS.zIndex[0], Number(e.target.value) || 0))) })} className="w-full rounded-xl border border-[var(--a-line)] bg-white px-3.5 py-2.5 text-sm" />}
           </Field>
         </Section>
 
@@ -651,7 +651,7 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
                   <input type="checkbox" checked={o.angle === null} onChange={(e) => onChange({ angle: e.target.checked ? null : 0 })} />
                   Automatic
                 </label>
-                <input id={id} aria-describedby={describedBy} type="number" min={0} max={360} step={5} disabled={o.angle === null} value={o.angle ?? 0} onChange={(e) => onChange({ angle: Math.min(360, Math.max(0, Number(e.target.value) || 0)) })} className="w-24 rounded-lg border border-[#d2d2d7] bg-white px-2 py-1.5 text-sm disabled:bg-[#f0f0f2]" />
+                <input id={id} aria-describedby={describedBy} type="number" min={0} max={360} step={5} disabled={o.angle === null} value={o.angle ?? 0} onChange={(e) => onChange({ angle: Math.min(360, Math.max(0, Number(e.target.value) || 0)) })} className="w-24 rounded-lg border border-[var(--a-line)] bg-white px-2 py-1.5 text-sm disabled:bg-[var(--a-sunk-soft)]" />
               </div>
             )}
           </Field>
@@ -662,9 +662,9 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
           <Range label="Vertical shift" value={o.y} min={LIMITS.offset[0]} max={LIMITS.offset[1]} step={1} unit="%" onChange={(y) => onChange({ y })} hint="Positive moves down. % of the screen height." />
         </Section>
 
-        <fieldset className="rounded-xl border border-[#e5e5ea] p-4">
+        <fieldset className="rounded-xl border border-[var(--a-line)] p-4">
           <legend className="px-2 text-sm font-semibold">Phones, tablets and desktops</legend>
-          <p className="mb-3 text-xs text-[#6e6e73]">Leave a box empty to use the setting above. Hide objects on phones to keep the hero light and the headline readable. The covers never block taps or clicks.</p>
+          <p className="mb-3 text-xs text-[var(--a-ink2)]">Leave a box empty to use the setting above. Hide objects on phones to keep the hero light and the headline readable. The covers never block taps or clicks.</p>
           <div className="grid gap-4 lg:grid-cols-3">
             {DEVICES.slice()
               .reverse()
@@ -672,12 +672,12 @@ function ObjectEditor({ o, onChange }: { o: VisualObject; onChange: (c: Partial<
                 const ov = o.responsive[d.id];
                 const numField = (key: 'size' | 'speed' | 'x' | 'y', label: string, base: number) => (
                   <label className="block text-xs">
-                    <span className="mb-1 block text-[#6e6e73]">{label}</span>
-                    <input type="number" step={key === 'x' || key === 'y' ? 1 : 0.05} placeholder={String(Number(base.toFixed(2)))} value={ov[key] ?? ''} onChange={(e) => setDevice(d.id, { [key]: e.target.value === '' ? undefined : Number(e.target.value) })} className="w-full rounded-lg border border-[#d2d2d7] bg-white px-2 py-1.5 text-sm" />
+                    <span className="mb-1 block text-[var(--a-ink2)]">{label}</span>
+                    <input type="number" step={key === 'x' || key === 'y' ? 1 : 0.05} placeholder={String(Number(base.toFixed(2)))} value={ov[key] ?? ''} onChange={(e) => setDevice(d.id, { [key]: e.target.value === '' ? undefined : Number(e.target.value) })} className="w-full rounded-lg border border-[var(--a-line)] bg-white px-2 py-1.5 text-sm" />
                   </label>
                 );
                 return (
-                  <fieldset key={d.id} className="rounded-xl bg-[#f5f5f7] p-3">
+                  <fieldset key={d.id} className="rounded-xl bg-[var(--a-sunk-soft)] p-3">
                     <legend className="px-1 text-sm font-medium">{d.label}</legend>
                     <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm">
                       <input type="checkbox" role="switch" checked={ov.visible !== false} onChange={(e) => setDevice(d.id, { visible: e.target.checked ? undefined : false })} />
@@ -736,7 +736,7 @@ function PublishDialog({ open, dirty, onClose, onPublish }: { open: boolean; dir
         <h2 id="pub-title" className="text-lg font-semibold">
           Publish homepage visuals
         </h2>
-        <p className="mt-1 text-sm text-[#6e6e73]">{dirty ? 'Your unsaved edits are saved as the draft first. ' : ''}Visitors see the new design the next time they load the homepage.</p>
+        <p className="mt-1 text-sm text-[var(--a-ink2)]">{dirty ? 'Your unsaved edits are saved as the draft first. ' : ''}Visitors see the new design the next time they load the homepage.</p>
         <div role="radiogroup" aria-label="When" className="mt-4 space-y-2 text-sm">
           <label className="flex cursor-pointer items-center gap-2">
             <input type="radio" name="when" checked={mode === 'now'} onChange={() => setMode('now')} /> Publish now
@@ -754,7 +754,7 @@ function PublishDialog({ open, dirty, onClose, onPublish }: { open: boolean; dir
           <TextInput label="Note (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Autumn campaign" />
         </div>
         {mode === 'now' && error && (
-          <p role="alert" className="mt-2 text-sm text-[#b3261e]">
+          <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">
             {error}
           </p>
         )}

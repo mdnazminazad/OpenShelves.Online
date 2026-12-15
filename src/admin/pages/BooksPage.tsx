@@ -43,7 +43,7 @@ export function BooksPage() {
   const page = Number(params.get('page') ?? '1') || 1;
 
   useEffect(() => {
-    document.title = 'Books · BookNest Admin';
+    document.title = 'Books · OpenShelves Admin';
   }, []);
   useEffect(() => {
     if (debouncedQ !== (params.get('q') ?? '')) setParams({ q: debouncedQ || undefined, page: undefined });
@@ -163,7 +163,7 @@ export function BooksPage() {
         }
       />
 
-      <div role="tablist" aria-label="Library or trash" className="mb-4 inline-flex rounded-full bg-[#e5e5ea] p-1 text-sm font-medium">
+      <div role="tablist" aria-label="Library or trash" className="mb-4 inline-flex rounded-full bg-[var(--a-sunk)] p-1 text-sm font-medium">
         {[
           ['Library', false],
           ['Trash', true],
@@ -174,7 +174,7 @@ export function BooksPage() {
             type="button"
             aria-selected={trash === isTrash}
             onClick={() => setParams({ trash: isTrash ? 'only' : undefined, page: undefined, status: undefined })}
-            className={`cursor-pointer rounded-full px-5 py-1.5 ${trash === isTrash ? 'bg-white shadow-sm' : 'text-[#6e6e73]'}`}
+            className={`cursor-pointer rounded-full px-5 py-1.5 ${trash === isTrash ? 'bg-white shadow-sm' : 'text-[var(--a-ink2)]'}`}
           >
             {String(label)}
           </button>
@@ -182,41 +182,41 @@ export function BooksPage() {
       </div>
 
       {!trash && uploads.data && (uploads.data.total > 0 || uploads.data.counts.failed > 0) && (
-        <section aria-labelledby="recent-uploads" className="mb-5 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <section aria-labelledby="recent-uploads" className="mb-5 rounded-2xl bg-white p-4 adm-clay-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="recent-uploads" className="text-base font-semibold">
               Recent uploads
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Link to="/admin/books/upload?bucket=processing" className="rounded-full bg-[#dbe8fb] px-3 py-1 text-[#0b3d91]">
+              <Link to="/admin/books/upload?bucket=processing" className="rounded-full bg-[var(--a-info-bg)] px-3 py-1 text-[var(--a-info)]">
                 {uploads.data.counts.processing} processing
               </Link>
-              <Link to="/admin/books/upload?bucket=needs_review" className="rounded-full bg-[#fdf0d0] px-3 py-1 text-[#7a4a00]">
+              <Link to="/admin/books/upload?bucket=needs_review" className="rounded-full bg-[var(--a-warn-bg)] px-3 py-1 text-[var(--a-warn)]">
                 {uploads.data.counts.needs_review} need review
               </Link>
-              <Link to="/admin/books/upload?bucket=failed" className="rounded-full bg-[#fde2e0] px-3 py-1 text-[#8c1d18]">
+              <Link to="/admin/books/upload?bucket=failed" className="rounded-full bg-[var(--a-bad-bg)] px-3 py-1 text-[var(--a-bad)]">
                 {uploads.data.counts.failed} failed
               </Link>
-              <Link to="/admin/books/upload" className="text-[#0a58ca] underline">
+              <Link to="/admin/books/upload" className="text-[var(--a-jade-ink)] underline">
                 See all
               </Link>
             </div>
           </div>
-          <ul className="mt-3 divide-y divide-[#f0f0f2]">
+          <ul className="mt-3 divide-y divide-[var(--a-line)]">
             {uploads.data.items.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                 <span className="min-w-0 truncate">
-                  <span className="font-medium">{d.result?.title?.value ?? d.originalName}</span> <span className="text-[#6e6e73]">{d.originalName}</span>
+                  <span className="font-medium">{d.result?.title?.value ?? d.originalName}</span> <span className="text-[var(--a-ink2)]">{d.originalName}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <Badge tone={d.status === 'ready' ? 'green' : d.status === 'failed' ? 'red' : 'blue'}>{DOC_STATUS[d.status]}</Badge>
                   {d.status === 'ready' && !d.reviewedAt && (
-                    <Link to={`/admin/books/new?document=${d.id}`} className="text-[#0a58ca] underline">
+                    <Link to={`/admin/books/new?document=${d.id}`} className="text-[var(--a-jade-ink)] underline">
                       Review
                     </Link>
                   )}
                   {d.bookId && (
-                    <Link to={`/admin/books/${d.bookId}`} className="text-[#0a58ca] underline">
+                    <Link to={`/admin/books/${d.bookId}`} className="text-[var(--a-jade-ink)] underline">
                       Open
                     </Link>
                   )}
@@ -306,7 +306,7 @@ export function BooksPage() {
       </form>
 
       {selected.size > 0 && (
-        <div role="region" aria-label="Bulk actions" className="sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[#1d1d1f] px-4 py-3 text-sm text-white shadow-lg">
+        <div role="region" aria-label="Bulk actions" className="sticky top-16 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[var(--a-ink)] px-4 py-3 text-sm text-white shadow-lg">
           <span className="mr-2 font-medium" aria-live="polite">
             {selected.size} selected
           </span>
@@ -335,10 +335,10 @@ export function BooksPage() {
       )}
       {list.data && items.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(29,29,31,0.05)]" aria-busy={list.loading}>
+          <div className="overflow-x-auto rounded-2xl bg-white adm-clay-sm" aria-busy={list.loading}>
             <table className="w-full min-w-[52rem] text-left text-sm">
               <caption className="sr-only">{trash ? 'Deleted books' : 'Books in the library'}, {list.data.total} results</caption>
-              <thead className="border-b border-[#f0f0f2] text-xs uppercase tracking-wide text-[#6e6e73]">
+              <thead className="border-b border-[var(--a-line)] text-xs uppercase tracking-wide text-[var(--a-ink2)]">
                 <tr>
                   <th scope="col" className="w-10 px-4 py-3">
                     <input type="checkbox" className="h-4 w-4" aria-label="Select all books on this page" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(items.map((b) => b.id)))} />
@@ -351,30 +351,30 @@ export function BooksPage() {
                   <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f0f0f2]">
+              <tbody className="divide-y divide-[var(--a-line)]">
                 {items.map((b) => (
-                  <tr key={b.id} className={selected.has(b.id) ? 'bg-[#f5f8ff]' : undefined}>
+                  <tr key={b.id} className={selected.has(b.id) ? 'bg-[var(--a-plate-2)]' : undefined}>
                     <td className="px-4 py-3">
                       <input type="checkbox" className="h-4 w-4" aria-label={`Select ${b.title}`} checked={selected.has(b.id)} onChange={() => toggle(b.id)} />
                     </td>
                     <td className="px-2 py-3">
-                      <Link to={trash ? `/admin/books/${b.id}` : `/admin/books/${b.id}`} className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-[#0a58ca]">
-                        {b.thumbUrl ? <img src={assetUrl(b.thumbUrl)!} alt="" loading="lazy" className="h-14 w-11 flex-none rounded-md object-cover" /> : <span className="h-14 w-11 flex-none rounded-md bg-[#ededf0]" aria-hidden="true" />}
+                      <Link to={trash ? `/admin/books/${b.id}` : `/admin/books/${b.id}`} className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-[var(--a-jade-ink)]">
+                        {b.thumbUrl ? <img src={assetUrl(b.thumbUrl)!} alt="" loading="lazy" className="h-14 w-11 flex-none rounded-md object-cover" /> : <span className="h-14 w-11 flex-none rounded-md bg-[var(--a-sunk)]" aria-hidden="true" />}
                         <span className="min-w-0">
                           <span className="block truncate font-medium">
                             {b.title} {b.featured && <span title="Featured" aria-label="Featured">★</span>}{' '}
                             {b.sourceDocument && <Badge tone={b.sourceDocument.needsReview && b.status === 'draft' ? 'amber' : 'blue'}>{b.sourceDocument.needsReview && b.status === 'draft' ? 'PDF · needs review' : 'PDF'}</Badge>}
                           </span>
-                          <span className="block truncate text-xs text-[#6e6e73]">{b.authors.map((a) => a.name).join(', ') || 'No author'}</span>
+                          <span className="block truncate text-xs text-[var(--a-ink2)]">{b.authors.map((a) => a.name).join(', ') || 'No author'}</span>
                         </span>
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-[#3a3a3c]">{b.category?.name ?? '—'}</td>
+                    <td className="px-4 py-3 text-[var(--a-ink)]">{b.category?.name ?? '—'}</td>
                     <td className="px-4 py-3">
                       <Badge tone={statusTone(b.status)}>{STATUS_LABEL[b.status]}</Badge>
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-[#6e6e73]">{b.viewCount}</td>
-                    <td className="px-4 py-3 text-[#6e6e73]">{formatDate(trash ? b.deletedAt : b.updatedAt)}</td>
+                    <td className="px-4 py-3 tabular-nums text-[var(--a-ink2)]">{b.viewCount}</td>
+                    <td className="px-4 py-3 text-[var(--a-ink2)]">{formatDate(trash ? b.deletedAt : b.updatedAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-1">
                         {trash ? (
@@ -383,7 +383,7 @@ export function BooksPage() {
                               <Button variant="ghost" className="px-3 py-1.5" onClick={() => restore(b)} aria-label={`Restore ${b.title}`}>
                                 Restore
                               </Button>
-                              <Button variant="ghost" className="px-3 py-1.5 text-[#b3261e]" onClick={() => setConfirm({ kind: 'purge', books: [b] })} aria-label={`Delete ${b.title} forever`}>
+                              <Button variant="ghost" className="px-3 py-1.5 text-[var(--a-bad)]" onClick={() => setConfirm({ kind: 'purge', books: [b] })} aria-label={`Delete ${b.title} forever`}>
                                 Delete forever
                               </Button>
                             </>
@@ -402,7 +402,7 @@ export function BooksPage() {
                               </Button>
                             )}
                             {can('books:delete') && (
-                              <Button variant="ghost" className="px-3 py-1.5 text-[#b3261e]" onClick={() => setConfirm({ kind: 'delete', books: [b] })} aria-label={`Delete ${b.title}`}>
+                              <Button variant="ghost" className="px-3 py-1.5 text-[var(--a-bad)]" onClick={() => setConfirm({ kind: 'delete', books: [b] })} aria-label={`Delete ${b.title}`}>
                                 Delete
                               </Button>
                             )}

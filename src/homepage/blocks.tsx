@@ -20,7 +20,7 @@ const BUTTON = 'inline-flex items-center gap-2 rounded-full px-6 py-3 text-[15px
 export function AnnouncementBar() {
   const { content, preview } = useHomepage();
   const a = content.announcement;
-  const key = `booknest.announcement.${a.text.length}.${a.text.slice(0, 24)}`;
+  const key = `openshelves.announcement.${a.text.length}.${a.text.slice(0, 24)}`;
   const [closed, setClosed] = useState(() => {
     try {
       return preview === 'none' && localStorage.getItem(key) === '1';

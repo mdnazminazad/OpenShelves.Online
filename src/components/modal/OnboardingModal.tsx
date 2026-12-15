@@ -150,7 +150,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <Sparkles className="w-7 h-7" />
           </div>
           <h3 className="text-3xl font-heading font-semibold text-[#1d1d1f] tracking-tight">
-            Welcome to BookNest
+            Welcome to OpenShelves
           </h3>
           <p className="text-sm text-[#6e6e73] max-w-md mx-auto">
             Your inaugural monthly box has been configured. We are preparing your selected hardcover editions.

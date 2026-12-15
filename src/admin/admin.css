@@ -1,0 +1,462 @@
+/*
+  Admin look: a soft "clay" design (raised plates, inset wells, glossy pill buttons, a jade accent) after the free
+  Celadon template by TemplateMo (https://templatemo.com/tm-633-celadon). Everything is scoped to .adm, so the public site
+  is not touched. Colours and shadows are tokens; pages use them through Tailwind arbitrary values, e.g. text-[var(--a-ink2)].
+*/
+
+.adm {
+  --a-canvas: #e8edf7;
+  --a-plate: #f3f6fd;
+  --a-plate-2: #eaf0fa;
+  --a-sunk: #dce4f3;
+  --a-sunk-soft: #e4ebf7;
+  --a-ink: #232d3c;
+  --a-ink2: #5d6b81;
+  --a-jade: #7ccfb0;
+  --a-jade-ink: #2a7a62;
+  --a-coral: #e8735c;
+  --a-sky: #b7d4f5;
+  --a-line: rgba(35, 45, 60, 0.1);
+
+  --a-bad: #a8402f;
+  --a-bad-bg: #fce8e3;
+  --a-bad-line: #f1bcb0;
+  --a-warn: #6e4b00;
+  --a-warn-bg: #fbefd2;
+  --a-warn-line: #ebd08a;
+  --a-info: #2a4a74;
+  --a-info-bg: #dae8f9;
+  --a-ok: #1d6350;
+  --a-ok-bg: #d6f0e4;
+
+  --a-ease: cubic-bezier(0.19, 0.86, 0.22, 1);
+  --a-clay: 0 22px 38px -20px rgba(35, 45, 60, 0.36), 0 8px 16px -10px rgba(35, 45, 60, 0.18), inset 2px 3px 4px 0 rgba(255, 255, 255, 0.95), inset -3px -5px 9px 0 rgba(35, 45, 60, 0.09);
+  --a-clay-sm: 0 12px 22px -13px rgba(35, 45, 60, 0.34), inset 2px 2px 3px 0 rgba(255, 255, 255, 0.92), inset -2px -3px 6px 0 rgba(35, 45, 60, 0.1);
+  --a-well: inset 4px 5px 11px -3px rgba(35, 45, 60, 0.22), inset -2px -3px 6px 0 rgba(255, 255, 255, 0.9);
+  --a-gloss: linear-gradient(180deg, #fefeff 0%, #f5f8fd 46%, #e9effa 46.01%, #dee7f6 100%);
+  --a-gloss-down: linear-gradient(180deg, #e1e9f6 0%, #eaf0fa 54%, #f5f8fd 54.01%, #fcfdff 100%);
+  --a-gloss-jade: linear-gradient(180deg, #b2e7d2 0%, #90d9bd 46%, #6bc5a5 46.01%, #52b492 100%);
+  --a-gloss-jade-down: linear-gradient(180deg, #4fb08f 0%, #63c0a0 54%, #89d6b9 54.01%, #aae3cd 100%);
+  --a-gloss-coral: linear-gradient(180deg, #f8c2b5 0%, #f2a08b 46%, #ea836a 46.01%, #df6c52 100%);
+  --a-lip: inset 0 1px 0 0 rgba(255, 255, 255, 1), inset 0 -1px 0 0 rgba(35, 45, 60, 0.12);
+  --a-lip-jade: inset 0 1px 0 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 0 rgba(16, 72, 56, 0.4);
+  --a-lip-coral: inset 0 1px 0 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 0 rgba(120, 36, 20, 0.4);
+  --a-lift: 0 10px 18px -11px rgba(35, 45, 60, 0.6), 0 2px 4px -2px rgba(35, 45, 60, 0.16);
+  --a-lift-hi: 0 20px 30px -15px rgba(35, 45, 60, 0.6), 0 5px 9px -4px rgba(35, 45, 60, 0.2);
+  --a-lift-jade: 0 12px 20px -11px rgba(42, 122, 98, 0.9), 0 2px 4px -2px rgba(42, 122, 98, 0.3);
+  --a-lift-jade-hi: 0 22px 32px -15px rgba(42, 122, 98, 0.95), 0 5px 9px -4px rgba(42, 122, 98, 0.38);
+  --a-lift-coral: 0 12px 20px -11px rgba(170, 64, 40, 0.8), 0 2px 4px -2px rgba(170, 64, 40, 0.3);
+  --a-sheen: linear-gradient(100deg, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0.92) 48%, rgba(255, 255, 255, 0) 61%);
+  --a-sheen-soft: linear-gradient(100deg, rgba(255, 255, 255, 0) 36%, rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0) 61%);
+  --a-sink: 0 1px 2px -1px rgba(35, 45, 60, 0.3), inset 0 2px 5px 0 rgba(35, 45, 60, 0.2);
+
+  position: relative;
+  min-height: 100vh;
+  background: var(--a-canvas);
+  color: var(--a-ink);
+  font-family: 'Albert Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+}
+
+/* soft ambient blooms, so the canvas is not a flat fill */
+.adm::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(48vw 40vw at 12% 6%, rgba(183, 212, 245, 0.55), transparent 62%),
+    radial-gradient(40vw 36vw at 88% 22%, rgba(124, 207, 176, 0.3), transparent 64%),
+    radial-gradient(52vw 44vw at 60% 96%, rgba(232, 115, 92, 0.12), transparent 66%);
+}
+.adm > * {
+  position: relative;
+  z-index: 1;
+}
+
+.adm h1,
+.adm h2,
+.adm h3,
+.adm h4 {
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--a-ink);
+}
+.adm h1 {
+  font-weight: 300;
+  letter-spacing: -0.025em;
+}
+
+/* ───────── plates, wells and tiles ───────── */
+
+.adm-plate {
+  background: linear-gradient(160deg, #fafcff, var(--a-plate) 46%, var(--a-plate-2));
+  border-radius: 26px;
+  box-shadow: var(--a-clay);
+}
+.adm-clay-sm {
+  box-shadow: var(--a-clay-sm);
+}
+.adm-clay {
+  box-shadow: var(--a-clay);
+}
+.adm-well {
+  background: var(--a-sunk);
+  box-shadow: var(--a-well);
+}
+
+/* every white surface in the admin is a plate; a white pill is a glossy pill */
+.adm .bg-white {
+  background: linear-gradient(160deg, #fafcff, var(--a-plate) 46%, var(--a-plate-2));
+}
+.adm .bg-white\/95 {
+  background: linear-gradient(160deg, rgba(250, 252, 255, 0.96), rgba(243, 246, 253, 0.96) 46%, rgba(234, 240, 250, 0.96));
+}
+.adm .rounded-full.bg-white {
+  background: var(--a-gloss);
+  box-shadow: var(--a-lift), var(--a-lip);
+}
+.adm .rounded-full.bg-white:hover {
+  background: var(--a-gloss);
+  box-shadow: var(--a-lift-hi), var(--a-lip);
+}
+.adm .rounded-2xl.bg-white,
+.adm .rounded-3xl.bg-white {
+  border-radius: 26px;
+}
+.adm .border-dashed {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--a-sunk);
+  box-shadow: var(--a-well);
+}
+
+/* ───────── form fields: sunken wells ───────── */
+
+.adm input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+.adm select,
+.adm textarea {
+  background: var(--a-sunk);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: var(--a-well);
+  color: var(--a-ink);
+  outline: none;
+  transition: box-shadow 0.2s;
+}
+.adm textarea {
+  border-radius: 22px;
+}
+.adm input::placeholder,
+.adm textarea::placeholder {
+  color: var(--a-ink2);
+  opacity: 0.85;
+}
+.adm input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):focus,
+.adm select:focus,
+.adm textarea:focus {
+  box-shadow: var(--a-well), 0 0 0 3px rgba(42, 122, 98, 0.5);
+}
+.adm [aria-invalid='true'] {
+  box-shadow: var(--a-well), 0 0 0 2px var(--a-bad) !important;
+}
+.adm input:disabled,
+.adm select:disabled,
+.adm textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.adm input[type='checkbox'],
+.adm input[type='radio'],
+.adm input[type='range'] {
+  accent-color: var(--a-jade-ink);
+}
+.adm input[type='range'] {
+  background: transparent;
+  box-shadow: none;
+}
+.adm input[type='file']::file-selector-button {
+  border: 0;
+}
+
+/* ───────── buttons ───────── */
+
+.adm-btn {
+  position: relative;
+  border: 0;
+  background-image: var(--a-sheen), var(--a-gloss);
+  background-size: 240% 100%, 100% 100%;
+  background-position: -135% 0, 0 0;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  color: var(--a-ink);
+  box-shadow: var(--a-lift), var(--a-lip);
+  transition: box-shadow 0.24s var(--a-ease), transform 0.24s var(--a-ease), background-image 0.16s linear, background-position 0s;
+}
+.adm-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--a-lift-hi), var(--a-lip);
+  background-position: 135% 0, 0 0;
+  transition: box-shadow 0.24s var(--a-ease), transform 0.24s var(--a-ease), background-position 0.85s var(--a-ease);
+}
+.adm-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  background-image: var(--a-sheen), var(--a-gloss-down);
+  box-shadow: var(--a-sink);
+}
+.adm-btn:focus-visible,
+.adm a:focus-visible,
+.adm button:focus-visible,
+.adm summary:focus-visible {
+  outline: 3px solid var(--a-jade-ink);
+  outline-offset: 2px;
+}
+
+/* the main action: jade. Also used for any raw element that wants to look like one (active tabs, chips, links). */
+.adm-btn-solid,
+.adm-solid {
+  background-image: var(--a-sheen-soft), var(--a-gloss-jade) !important;
+  background-size: 240% 100%, 100% 100%;
+  background-position: -135% 0, 0 0;
+  background-repeat: no-repeat;
+  background-color: transparent !important;
+  color: #0e3a2e !important;
+  box-shadow: var(--a-lift-jade), var(--a-lip-jade) !important;
+  border-color: transparent !important;
+}
+.adm-btn-solid:hover:not(:disabled),
+.adm-solid:hover {
+  box-shadow: var(--a-lift-jade-hi), var(--a-lip-jade) !important;
+  background-position: 135% 0, 0 0;
+}
+.adm-btn-solid:active:not(:disabled) {
+  background-image: var(--a-sheen-soft), var(--a-gloss-jade-down) !important;
+  box-shadow: 0 1px 2px -1px rgba(20, 80, 62, 0.4), inset 0 2px 6px 0 rgba(14, 58, 46, 0.34) !important;
+}
+.adm-btn-danger {
+  background-image: var(--a-sheen-soft), var(--a-gloss-coral);
+  color: #3d0f05;
+  box-shadow: var(--a-lift-coral), var(--a-lip-coral);
+}
+.adm-btn-ghost {
+  background-image: none;
+  box-shadow: none;
+}
+.adm-btn-ghost:hover:not(:disabled) {
+  transform: none;
+  background-image: none;
+  background: rgba(220, 228, 243, 0.7);
+  box-shadow: var(--a-well);
+}
+.adm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* a filled progress bar */
+.adm-fill {
+  background: linear-gradient(90deg, #9bdcc3, var(--a-jade));
+  box-shadow: inset 0 -3px 5px rgba(20, 80, 62, 0.3), inset 0 2px 3px rgba(255, 255, 255, 0.6);
+  border-radius: 99px;
+}
+
+/* ───────── badges ───────── */
+
+.adm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 5px 8px -6px rgba(35, 45, 60, 0.5), var(--a-lip);
+  background: var(--a-gloss);
+  color: var(--a-ink2);
+}
+.adm-badge-green {
+  background: linear-gradient(180deg, #d2f1e3, #a9dfc8);
+  color: #14503f;
+  box-shadow: 0 5px 8px -6px rgba(42, 122, 98, 0.8), var(--a-lip-jade);
+}
+.adm-badge-amber {
+  background: linear-gradient(180deg, #fbefd0, #f0d28c);
+  color: #5c3f00;
+  box-shadow: 0 5px 8px -6px rgba(150, 100, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 rgba(110, 75, 0, 0.3);
+}
+.adm-badge-red {
+  background: linear-gradient(180deg, #fcd9d0, #f3a493);
+  color: #6a1d0f;
+  box-shadow: 0 5px 8px -6px rgba(170, 64, 40, 0.7), var(--a-lip-coral);
+}
+.adm-badge-blue {
+  background: linear-gradient(180deg, #e0ecfb, #b9d5f4);
+  color: #1b3d66;
+  box-shadow: 0 5px 8px -6px rgba(40, 90, 150, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 rgba(30, 70, 120, 0.3);
+}
+
+/* ───────── shell ───────── */
+
+.adm-bar {
+  background: linear-gradient(180deg, rgba(254, 254, 255, 0.94) 0%, rgba(244, 247, 253, 0.92) 46%, rgba(232, 238, 250, 0.9) 46.01%, rgba(222, 231, 246, 0.9) 100%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--a-lift), var(--a-lip);
+}
+.adm-side {
+  background: linear-gradient(160deg, #fafcff, var(--a-plate) 46%, var(--a-plate-2));
+  box-shadow: var(--a-clay);
+}
+.adm-mark {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  flex: 0 0 auto;
+  background: linear-gradient(155deg, #9bdcc3, var(--a-jade) 55%, #5fbb9c);
+  box-shadow: 0 8px 14px -8px rgba(42, 122, 98, 0.8), inset 1px 2px 3px rgba(255, 255, 255, 0.75), inset -2px -3px 5px rgba(20, 80, 62, 0.28);
+  display: grid;
+  place-items: center;
+  color: rgba(18, 63, 51, 0.75);
+}
+.adm-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 99px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--a-ink2);
+  text-decoration: none;
+  transition: color 0.2s, box-shadow 0.25s var(--a-ease), background 0.25s;
+}
+.adm-nav:hover {
+  color: var(--a-ink);
+  background: rgba(220, 228, 243, 0.7);
+  box-shadow: var(--a-well);
+}
+.adm-nav[aria-current='page'] {
+  color: #0e3a2e;
+  background-image: var(--a-sheen-soft), var(--a-gloss-jade);
+  background-size: 240% 100%, 100% 100%;
+  background-position: -135% 0, 0 0;
+  background-repeat: no-repeat;
+  box-shadow: var(--a-lift-jade), var(--a-lip-jade);
+}
+.adm-nav[aria-current='page'] .adm-pip {
+  background: rgba(14, 58, 46, 0.6);
+  box-shadow: none;
+}
+.adm-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 4px;
+  flex: 0 0 auto;
+  box-shadow: inset 0 -2px 3px rgba(35, 45, 60, 0.3), inset 0 2px 2px rgba(255, 255, 255, 0.55);
+}
+.adm-pip-jade {
+  background: var(--a-jade);
+}
+.adm-pip-sky {
+  background: var(--a-sky);
+}
+.adm-pip-coral {
+  background: var(--a-coral);
+}
+.adm-pip-gold {
+  background: #f0c980;
+}
+.adm-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--a-jade-ink);
+}
+.adm-eyebrow::before {
+  content: '';
+  width: 22px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--a-jade);
+  box-shadow: inset 0 -2px 3px rgba(35, 45, 60, 0.2);
+}
+.adm-tile {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 18px -12px rgba(35, 45, 60, 0.55), inset 2px 2px 3px rgba(255, 255, 255, 0.7), inset -3px -4px 7px rgba(35, 45, 60, 0.16);
+}
+.adm-tile svg {
+  width: 22px;
+  height: 22px;
+  stroke: #1d3a34;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.adm-tile-jade {
+  background: linear-gradient(155deg, #a6e1cb, var(--a-jade));
+}
+.adm-tile-sky {
+  background: linear-gradient(155deg, #cfe3fa, var(--a-sky));
+}
+.adm-tile-coral {
+  background: linear-gradient(155deg, #f2a491, var(--a-coral));
+}
+.adm-tile-gold {
+  background: linear-gradient(155deg, #f8e0a8, #f0c980);
+}
+
+/* the number tiles on the dashboard */
+.adm-stat {
+  border-radius: 24px;
+  background: var(--a-sunk);
+  box-shadow: var(--a-well);
+  transition: transform 0.26s var(--a-ease), box-shadow 0.26s var(--a-ease);
+}
+a.adm-stat:hover {
+  transform: translateY(-3px);
+}
+
+.adm-num {
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm ::selection {
+  background: rgba(124, 207, 176, 0.55);
+}
+.adm ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+.adm ::-webkit-scrollbar-thumb {
+  background: var(--a-sunk);
+  border-radius: 99px;
+  box-shadow: var(--a-well);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-btn,
+  .adm-btn:hover:not(:disabled),
+  .adm-nav,
+  .adm-stat,
+  a.adm-stat:hover {
+    transition: none;
+    transform: none;
+  }
+}

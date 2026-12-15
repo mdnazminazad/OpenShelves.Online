@@ -32,7 +32,7 @@ export function ComicsPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    document.title = 'Comics · BookNest Admin';
+    document.title = 'Comics · OpenShelves Admin';
   }, []);
   useEffect(() => {
     if (term !== (params.get('q') ?? '')) setParams({ q: term || undefined, page: undefined });
@@ -77,7 +77,7 @@ export function ComicsPage() {
 
       <div role="tablist" aria-label="Filter comics" className="mb-4 flex flex-wrap gap-1.5">
         {TABS.map(([id, label]) => (
-          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setParams({ status: id === 'all' ? undefined : id, page: undefined })} className={cx('cursor-pointer rounded-full px-4 py-2 text-sm font-medium', tab === id ? 'bg-[#1d1d1f] text-white' : 'bg-white text-[#3a3a3c] hover:bg-[#ededf0]')}>
+          <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setParams({ status: id === 'all' ? undefined : id, page: undefined })} className={cx('cursor-pointer rounded-full px-4 py-2 text-sm font-medium', tab === id ? 'adm-solid text-white' : 'bg-white text-[var(--a-ink)] hover:bg-[var(--a-sunk)]')}>
             {label}
             {data && data.counts[id] > 0 && id !== 'all' && <span className="ml-1.5 opacity-70">{data.counts[id]}</span>}
           </button>
@@ -102,7 +102,7 @@ export function ComicsPage() {
         <EmptyState title={tab === 'all' && !term && !series ? 'No comics yet' : 'Nothing matches'}>
           {tab === 'all' && !term && !series ? (
             can('comics:create') ? (
-              <Link to="/admin/comics/upload" className="text-[#0a58ca] underline">
+              <Link to="/admin/comics/upload" className="text-[var(--a-jade-ink)] underline">
                 Upload your first comic
               </Link>
             ) : (
@@ -117,10 +117,10 @@ export function ComicsPage() {
       {data && data.items.length > 0 && (
         <ul className="space-y-3" aria-label="Comics">
           {data.items.map((c) => (
-            <li key={c.id} className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <li key={c.id} className="rounded-2xl bg-white p-4 adm-clay-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 gap-4">
-                  {c.coverThumbUrl ? <img src={assetUrl(c.coverThumbUrl)!} alt="" loading="lazy" className="h-24 w-16 flex-none rounded-lg object-cover" /> : <span className="h-24 w-16 flex-none rounded-lg bg-[#ededf0]" aria-hidden="true" />}
+                  {c.coverThumbUrl ? <img src={assetUrl(c.coverThumbUrl)!} alt="" loading="lazy" className="h-24 w-16 flex-none rounded-lg object-cover" /> : <span className="h-24 w-16 flex-none rounded-lg bg-[var(--a-sunk)]" aria-hidden="true" />}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link to={`/admin/comics/${c.id}`} className="min-w-0 max-w-full truncate font-medium hover:underline">
@@ -131,12 +131,12 @@ export function ComicsPage() {
                       {c.featured && <Badge tone="blue">Featured</Badge>}
                       {c.needsReview.length > 0 && !c.deletedAt && <Badge tone="amber">Needs review · {c.needsReview.length}</Badge>}
                     </div>
-                    <p className="mt-0.5 truncate text-sm text-[#3a3a3c]">
+                    <p className="mt-0.5 truncate text-sm text-[var(--a-ink)]">
                       {c.series ? `${c.series}${c.issueNumber ? ` #${c.issueNumber}` : ''}` : c.issueNumber ? `Issue ${c.issueNumber}` : 'No series'}
                       {' · '}
                       {c.pageCount} {c.pageCount === 1 ? 'page' : 'pages'}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
+                    <p className="mt-0.5 truncate text-xs text-[var(--a-ink2)]">
                       {c.source ? (
                         <>
                           From <span className="font-medium">{c.source.originalName}</span>
@@ -149,7 +149,7 @@ export function ComicsPage() {
                       {formatDate(c.updatedAt)}
                     </p>
                     {c.source?.status === 'failed' && (
-                      <p role="alert" className="mt-1 text-sm text-[#8c1d18]">
+                      <p role="alert" className="mt-1 text-sm text-[var(--a-bad)]">
                         {c.source.error}
                       </p>
                     )}
@@ -162,18 +162,18 @@ export function ComicsPage() {
                         <Button variant="secondary" className="px-4 py-2" disabled={busy} onClick={() => act(() => post(`/comics/${c.id}/restore`), `Restored “${c.title}”.`)}>
                           Restore
                         </Button>
-                        <Button variant="ghost" className="px-3 py-2 text-[#b3261e]" onClick={() => setConfirm({ comic: c, kind: 'purge' })}>
+                        <Button variant="ghost" className="px-3 py-2 text-[var(--a-bad)]" onClick={() => setConfirm({ comic: c, kind: 'purge' })}>
                           Delete forever
                         </Button>
                       </>
                     )
                   ) : (
                     <>
-                      <Link to={`/admin/comics/${c.id}`} className="rounded-full bg-[#1d1d1f] px-4 py-2 text-sm font-medium text-white hover:bg-black">
+                      <Link to={`/admin/comics/${c.id}`} className="rounded-full adm-solid px-4 py-2 text-sm font-medium text-white hover:bg-black">
                         {c.status === 'draft' ? 'Review' : 'Edit'}
                       </Link>
                       {can('comics:delete') && (
-                        <Button variant="ghost" className="px-3 py-2 text-[#b3261e]" onClick={() => setConfirm({ comic: c, kind: 'trash' })} aria-label={`Move ${c.title} to the trash`}>
+                        <Button variant="ghost" className="px-3 py-2 text-[var(--a-bad)]" onClick={() => setConfirm({ comic: c, kind: 'trash' })} aria-label={`Move ${c.title} to the trash`}>
                           Delete
                         </Button>
                       )}

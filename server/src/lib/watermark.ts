@@ -6,7 +6,7 @@ let fontReady = false;
 function ensureFont() {
   if (fontReady) return;
   try {
-    GlobalFonts.registerFromPath(fileURLToPath(import.meta.resolve('@fontsource/inter-tight/files/inter-tight-latin-500-normal.woff')), 'BookNestMark');
+    GlobalFonts.registerFromPath(fileURLToPath(import.meta.resolve('@fontsource/inter-tight/files/inter-tight-latin-500-normal.woff')), 'OpenShelvesMark');
   } catch {
     /* falls back to the default sans-serif */
   }
@@ -25,7 +25,7 @@ export async function applyWatermark(webp: Buffer, label: string): Promise<Buffe
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
   const size = Math.max(13, Math.round(w / 48));
-  ctx.font = `${size}px BookNestMark, sans-serif`;
+  ctx.font = `${size}px OpenShelvesMark, sans-serif`;
   const text = label.slice(0, 60);
   const stepX = Math.ceil(ctx.measureText(text).width + size * 5);
   const stepY = size * 8;

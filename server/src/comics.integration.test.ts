@@ -422,9 +422,9 @@ describe.skipIf(!URL_)('comics', () => {
     expect((await other.send('GET', `/comics/${slugs.night}/read`)).json().bookmarks).toEqual([]);
     // an anonymous visitor cannot bookmark, but their progress is counted
     const csrf = (await pub('GET', '/account/me', { ip: '10.9.9.9' })).json();
-    const anon = await pub('POST', `/comics/${slugs.night}/progress`, { payload: { page: 2 }, headers: { 'x-csrf-token': csrf.csrfToken }, cookie: `${process.env.NODE_ENV === 'production' ? '__Host-' : ''}booknest_csrf=${csrf.csrfToken}`, ip: '10.9.9.9' });
+    const anon = await pub('POST', `/comics/${slugs.night}/progress`, { payload: { page: 2 }, headers: { 'x-csrf-token': csrf.csrfToken }, cookie: `${process.env.NODE_ENV === 'production' ? '__Host-' : ''}openshelves_csrf=${csrf.csrfToken}`, ip: '10.9.9.9' });
     expect(anon.statusCode).toBe(200);
-    expect((await pub('PUT', `/comics/${slugs.night}/bookmarks`, { payload: { page: 2 }, headers: { 'x-csrf-token': csrf.csrfToken }, cookie: `booknest_csrf=${csrf.csrfToken}`, ip: '10.9.9.9' })).statusCode).toBe(401);
+    expect((await pub('PUT', `/comics/${slugs.night}/bookmarks`, { payload: { page: 2 }, headers: { 'x-csrf-token': csrf.csrfToken }, cookie: `openshelves_csrf=${csrf.csrfToken}`, ip: '10.9.9.9' })).statusCode).toBe(401);
 
     const lib = await login('librarian');
     const stats = (await lib.get(`/comics/${ids.night}`)).body.stats;

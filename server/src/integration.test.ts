@@ -1,6 +1,6 @@
 /**
  * End-to-end tests against a real MySQL database. Skipped unless TEST_DATABASE_URL is set, e.g.
- *   TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3306/booknest_test npm test
+ *   TEST_DATABASE_URL=mysql://root:root@127.0.0.1:3306/openshelves_test npm test
  * The database must be empty or disposable: the tests migrate it and create their own rows.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

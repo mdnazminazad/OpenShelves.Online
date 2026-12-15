@@ -4,12 +4,12 @@ import { createCanvas, GlobalFonts, type SKRSContext2D } from '@napi-rs/canvas';
 import sharp from 'sharp';
 
 /**
- * Original book covers drawn from a title, an author and a category, in the BookNest look: flat
+ * Original book covers drawn from a title, an author and a category, in the OpenShelves look: flat
  * editorial colour, one bold geometric motif and large clean type. Nothing is copied from any
  * existing cover: the artwork is generated from a hash of the title, so each book gets its own.
  */
 
-const FONT = 'BookNestTight';
+const FONT = 'OpenShelvesTight';
 let fontsReady = false;
 function ensureFonts() {
   if (fontsReady) return;
@@ -176,7 +176,7 @@ export async function generateCover({ title, authors, category }: CoverInput): P
   ctx.fillStyle = darkBand ? '#f5f5f7' : '#1d1d1f';
   ctx.textBaseline = 'middle';
   ctx.font = `500 26px ${FONT}-medium`;
-  const brand = 'BOOKNEST EDITION';
+  const brand = 'OPENSHELVES EDITION';
   const brandW = ctx.measureText(brand).width;
   ctx.globalAlpha = 0.8;
   ctx.fillText(brand, W - margin - brandW, H - band / 2);

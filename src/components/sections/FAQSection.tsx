@@ -52,7 +52,7 @@ export const FAQSection: React.FC = () => {
               variant="outline"
               size="md"
               icon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => (window.location.href = safeHref(tx('buttonUrl'), 'mailto:support@booknest.club'))}
+              onClick={() => (window.location.href = safeHref(tx('buttonUrl'), 'mailto:support@openshelves.online'))}
             >
               {tx('buttonLabel')}
             </Button>

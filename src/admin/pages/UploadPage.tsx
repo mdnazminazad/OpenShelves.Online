@@ -55,7 +55,7 @@ export function UploadPage() {
   const limits = list?.limits ?? { maxMb: 100, maxPages: 1000, maxFiles: 20 };
 
   useEffect(() => {
-    document.title = 'Upload books · BookNest Admin';
+    document.title = 'Upload books · OpenShelves Admin';
   }, []);
 
   const refresh = useCallback(async () => {
@@ -159,7 +159,7 @@ export function UploadPage() {
         title="Upload books"
         description="Add one or many PDFs. Each is read in the background: the title, authors, ISBN, language, pages, year, category and a description are filled in for you, and a cover is made. Nothing is published: every book starts as a draft that you review first."
         actions={
-          <Link to="/admin/books" className="text-sm text-[#0a58ca] underline">
+          <Link to="/admin/books" className="text-sm text-[var(--a-jade-ink)] underline">
             Back to books
           </Link>
         }
@@ -175,14 +175,14 @@ export function UploadPage() {
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
-        className={cx('mb-6 rounded-3xl border-2 border-dashed p-8 text-center transition-colors sm:p-12', dragOver ? 'border-[#1d1d1f] bg-white' : 'border-[#c7c7cc] bg-white/60')}
+        className={cx('mb-6 rounded-3xl border-2 border-dashed p-8 text-center transition-colors sm:p-12', dragOver ? 'border-[var(--a-ink)] bg-white' : 'border-[var(--a-line)] bg-white/60')}
       >
         <p className="text-lg font-semibold">Drop PDF files here</p>
-        <p className="mt-1 text-sm text-[#6e6e73]">
+        <p className="mt-1 text-sm text-[var(--a-ink2)]">
           or choose them from your computer. Up to {limits.maxFiles} files at a time, {limits.maxMb} MB each. Scanned pages with no text can't be read.
         </p>
         <input ref={input} id="pdf-files" type="file" accept="application/pdf,.pdf" multiple className="sr-only" onChange={(e) => (e.target.files && addFiles(e.target.files), (e.target.value = ''))} />
-        <label htmlFor="pdf-files" className="mt-5 inline-flex cursor-pointer items-center rounded-full bg-[#1d1d1f] px-6 py-3 text-sm font-medium text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0a58ca] hover:bg-black has-[:focus-visible]:outline-2">
+        <label htmlFor="pdf-files" className="mt-5 inline-flex cursor-pointer items-center rounded-full adm-solid px-6 py-3 text-sm font-medium text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--a-jade-ink)] hover:bg-black has-[:focus-visible]:outline-2">
           Choose PDF files
         </label>
       </div>
@@ -190,11 +190,11 @@ export function UploadPage() {
       {local.length > 0 && (
         <ul className="mb-6 space-y-2" aria-label="Files being uploaded">
           {local.map((l) => (
-            <li key={l.key} className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <li key={l.key} className="rounded-2xl bg-white p-4 adm-clay-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{l.file.name}</span>
-                  <span className="text-xs text-[#6e6e73]">{fmtSize(l.file.size)}</span>
+                  <span className="text-xs text-[var(--a-ink2)]">{fmtSize(l.file.size)}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <Badge tone={l.phase === 'error' ? 'red' : 'blue'}>{l.phase === 'error' ? 'Failed' : l.phase === 'waiting' ? 'Waiting' : STATUS_LABEL.uploading}</Badge>
@@ -203,7 +203,7 @@ export function UploadPage() {
                       <Button variant="secondary" className="px-3 py-1" onClick={() => setLocal((ls) => ls.map((x) => (x.key === l.key ? { ...x, phase: 'waiting', progress: 0, error: undefined } : x)))}>
                         Retry
                       </Button>
-                      <Button variant="ghost" className="px-3 py-1 text-[#b3261e]" onClick={() => setLocal((ls) => ls.filter((x) => x.key !== l.key))}>
+                      <Button variant="ghost" className="px-3 py-1 text-[var(--a-bad)]" onClick={() => setLocal((ls) => ls.filter((x) => x.key !== l.key))}>
                         Remove
                       </Button>
                     </>
@@ -215,12 +215,12 @@ export function UploadPage() {
                 </span>
               </div>
               {l.phase === 'error' ? (
-                <p role="alert" className="mt-2 text-sm text-[#8c1d18]">
+                <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">
                   {l.error}
                 </p>
               ) : (
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#ededf0]" role="progressbar" aria-label={`Uploading ${l.file.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.progress * 100)}>
-                  <div className="h-full bg-[#1d1d1f] transition-[width]" style={{ width: `${Math.round(l.progress * 100)}%` }} />
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--a-sunk)]" role="progressbar" aria-label={`Uploading ${l.file.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.progress * 100)}>
+                  <div className="h-full adm-fill transition-[width]" style={{ width: `${Math.round(l.progress * 100)}%` }} />
                 </div>
               )}
             </li>
@@ -230,7 +230,7 @@ export function UploadPage() {
 
       <div role="tablist" aria-label="Filter uploads" className="mb-4 flex flex-wrap gap-1.5">
         {BUCKETS.map(([id, label]) => (
-          <button key={id} role="tab" type="button" aria-selected={bucket === id} onClick={() => setParams({ bucket: id === 'all' ? undefined : id })} className={cx('cursor-pointer rounded-full px-4 py-2 text-sm font-medium', bucket === id ? 'bg-[#1d1d1f] text-white' : 'bg-white text-[#3a3a3c] hover:bg-[#ededf0]')}>
+          <button key={id} role="tab" type="button" aria-selected={bucket === id} onClick={() => setParams({ bucket: id === 'all' ? undefined : id })} className={cx('cursor-pointer rounded-full px-4 py-2 text-sm font-medium', bucket === id ? 'adm-solid text-white' : 'bg-white text-[var(--a-ink)] hover:bg-[var(--a-sunk)]')}>
             {label}
             {counts && id !== 'all' && counts[id] > 0 && <span className="ml-1.5 opacity-70">{counts[id]}</span>}
           </button>
@@ -264,38 +264,38 @@ function DocumentRow({ d, onRetry, onRemove, onReview }: { d: DocumentItem; onRe
   const step = STEP[d.status];
   const created = Boolean(d.reviewedAt && d.bookId);
   return (
-    <li className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <li className="rounded-2xl bg-white p-4 adm-clay-sm">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
         <div className="flex min-w-0 flex-1 gap-4">
-        {d.coverUrl ? <img src={assetUrl(d.coverUrl)!} alt="" className="h-24 w-16 flex-none rounded-lg object-cover" /> : <span className="h-24 w-16 flex-none rounded-lg bg-[#ededf0]" aria-hidden="true" />}
+        {d.coverUrl ? <img src={assetUrl(d.coverUrl)!} alt="" className="h-24 w-16 flex-none rounded-lg object-cover" /> : <span className="h-24 w-16 flex-none rounded-lg bg-[var(--a-sunk)]" aria-hidden="true" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="min-w-0 max-w-full truncate font-medium">{r?.title?.value ?? d.originalName}</p>
             {created ? <Badge tone="neutral">Draft created</Badge> : <Badge tone={tone(d.status)}>{STATUS_LABEL[d.status]}</Badge>}
             {d.status === 'ready' && !created && flagged > 0 && <Badge tone="amber">{flagged} to check</Badge>}
           </div>
-          <p className="mt-0.5 truncate text-xs text-[#6e6e73]">
+          <p className="mt-0.5 truncate text-xs text-[var(--a-ink2)]">
             {d.originalName} · {fmtSize(d.bytes)}
             {d.pageCount ? ` · ${d.pageCount} pages` : ''} · {formatDateTime(d.createdAt)}
           </p>
 
           {busy(d.status) && (
             <div className="mt-3" role="progressbar" aria-label={STATUS_LABEL[d.status]} aria-valuemin={0} aria-valuemax={5} aria-valuenow={step}>
-              <div className="h-2 overflow-hidden rounded-full bg-[#ededf0]">
-                <div className="h-full bg-[#1d1d1f] motion-safe:transition-[width]" style={{ width: `${(step / 5) * 100}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--a-sunk)]">
+                <div className="h-full adm-fill motion-safe:transition-[width]" style={{ width: `${(step / 5) * 100}%` }} />
               </div>
-              <p className="mt-1 text-xs text-[#6e6e73]">{STATUS_LABEL[d.status]}…</p>
+              <p className="mt-1 text-xs text-[var(--a-ink2)]">{STATUS_LABEL[d.status]}…</p>
             </div>
           )}
 
           {d.status === 'failed' && (
-            <p role="alert" className="mt-2 text-sm text-[#8c1d18]">
+            <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">
               {d.error ?? 'This file could not be read.'}
             </p>
           )}
 
           {d.status === 'ready' && r && (
-            <p className="mt-1.5 text-sm text-[#3a3a3c]">
+            <p className="mt-1.5 text-sm text-[var(--a-ink)]">
               {r.authors ? `By ${r.authors.value.map((a) => a.name).join(', ')}. ` : 'No author found. '}
               {r.category ? `${r.category.value.name}. ` : ''}
               {r.cover ? (r.cover.source === 'pdf' ? 'Cover taken from page one.' : 'Cover generated.') : 'No cover made.'}
@@ -303,7 +303,7 @@ function DocumentRow({ d, onRetry, onRemove, onReview }: { d: DocumentItem; onRe
           )}
 
           {d.duplicateOf && (
-            <p role="note" className="mt-2 rounded-xl bg-[#fdf0d0] px-3 py-2 text-sm text-[#7a4a00]">
+            <p role="note" className="mt-2 rounded-xl bg-[var(--a-warn-bg)] px-3 py-2 text-sm text-[var(--a-warn)]">
               This looks like a file you already uploaded (“{d.duplicateOf.name}”). Creating another book from it would make a duplicate.
               {d.duplicateOf.bookId && (
                 <>
@@ -317,7 +317,7 @@ function DocumentRow({ d, onRetry, onRemove, onReview }: { d: DocumentItem; onRe
             </p>
           )}
           {r?.isbnTakenBy && (
-            <p role="note" className="mt-2 rounded-xl bg-[#fdf0d0] px-3 py-2 text-sm text-[#7a4a00]">
+            <p role="note" className="mt-2 rounded-xl bg-[var(--a-warn-bg)] px-3 py-2 text-sm text-[var(--a-warn)]">
               A book with this ISBN already exists:{' '}
               <Link to={`/admin/books/${r.isbnTakenBy.id}`} className="underline">
                 {r.isbnTakenBy.title}
@@ -335,7 +335,7 @@ function DocumentRow({ d, onRetry, onRemove, onReview }: { d: DocumentItem; onRe
             </Button>
           )}
           {created && d.bookId && (
-            <Link to={`/admin/books/${d.bookId}`} className="rounded-full border border-[#d2d2d7] px-4 py-2 text-sm font-medium hover:bg-[#f5f5f7]">
+            <Link to={`/admin/books/${d.bookId}`} className="rounded-full border border-[var(--a-line)] px-4 py-2 text-sm font-medium hover:bg-[var(--a-sunk-soft)]">
               Open book
             </Link>
           )}
@@ -345,12 +345,12 @@ function DocumentRow({ d, onRetry, onRemove, onReview }: { d: DocumentItem; onRe
             </Button>
           )}
           {d.hasSource && (
-            <a href={assetUrl(`/api/v1/admin/documents/${d.id}/file`)!} className="rounded-full px-3 py-2 text-sm text-[#0a58ca] underline">
+            <a href={assetUrl(`/api/v1/admin/documents/${d.id}/file`)!} className="rounded-full px-3 py-2 text-sm text-[var(--a-jade-ink)] underline">
               PDF
             </a>
           )}
           {!busy(d.status) && (
-            <Button variant="ghost" className="px-3 py-2 text-[#b3261e]" onClick={onRemove} aria-label={`Remove ${d.originalName}`}>
+            <Button variant="ghost" className="px-3 py-2 text-[var(--a-bad)]" onClick={onRemove} aria-label={`Remove ${d.originalName}`}>
               Remove
             </Button>
           )}

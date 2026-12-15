@@ -80,7 +80,7 @@ if (!process.env.UPLOAD_DIR) process.env.UPLOAD_DIR = path.join(__dirname, 'uplo
 if (!process.env.BACKUP_DIR) process.env.BACKUP_DIR = path.join(__dirname, 'backups');
 
 import('./dist/server.js').catch((err) => {
-  console.error('BookNest failed to start:', err);
+  console.error('OpenShelves failed to start:', err);
   process.exit(1);
 });
 `,
@@ -114,7 +114,7 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=no-reply@openshelves.online
 SMTP_PASS=CHANGE_ME
-MAIL_FROM=BookNest <no-reply@openshelves.online>
+MAIL_FROM=OpenShelves <no-reply@openshelves.online>
 
 # AUTO_MIGRATE builds the database tables on start-up and later applies only the NEW ones after an update. Leave it true.
 # INITIAL_ADMIN_* creates your first Super Admin, and only while there are no users yet.
@@ -135,7 +135,7 @@ COMIC_OCR=false
 
 write(
   'READ-ME-FIRST.txt',
-  `BookNest / OpenShelves: website + admin + API in one folder.
+  `OpenShelves / OpenShelves: website + admin + API in one folder.
 
 1. Upload this whole folder (or hosting-bundle.zip, then Extract) to your hosting account, OUTSIDE public_html, for example /home/<you>/openshelves-app
 2. cPanel > Setup Node.js App > Create Application: Node 22, Production, Application root = that folder,

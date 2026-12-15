@@ -27,7 +27,7 @@ describe('request protection', () => {
     const body = res.json<{ csrfToken: string }>();
     expect(body.csrfToken.length).toBeGreaterThan(20);
     const cookie = String(res.headers['set-cookie']);
-    expect(cookie).toContain('booknest_csrf=');
+    expect(cookie).toContain('openshelves_csrf=');
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
     expect(res.headers['cache-control']).toBe('no-store');

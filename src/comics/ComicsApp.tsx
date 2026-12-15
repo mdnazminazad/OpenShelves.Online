@@ -216,8 +216,8 @@ function CatalogPage({ facet }: { facet?: { kind: 'genre' | 'tag'; slug: string 
   };
 
   useSeo({
-    title: q ? `Search: ${q} · BookNest comics` : ctx && facet ? `${facet.kind === 'tag' ? `#${ctx.name}` : ctx.name} comics${page > 1 ? ` (page ${page})` : ''} · BookNest` : `Read comics online${page > 1 ? ` (page ${page})` : ''} · BookNest`,
-    description: clip(intro ?? `Comics tagged ${ctx?.name ?? ''} on BookNest.`),
+    title: q ? `Search: ${q} · OpenShelves comics` : ctx && facet ? `${facet.kind === 'tag' ? `#${ctx.name}` : ctx.name} comics${page > 1 ? ` (page ${page})` : ''} · OpenShelves` : `Read comics online${page > 1 ? ` (page ${page})` : ''} · OpenShelves`,
+    description: clip(intro ?? `Comics tagged ${ctx?.name ?? ''} on OpenShelves.`),
     path: `${path}${page > 1 ? `?page=${page}` : ''}`,
     noindex: Boolean(q) || filtered || sort !== 'newest',
     jsonLd: ctx ? breadcrumbJsonLd([{ name: 'Comics', path: '/comics' }, { name: ctx.name, path }]) : null,
@@ -337,8 +337,8 @@ function SeriesPage({ slug }: { slug: string }) {
   const s = state.status === 'ready' ? state.data.series : null;
   useSeo(
     s
-      ? { title: `${s.name}: all ${s.issueCount} issues · BookNest comics`, description: clip(s.description || `Read every issue of ${s.name}, in order.`), path: `/comics/series/${s.slug}`, jsonLd: breadcrumbJsonLd([{ name: 'Comics', path: '/comics' }, { name: s.name, path: `/comics/series/${s.slug}` }]) }
-      : { title: 'Series · BookNest comics', noindex: true },
+      ? { title: `${s.name}: all ${s.issueCount} issues · OpenShelves comics`, description: clip(s.description || `Read every issue of ${s.name}, in order.`), path: `/comics/series/${s.slug}`, jsonLd: breadcrumbJsonLd([{ name: 'Comics', path: '/comics' }, { name: s.name, path: `/comics/series/${s.slug}` }]) }
+      : { title: 'Series · OpenShelves comics', noindex: true },
   );
   return (
     <Status state={state}>
@@ -361,8 +361,8 @@ function CreatorPage({ slug }: { slug: string }) {
   const c = state.status === 'ready' ? state.data.creator : null;
   useSeo(
     c
-      ? { title: `Comics by ${c.name} · BookNest`, description: clip(c.bio || `Every comic by ${c.name} on BookNest, as writer, artist and more.`), path: `/comics/creator/${c.slug}`, jsonLd: breadcrumbJsonLd([{ name: 'Comics', path: '/comics' }, { name: c.name, path: `/comics/creator/${c.slug}` }]) }
-      : { title: 'Creator · BookNest comics', noindex: true },
+      ? { title: `Comics by ${c.name} · OpenShelves`, description: clip(c.bio || `Every comic by ${c.name} on OpenShelves, as writer, artist and more.`), path: `/comics/creator/${c.slug}`, jsonLd: breadcrumbJsonLd([{ name: 'Comics', path: '/comics' }, { name: c.name, path: `/comics/creator/${c.slug}` }]) }
+      : { title: 'Creator · OpenShelves comics', noindex: true },
   );
   return (
     <Status state={state}>
@@ -371,7 +371,7 @@ function CreatorPage({ slug }: { slug: string }) {
           <Breadcrumbs items={[{ name: 'Comics', to: '/comics' }, { name: state.data.creator.name }]} />
           <header className="mb-8">
             <h1 className="text-4xl font-medium leading-[1.02] tracking-tight sm:text-5xl">{state.data.creator.name}</h1>
-            <p className="mt-3 max-w-2xl text-[17px] text-[#3a3a3c]">{state.data.creator.bio ?? `${state.data.items.length} ${state.data.items.length === 1 ? 'comic' : 'comics'} on BookNest.`}</p>
+            <p className="mt-3 max-w-2xl text-[17px] text-[#3a3a3c]">{state.data.creator.bio ?? `${state.data.items.length} ${state.data.items.length === 1 ? 'comic' : 'comics'} on OpenShelves.`}</p>
           </header>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {state.data.items.map((c) => (
@@ -398,7 +398,7 @@ function DetailPage({ slug }: { slug: string }) {
   useSeo(
     c && meta
       ? {
-          title: c.preview ? `Preview: ${c.title} · BookNest` : meta.title,
+          title: c.preview ? `Preview: ${c.title} · OpenShelves` : meta.title,
           description: meta.description,
           image: c.coverUrl,
           type: 'book',
@@ -406,7 +406,7 @@ function DetailPage({ slug }: { slug: string }) {
           noindex: c.preview,
           jsonLd: [comicJsonLd(c), breadcrumbJsonLd([{ name: 'Comics', path: '/comics' }, ...(c.series ? [{ name: c.series.name, path: `/comics/series/${c.series.slug}` }] : []), { name: c.title, path: `/comics/${c.slug}` }])],
         }
-      : { title: state.status === 'notfound' ? 'Comic not found · BookNest' : 'Loading… · BookNest', noindex: true, description: 'This comic could not be found.' },
+      : { title: state.status === 'notfound' ? 'Comic not found · OpenShelves' : 'Loading… · OpenShelves', noindex: true, description: 'This comic could not be found.' },
   );
   return <Status state={state}>{c && <Detail c={c} />}</Status>;
 }
@@ -577,7 +577,7 @@ function SignInPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
-  useSeo({ title: 'Sign in · BookNest', noindex: true, description: 'Sign in to read comics on BookNest.' });
+  useSeo({ title: 'Sign in · OpenShelves', noindex: true, description: 'Sign in to read comics on OpenShelves.' });
 
   async function submit(e: FormEvent) {
     e.preventDefault();

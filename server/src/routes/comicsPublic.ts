@@ -390,7 +390,7 @@ export async function comicPublicRoutes(app: FastifyInstance) {
     if (!comic || comic.deletedAt || comic.status !== 'published' || comic.access === 'private') throw new HttpError(404, 'not_found', 'Comic not found.');
     const [d] = await loadComics([comic.id]);
     const url = `${config.APP_URL}/comics/${comic.slug}`;
-    const title = esc(comic.metaTitle || `${comic.title}${d && d.credits.writer.length ? ` by ${d.credits.writer.map((p) => p.name).join(', ')}` : ''} · BookNest`);
+    const title = esc(comic.metaTitle || `${comic.title}${d && d.credits.writer.length ? ` by ${d.credits.writer.map((p) => p.name).join(', ')}` : ''} · OpenShelves`);
     const desc = esc(plain(comic.metaDescription || comic.synopsis, 200));
     const image = d?.coverUrl ? esc(`${req.protocol}://${req.headers.host ?? 'localhost'}${d.coverUrl}`) : '';
     reply.header('Content-Type', 'text/html; charset=utf-8').header('Cache-Control', 'public, max-age=300');

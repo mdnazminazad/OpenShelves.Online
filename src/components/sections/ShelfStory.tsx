@@ -318,7 +318,7 @@ export const ShelfStory: React.FC<ShelfStoryProps> = ({ onInspectBook }) => {
               <span className="w-2 h-2 rounded-full bg-white/25" />
               <span className="w-2 h-2 rounded-full bg-white/25" />
               <span className="w-2 h-2 rounded-full bg-white/25" />
-              <span className="ml-3 text-white/80 font-medium">booknest · box builder</span>
+              <span className="ml-3 text-white/80 font-medium">openshelves · box builder</span>
             </span>
             <span>{activeStep === 2 ? `Wrap · ${wrap.name}` : PANEL_LABELS[activeStep]}</span>
           </div>

@@ -13,7 +13,7 @@ const transport = config.SMTP_HOST
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export async function sendPasswordReset(to: string, name: string, link: string, log: { info: (msg: string) => void }) {
-  const subject = 'Reset your BookNest admin password';
+  const subject = 'Reset your OpenShelves admin password';
   const text = `Hi ${name},\n\nUse this link to choose a new password. It works once and expires in 60 minutes:\n\n${link}\n\nIf you didn't ask for this, ignore this email; your password hasn't changed.\n`;
   const html = `<p>Hi ${escapeHtml(name)},</p><p>Use this link to choose a new password. It works once and expires in 60 minutes:</p><p><a href="${escapeHtml(link)}">Reset your password</a></p><p>If you didn't ask for this, ignore this email; your password hasn't changed.</p>`;
   if (!transport) {

@@ -13,7 +13,7 @@ export interface Seo {
   jsonLd?: object | object[] | null;
 }
 
-const SITE = 'BookNest';
+const SITE = 'OpenShelves';
 
 function setMeta(attr: 'name' | 'property', key: string, value: string | undefined) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);

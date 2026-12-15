@@ -35,7 +35,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
           Simple 3-Step Journey
         </span>
         <h2 className="text-3xl sm:text-5xl font-heading font-extrabold text-[#F7F3E8] tracking-tight">
-          How BookNest Works
+          How OpenShelves Works
         </h2>
         <p className="text-base sm:text-lg text-[#F7F3E8]/70 mt-4 max-w-xl mx-auto">
           From personalized taste profiling to your monthly doorstep delivery.
@@ -161,7 +161,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
             >
               <Package className="w-20 h-20 text-[#FF6B5D] mb-2" />
               <span className="text-xs font-heading font-bold text-[#F7F3E8] tracking-widest uppercase">
-                BookNest Box
+                OpenShelves Box
               </span>
             </motion.div>
 

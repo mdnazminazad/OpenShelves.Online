@@ -1,6 +1,6 @@
-# BookNest Admin API
+# OpenShelves Admin API
 
-The back end for the BookNest admin dashboard at `https://openshelves.online/admin`.
+The back end for the OpenShelves admin dashboard at `https://openshelves.online/admin`.
 
 - **Node 22+, Fastify 5, TypeScript**
 - **MySQL 8** with versioned SQL migrations (Drizzle ORM + drizzle-kit)
@@ -42,7 +42,7 @@ npm run dev                     # API on http://127.0.0.1:5000
 
 In another terminal, from the repo root: `npm run dev` and open <http://localhost:3000/admin>. Vite proxies `/api` to the API, so cookies stay same-origin and no extra front-end configuration is needed.
 
-**No Docker?** A portable MySQL can live in `.local-mysql/` (git-ignored): unzip the official MySQL 8.4 Windows build there as `.local-mysql/server`, initialise it once with `mysqld --initialize-insecure --datadir=.local-mysql\data`, and start it any time with `powershell -File server\dev\start-mysql.ps1`. Create a `booknest` database and user, then point `DATABASE_URL` at it. MySQL 8 authenticates with `caching_sha2_password`, which the driver only allows over TLS, so for a local server append `?ssl=%7B%22rejectUnauthorized%22%3Afalse%7D` to the URL (loopback only; a real database should use proper certificates).
+**No Docker?** A portable MySQL can live in `.local-mysql/` (git-ignored): unzip the official MySQL 8.4 Windows build there as `.local-mysql/server`, initialise it once with `mysqld --initialize-insecure --datadir=.local-mysql\data`, and start it any time with `powershell -File server\dev\start-mysql.ps1`. Create a `openshelves` database and user, then point `DATABASE_URL` at it. MySQL 8 authenticates with `caching_sha2_password`, which the driver only allows over TLS, so for a local server append `?ssl=%7B%22rejectUnauthorized%22%3Afalse%7D` to the URL (loopback only; a real database should use proper certificates).
 
 Generate the encryption key for `.env`:
 
@@ -123,7 +123,7 @@ Only **Published** and **Coming soon** books that are not in the trash are ever 
 
 Anything not found is left empty and marked *Not found: please fill this in*. Nothing is invented.
 
-**Cover.** If page one is real artwork (little text, not mostly white) it is used, re-encoded to WebP with metadata removed. Otherwise an **original cover is generated** from the title, author and category in the BookNest look (editorial colour, one geometric motif, bold type, a footer band). Titles in non-Latin scripts can't be drawn by the bundled font, so no cover is made for them and you are asked to upload one. A cover can be replaced like any other.
+**Cover.** If page one is real artwork (little text, not mostly white) it is used, re-encoded to WebP with metadata removed. Otherwise an **original cover is generated** from the title, author and category in the OpenShelves look (editorial colour, one geometric motif, bold type, a footer band). Titles in non-Latin scripts can't be drawn by the bundled font, so no cover is made for them and you are asked to upload one. A cover can be replaced like any other.
 
 **Review.** *Review and create draft* opens the Add book form pre-filled. Choose **Save as draft** (default), **Save and preview**, or **Publish…** (asks you to confirm, and lists any uncertain fields you haven't changed). Saving returns you to the Books list. The original PDF stays linked to the book (*Source PDF* card: download, or delete the stored file without touching the book).
 
@@ -146,7 +146,7 @@ A second content type beside books, with its own tables (`comics`, `comic_pages`
 
 **Never invented.** A writer, artist, issue number, publisher, year, genre or synopsis the file does not give is left blank and listed under *Needs review*. The page count is counted from the pages; a different count in the metadata raises a warning. The language is assumed English (marked Low) when the file says nothing. Editing a field, or ticking *I have checked every field*, removes its auto-detected mark; **Read the file again** only refreshes fields you have not confirmed.
 
-**Cover.** A file called `cover.*`, or the front-cover page named in `ComicInfo.xml`, or page one; if that image is unusable, an original cover is generated in the BookNest look. Replace it, or use any page as the cover, at any time.
+**Cover.** A file called `cover.*`, or the front-cover page named in `ComicInfo.xml`, or page one; if that image is unusable, an original cover is generated in the OpenShelves look. Replace it, or use any page as the cover, at any time.
 
 **Pages.** Every page is re-encoded (metadata removed) into three WebP sizes: a thumbnail, a standard reading size and a high-resolution zoom size. Page numbers are stable; pages can be reordered (drag, or the arrows), replaced or deleted. Wide pages are marked as double-page spreads. The original archive is kept in private storage only, is never served, and is deleted with the comic.
 
@@ -244,7 +244,7 @@ Back up the database and the uploads bucket. Rotating `ENCRYPTION_KEY` invalidat
 | `npm run backup` / `npm run restore -- <file> --yes [--media]` | back up / restore the database and uploaded files (see DEPLOYMENT.md) |
 | `npm run migrate:prod`, `admin:create:prod`, `backup:prod`, `restore:prod`, `sitemap:prod` | the same commands from the compiled build (`npm run build` first), for servers without dev tools |
 
-To run the database tests, point `TEST_DATABASE_URL` at an empty, disposable MySQL database, for example `TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/booknest_test npm test`. Without it, those tests are skipped.
+To run the database tests, point `TEST_DATABASE_URL` at an empty, disposable MySQL database, for example `TEST_DATABASE_URL=mysql://user:pass@127.0.0.1:3306/openshelves_test npm test`. Without it, those tests are skipped.
 
 ## API overview
 

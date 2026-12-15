@@ -4,14 +4,14 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: booknest
-      MYSQL_USER: booknest
-      MYSQL_PASSWORD: booknest
+      MYSQL_DATABASE: openshelves
+      MYSQL_USER: openshelves
+      MYSQL_PASSWORD: openshelves
       MYSQL_ROOT_PASSWORD: root
     ports:
       - '127.0.0.1:3306:3306'
     volumes:
-      - booknest-mysql:/var/lib/mysql
+      - openshelves-mysql:/var/lib/mysql
     command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_0900_ai_ci']
     healthcheck:
       test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-uroot', '-proot']
@@ -19,4 +19,4 @@ services:
       retries: 20
 
 volumes:
-  booknest-mysql:
+  openshelves-mysql:

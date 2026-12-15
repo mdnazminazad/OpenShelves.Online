@@ -42,14 +42,14 @@ type Load = { status: 'loading' } | { status: 'ready'; m: Manifest } | { status:
 const store = () => (typeof window === 'undefined' ? null : window.localStorage);
 const pref = (key: string) => {
   try {
-    return store()?.getItem(`booknest:reader:${key}`) ?? null;
+    return store()?.getItem(`openshelves:reader:${key}`) ?? null;
   } catch {
     return null;
   }
 };
 const setPref = (key: string, value: string) => {
   try {
-    store()?.setItem(`booknest:reader:${key}`, value);
+    store()?.setItem(`openshelves:reader:${key}`, value);
   } catch {
     /* private mode: the preference just is not remembered */
   }
@@ -127,7 +127,7 @@ export default function ComicReader({ slug }: { slug: string }) {
     };
   }, [fetchOnce]);
 
-  useSeo({ title: load.status === 'ready' ? `Reading ${load.m.comic.title} · BookNest` : 'Reader · BookNest', noindex: true, description: 'The BookNest comic reader.' });
+  useSeo({ title: load.status === 'ready' ? `Reading ${load.m.comic.title} · OpenShelves` : 'Reader · OpenShelves', noindex: true, description: 'The OpenShelves comic reader.' });
 
   if (load.status === 'loading') return <Shell><Notice busy>Preparing your comic…</Notice></Shell>;
   if (load.status === 'login')

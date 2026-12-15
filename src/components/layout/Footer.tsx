@@ -138,12 +138,12 @@ export const Footer: React.FC = () => {
               </svg>
             </div>
             <span className="font-heading font-medium text-[clamp(2.75rem,7vw,6.25rem)] leading-none tracking-[-0.03em] text-white">
-              booknest
+              openshelves
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#98989d]">
-            <span>© {new Date().getFullYear()} booknest · OpenShelves Club</span>
+            <span>© {new Date().getFullYear()} OpenShelves</span>
             <a
               href="#"
               className="inline-flex items-center gap-1.5 text-[#f5f5f7] hover:text-[#98989d] transition-colors font-medium"

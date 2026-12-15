@@ -8,7 +8,7 @@ export function AccountPage() {
   const toast = useToast();
 
   useEffect(() => {
-    document.title = 'My account · BookNest Admin';
+    document.title = 'My account · OpenShelves Admin';
   }, []);
 
   return (
@@ -52,10 +52,10 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
       <h2 id="pw-heading" className="mb-1 text-base font-semibold">
         Change password
       </h2>
-      <p className="mb-4 text-xs text-[#6e6e73]">At least 12 characters. Changing it signs you out of other devices.</p>
+      <p className="mb-4 text-xs text-[var(--a-ink2)]">At least 12 characters. Changing it signs you out of other devices.</p>
       <form onSubmit={submit} noValidate className="space-y-4">
         {errors._ && !errors.currentPassword && !errors.newPassword && (
-          <p role="alert" className="text-sm font-medium text-[#b3261e]">
+          <p role="alert" className="text-sm font-medium text-[var(--a-bad)]">
             {errors._}
           </p>
         )}
@@ -145,9 +145,9 @@ function TwoFactor({ enabled, onChange }: { enabled: boolean; onChange: () => Pr
         </h2>
         <Badge tone={enabled ? 'green' : 'neutral'}>{enabled ? 'On' : 'Off'}</Badge>
       </div>
-      <p className="mb-4 text-xs text-[#6e6e73]">Adds a code from an authenticator app (1Password, Authy, Google Authenticator…) to every sign-in.</p>
+      <p className="mb-4 text-xs text-[var(--a-ink2)]">Adds a code from an authenticator app (1Password, Authy, Google Authenticator…) to every sign-in.</p>
       {error && (
-        <p role="alert" className="mb-3 text-sm font-medium text-[#b3261e]">
+        <p role="alert" className="mb-3 text-sm font-medium text-[var(--a-bad)]">
           {error}
         </p>
       )}
@@ -169,11 +169,11 @@ function TwoFactor({ enabled, onChange }: { enabled: boolean; onChange: () => Pr
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             <li>Scan this code with your authenticator app.</li>
             <li>
-              Or type this key in by hand: <code className="break-all rounded bg-[#f0f0f2] px-1.5 py-0.5 text-xs">{setup.secret}</code>
+              Or type this key in by hand: <code className="break-all rounded bg-[var(--a-sunk-soft)] px-1.5 py-0.5 text-xs">{setup.secret}</code>
             </li>
             <li>Enter the 6-digit code it shows.</li>
           </ol>
-          <img src={setup.qr} alt="QR code for your authenticator app" width={200} height={200} className="rounded-xl border border-[#e5e5ea]" />
+          <img src={setup.qr} alt="QR code for your authenticator app" width={200} height={200} className="rounded-xl border border-[var(--a-line)]" />
           <TextInput label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
           <div className="flex gap-2">
             <Button type="submit" loading={busy} disabled={code.length !== 6}>Turn on</Button>
@@ -185,8 +185,8 @@ function TwoFactor({ enabled, onChange }: { enabled: boolean; onChange: () => Pr
       {step === 'codes' && (
         <div>
           <p className="text-sm font-medium">Two-step verification is on. Save these recovery codes now.</p>
-          <p className="mt-1 text-xs text-[#6e6e73]">Each works once if you lose your device. We cannot show them again.</p>
-          <ul className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#f5f5f7] p-4 font-mono text-sm" aria-label="Recovery codes">
+          <p className="mt-1 text-xs text-[var(--a-ink2)]">Each works once if you lose your device. We cannot show them again.</p>
+          <ul className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[var(--a-sunk-soft)] p-4 font-mono text-sm" aria-label="Recovery codes">
             {codes.map((c) => (
               <li key={c}>{c}</li>
             ))}

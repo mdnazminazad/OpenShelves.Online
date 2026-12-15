@@ -1,5 +1,5 @@
 """
-Generates BookNest's poster-style book covers as SVG files in public/covers/.
+Generates OpenShelves's poster-style book covers as SVG files in public/covers/.
 Original artwork: bold editorial layouts in a red / black / cream / blue palette.
 Run:  python scripts/make-covers.py
 """
@@ -62,8 +62,8 @@ def swiss(title, author, seed):
         f'<rect x="{bx}" y="330" width="{W - bx - 40}" height="430" fill="{RED}"/>',
         f'<rect x="{bx + 40}" y="420" width="90" height="300" fill="{BLACK}" opacity="0.92"/>',
         text_lines(title, 40, 112, 74, BLACK),
-        meta_column(40, 560, BLACK, ['A BookNest', 'hardcover', 'edition', '', author.upper()]),
-        small(40, 770, 'BOOKNEST', BLACK, size=13, weight=800),
+        meta_column(40, 560, BLACK, ['A OpenShelves', 'hardcover', 'edition', '', author.upper()]),
+        small(40, 770, 'OPENSHELVES', BLACK, size=13, weight=800),
     ]
     return frame('\n'.join(body), CREAM)
 
@@ -86,7 +86,7 @@ def signal(title, author, seed):
         *rays,
         text_lines(title, 44, 700 - (len(title) - 1) * 67, 66, '#f4efe6', family=SERIF, weight=400, lh=1.02, ls=-0.01),
         small(44, 760, author.upper(), '#f4efe6', size=13),
-        small(556, 760, 'BOOKNEST', '#f4efe6', anchor='end', size=13, weight=800),
+        small(556, 760, 'OPENSHELVES', '#f4efe6', anchor='end', size=13, weight=800),
     ]
     return frame('\n'.join(body), BLACK)
 
@@ -106,7 +106,7 @@ def sphere(title, author, seed):
         '<path d="M380 640 q20 -70 80 -78 q70 -6 84 52 q10 40 -30 52 q-60 14 -134 -26z" fill="#1b1b1b"/>',
         text_lines(title, 40, 104, 62, '#fff5f0'),
         small(40, 770, author.upper(), '#fff5f0', size=13),
-        small(560, 770, 'BOOKNEST', '#fff5f0', anchor='end', size=13, weight=800),
+        small(560, 770, 'OPENSHELVES', '#fff5f0', anchor='end', size=13, weight=800),
     ]
     return frame('\n'.join(body), RED)
 
@@ -121,7 +121,7 @@ def arch(title, author, seed):
         '<path d="M60 360 C 200 250, 260 520, 420 380 S 560 300, 600 420" stroke="#0d0d0d" stroke-width="46" fill="none" stroke-linecap="round"/>',
         text_lines(title, 40, 100, 58, '#ffffff'),
         small(40, 770, author.upper(), BLACK, size=13),
-        small(560, 770, 'BOOKNEST', BLACK, anchor='end', size=13, weight=800),
+        small(560, 770, 'OPENSHELVES', BLACK, anchor='end', size=13, weight=800),
     ]
     return frame('\n'.join(body), SKY)
 
@@ -136,7 +136,7 @@ def tower(title, author, seed):
         floors,
         text_lines(title, 40, 104, 66, BLACK),
         meta_column(40, 470, BLACK, ['Read more', 'Think deeper', 'Live slower', '', author]),
-        small(40, 770, 'BOOKNEST EDITION', BLACK, size=13, weight=800),
+        small(40, 770, 'OPENSHELVES EDITION', BLACK, size=13, weight=800),
     ]
     return frame('\n'.join(body), PAPER)
 
@@ -166,7 +166,7 @@ def paper_plane(title, author, seed):
         '<path d="M60 420 q120 -40 230 -70" stroke="#ffffff" stroke-width="3" fill="none" stroke-dasharray="8 10"/>',
         text_lines(title, 40, 560, 70, '#1b1b1b'),
         small(40, 770, author.upper(), '#1b1b1b', size=13),
-        small(560, 770, 'BOOKNEST', '#1b1b1b', anchor='end', size=13, weight=800),
+        small(560, 770, 'OPENSHELVES', '#1b1b1b', anchor='end', size=13, weight=800),
     ]
     return frame('\n'.join(body), '#d9dcdf')
 
@@ -180,7 +180,7 @@ def stamp(title, author, seed):
         '<circle cx="300" cy="520" r="90" fill="#e63b2e"/>',
         text_lines(title, 40, 110, 64, '#ffffff', family=SERIF, weight=700, ls=-0.02),
         small(40, 770, author.upper(), '#ffffff', size=13),
-        small(560, 770, 'BOOKNEST', '#ffffff', anchor='end', size=13, weight=800),
+        small(560, 770, 'OPENSHELVES', '#ffffff', anchor='end', size=13, weight=800),
     ]
     return frame('\n'.join(body), BLACK)
 
@@ -204,7 +204,7 @@ BOOKS = [
 EXTRA = [
     ('poster_01', ['Upward'], 'N. Okafor', 'stamp'),
     ('poster_02', ['Signal'], 'R. Lindqvist', 'signal'),
-    ('poster_03', ['Less Noise', 'More', 'Pages'], 'BookNest', 'swiss'),
+    ('poster_03', ['Less Noise', 'More', 'Pages'], 'OpenShelves', 'swiss'),
     ('poster_04', ['Paper', 'Takes', 'Flight'], 'I. Moreau', 'plane'),
     ('poster_05', ['Modern', 'Classics', 'for Today'], 'Editors', 'tower'),
     ('poster_06', ['Red', 'Hours'], 'S. Kato', 'sphere'),

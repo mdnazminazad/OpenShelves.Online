@@ -194,7 +194,7 @@ function Annotated({ res, k, label, edited, className, children }: { res: Docume
   const low = res.lowConfidence.includes(k) || d?.confidence === 'low';
   const needsLook = (missing || low) && !edited;
   return (
-    <div className={[className, needsLook ? 'rounded-xl ring-2 ring-[#f5c542] ring-offset-4 ring-offset-white' : ''].filter(Boolean).join(' ')}>
+    <div className={[className, needsLook ? 'rounded-xl ring-2 ring-[#f0c980] ring-offset-4 ring-offset-[#f3f6fd]' : ''].filter(Boolean).join(' ')}>
       {children}
       <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
         {edited ? (
@@ -203,7 +203,7 @@ function Annotated({ res, k, label, edited, className, children }: { res: Docume
           <>
             <Badge tone="blue">{label ?? 'Auto-detected'}</Badge>
             <Badge tone={CONF_TONE[d.confidence]}>{CONF_LABEL[d.confidence]}</Badge>
-            <span className="text-[#6e6e73]">
+            <span className="text-[var(--a-ink2)]">
               From {d.source}. {d.note ?? ''}
             </span>
           </>
@@ -250,7 +250,7 @@ export function BookFormPage({ id }: { id?: string }) {
   const tags = useLoad(() => get<{ items: Tag[] }>('/tags'), []);
 
   useEffect(() => {
-    document.title = `${isNew ? 'Add book' : 'Edit book'} · BookNest Admin`;
+    document.title = `${isNew ? 'Add book' : 'Edit book'} · OpenShelves Admin`;
   }, [isNew]);
 
   useEffect(() => {
@@ -442,7 +442,7 @@ export function BookFormPage({ id }: { id?: string }) {
   if (docState.error) return <ErrorNotice error={docState.error} onRetry={docState.reload} />;
 
   const limited = !isNew && !trashed && !can('books:update');
-  const metaTitleShown = form.metaTitle || `${form.title || 'Book title'} by ${allAuthors.filter((a) => form.authorIds.includes(a.id)).map((a) => a.name).join(', ') || 'Author'} · BookNest`;
+  const metaTitleShown = form.metaTitle || `${form.title || 'Book title'} by ${allAuthors.filter((a) => form.authorIds.includes(a.id)).map((a) => a.name).join(', ') || 'Author'} · OpenShelves`;
 
   return (
     <>
@@ -456,25 +456,25 @@ export function BookFormPage({ id }: { id?: string }) {
                 Preview
               </Button>
             )}
-            <Link to="/admin/books" className="text-sm text-[#0a58ca] underline">
+            <Link to="/admin/books" className="text-sm text-[var(--a-jade-ink)] underline">
               Back to books
             </Link>
           </>
         }
       />
       {trashed && (
-        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fdf0d0] px-4 py-3 text-sm text-[#7a4a00]">
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--a-warn-bg)] px-4 py-3 text-sm text-[var(--a-warn)]">
           <span>This book is in the trash and hidden from the public site. Restore it to edit it.</span>
           {can('books:delete') && <Button onClick={restore}>Restore book</Button>}
         </div>
       )}
       {limited && (
-        <p className="mb-4 rounded-xl bg-[#dbe8fb] px-4 py-3 text-sm text-[#0b3d91]" role="note">
+        <p className="mb-4 rounded-xl bg-[var(--a-info-bg)] px-4 py-3 text-sm text-[var(--a-info)]" role="note">
           Your role can edit descriptions, cover, links, sample files, SEO text and the featured setting. Other fields are read-only.
         </p>
       )}
       {formError && (
-        <div role="alert" className="mb-4 rounded-xl border border-[#f1b8b4] bg-[#fdf0ef] px-4 py-3 text-sm text-[#8c1d18]">
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--a-bad-line)] bg-[var(--a-bad-bg)] px-4 py-3 text-sm text-[var(--a-bad)]">
           {formError}
         </div>
       )}
@@ -482,20 +482,20 @@ export function BookFormPage({ id }: { id?: string }) {
       {isNew && doc && (
         <div className="mb-5 space-y-2">
           {doc.status === 'ready' && res ? (
-            <div role="note" className="rounded-2xl bg-white p-4 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div role="note" className="rounded-2xl bg-white p-4 text-sm adm-clay-sm">
               <p className="font-medium">Filled in from “{doc.originalName}”.</p>
-              <p className="mt-1 text-[#3a3a3c]">Check every field before you save. Fields outlined in yellow were not found or are uncertain. Nothing is published: this saves as a draft unless you choose Publish.</p>
+              <p className="mt-1 text-[var(--a-ink)]">Check every field before you save. Fields outlined in yellow were not found or are uncertain. Nothing is published: this saves as a draft unless you choose Publish.</p>
               {res.warnings.length > 0 && (
-                <ul className="mt-2 list-disc pl-5 text-[#7a4a00]">
+                <ul className="mt-2 list-disc pl-5 text-[var(--a-warn)]">
                   {res.warnings.map((w) => (
                     <li key={w}>{w}</li>
                   ))}
                 </ul>
               )}
-              {doc.duplicateOf && <p className="mt-2 text-[#7a4a00]">This file matches “{doc.duplicateOf.name}”, which you uploaded before. Saving would create a duplicate.</p>}
+              {doc.duplicateOf && <p className="mt-2 text-[var(--a-warn)]">This file matches “{doc.duplicateOf.name}”, which you uploaded before. Saving would create a duplicate.</p>}
             </div>
           ) : (
-            <div role="alert" className="rounded-2xl bg-[#fdf0d0] p-4 text-sm text-[#7a4a00]">
+            <div role="alert" className="rounded-2xl bg-[var(--a-warn-bg)] p-4 text-sm text-[var(--a-warn)]">
               {doc.status === 'failed' ? doc.error : 'This document is still being read.'}{' '}
               <Link to="/admin/books/upload" className="underline">
                 Back to the uploads
@@ -542,7 +542,7 @@ export function BookFormPage({ id }: { id?: string }) {
               </Annotated>
               <div>
                 <TextInput label="Rating (0–5)" type="number" step="0.1" min={0} max={5} value={form.rating} onChange={(e) => set('rating', e.target.value)} error={errors.rating} disabled={!editable('rating')} />
-                {res && <p className="mt-1.5 text-xs text-[#6e6e73]">Not read from the PDF: add a rating only if you have one.</p>}
+                {res && <p className="mt-1.5 text-xs text-[var(--a-ink2)]">Not read from the PDF: add a rating only if you have one.</p>}
               </div>
             </div>
           </Card>
@@ -571,11 +571,11 @@ export function BookFormPage({ id }: { id?: string }) {
             </div>
             <fieldset className="mt-4" disabled={!editable('tagIds')}>
               <legend className="mb-1.5 text-sm font-medium">Tags</legend>
-              {errors.tagIds && <p className="mb-2 text-xs font-medium text-[#b3261e]">{errors.tagIds}</p>}
+              {errors.tagIds && <p className="mb-2 text-xs font-medium text-[var(--a-bad)]">{errors.tagIds}</p>}
               <div className="flex flex-wrap gap-2">
-                {allTags.length === 0 && <p className="text-sm text-[#6e6e73]">No tags yet.</p>}
+                {allTags.length === 0 && <p className="text-sm text-[var(--a-ink2)]">No tags yet.</p>}
                 {allTags.map((t) => (
-                  <label key={t.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${form.tagIds.includes(t.id) ? 'border-[#1d1d1f] bg-[#1d1d1f] text-white' : 'border-[#d2d2d7] bg-white'}`}>
+                  <label key={t.id} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${form.tagIds.includes(t.id) ? 'adm-solid' : 'border-[var(--a-line)] bg-white'}`}>
                     <input type="checkbox" className="sr-only" checked={form.tagIds.includes(t.id)} onChange={(e) => set('tagIds', e.target.checked ? [...form.tagIds, t.id] : form.tagIds.filter((x) => x !== t.id))} />
                     #{t.name}
                   </label>
@@ -596,7 +596,7 @@ export function BookFormPage({ id }: { id?: string }) {
             <h2 id="authors-heading" className="mb-1 text-base font-semibold">
               Authors
             </h2>
-            <p className="mb-3 text-xs text-[#6e6e73]">Tick everyone credited on this book. The order they were added is the order shown.</p>
+            <p className="mb-3 text-xs text-[var(--a-ink2)]">Tick everyone credited on this book. The order they were added is the order shown.</p>
             {res && (
               <div className="mb-4">
                 <Annotated res={res} k="authors" edited={touched.has('authorIds')}>
@@ -605,7 +605,7 @@ export function BookFormPage({ id }: { id?: string }) {
                 {(res.authors?.value ?? [])
                   .filter((a) => !a.authorId && !extraAuthors.some((x) => x.name === a.name))
                   .map((a) => (
-                    <div key={a.name} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fdf0d0] px-3 py-2 text-sm text-[#7a4a00]">
+                    <div key={a.name} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--a-warn-bg)] px-3 py-2 text-sm text-[var(--a-warn)]">
                       <span>
                         New author suggested: <strong>{a.name}</strong> (not in your authors yet)
                       </span>
@@ -620,13 +620,13 @@ export function BookFormPage({ id }: { id?: string }) {
                   ))}
               </div>
             )}
-            {errors.authorIds && <p className="mb-2 text-xs font-medium text-[#b3261e]">{errors.authorIds}</p>}
+            {errors.authorIds && <p className="mb-2 text-xs font-medium text-[var(--a-bad)]">{errors.authorIds}</p>}
             <TextInput label="Find an author" type="search" value={authorFilter} onChange={(e) => setAuthorFilter(e.target.value)} disabled={!editable('authorIds')} />
-            <fieldset className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-[#e5e5ea] p-2" disabled={!editable('authorIds')}>
+            <fieldset className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-[var(--a-line)] p-2" disabled={!editable('authorIds')}>
               <legend className="sr-only">Authors</legend>
-              {visibleAuthors.length === 0 && <p className="p-2 text-sm text-[#6e6e73]">No authors found.</p>}
+              {visibleAuthors.length === 0 && <p className="p-2 text-sm text-[var(--a-ink2)]">No authors found.</p>}
               {visibleAuthors.map((a) => (
-                <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-[#f5f5f7]">
+                <label key={a.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-[var(--a-sunk-soft)]">
                   <input type="checkbox" className="h-4 w-4" checked={form.authorIds.includes(a.id)} onChange={(e) => set('authorIds', e.target.checked ? [...form.authorIds, a.id] : form.authorIds.filter((x) => x !== a.id))} />
                   {a.name}
                 </label>
@@ -674,11 +674,11 @@ export function BookFormPage({ id }: { id?: string }) {
             <h2 id="links-h" className="mb-1 text-base font-semibold">
               Purchase and reading links
             </h2>
-            <p className="mb-3 text-xs text-[#6e6e73]">Links to other sites. “Buy” links become the main buttons on the book page. Only http(s) addresses are accepted.</p>
-            {errors.links && <p className="mb-2 text-xs font-medium text-[#b3261e]">{errors.links}</p>}
+            <p className="mb-3 text-xs text-[var(--a-ink2)]">Links to other sites. “Buy” links become the main buttons on the book page. Only http(s) addresses are accepted.</p>
+            {errors.links && <p className="mb-2 text-xs font-medium text-[var(--a-bad)]">{errors.links}</p>}
             <ul className="space-y-3">
               {form.links.map((l, i) => (
-                <li key={i} className="grid gap-2 rounded-xl border border-[#e5e5ea] p-3 sm:grid-cols-[8rem_1fr_2fr_auto]">
+                <li key={i} className="grid gap-2 rounded-xl border border-[var(--a-line)] p-3 sm:grid-cols-[8rem_1fr_2fr_auto]">
                   <SelectInput label="Type" value={l.kind} disabled={!editable('links')} onChange={(e) => set('links', form.links.map((x, j) => (j === i ? { ...x, kind: e.target.value as LinkKind } : x)))}>
                     {LINK_KINDS.map(([v, lab]) => (
                       <option key={v} value={v}>
@@ -689,7 +689,7 @@ export function BookFormPage({ id }: { id?: string }) {
                   <TextInput label="Button text" value={l.label} maxLength={80} disabled={!editable('links')} onChange={(e) => set('links', form.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                   <TextInput label="Address" type="url" value={l.url} placeholder="https://" disabled={!editable('links')} onChange={(e) => set('links', form.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
                   <div className="flex items-end">
-                    <Button variant="ghost" className="text-[#b3261e]" disabled={!editable('links')} onClick={() => set('links', form.links.filter((_, j) => j !== i))} aria-label={`Remove link ${i + 1}`}>
+                    <Button variant="ghost" className="text-[var(--a-bad)]" disabled={!editable('links')} onClick={() => set('links', form.links.filter((_, j) => j !== i))} aria-label={`Remove link ${i + 1}`}>
                       Remove
                     </Button>
                   </div>
@@ -707,42 +707,42 @@ export function BookFormPage({ id }: { id?: string }) {
             <h2 id="files-h" className="mb-1 text-base font-semibold">
               Sample chapters and audio
             </h2>
-            <p className="mb-3 text-xs text-[#6e6e73]">Upload a PDF sample chapter or an MP3, M4A, OGG or WAV audio sample (up to 25 MB each). Visitors can read or play them on the book page.</p>
+            <p className="mb-3 text-xs text-[var(--a-ink2)]">Upload a PDF sample chapter or an MP3, M4A, OGG or WAV audio sample (up to 25 MB each). Visitors can read or play them on the book page.</p>
             {isNew ? (
-              <p className="rounded-xl bg-[#f5f5f7] px-4 py-3 text-sm text-[#6e6e73]">Create the book first, then you can add sample files.</p>
+              <p className="rounded-xl bg-[var(--a-sunk-soft)] px-4 py-3 text-sm text-[var(--a-ink2)]">Create the book first, then you can add sample files.</p>
             ) : (
               <>
-                {errors.file && <p className="mb-2 text-xs font-medium text-[#b3261e]">{errors.file}</p>}
+                {errors.file && <p className="mb-2 text-xs font-medium text-[var(--a-bad)]">{errors.file}</p>}
                 <ul className="space-y-2">
                   {saved?.files.map((f) => (
-                    <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#e5e5ea] px-3 py-2 text-sm">
+                    <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--a-line)] px-3 py-2 text-sm">
                       <span className="min-w-0 truncate">
-                        <span aria-hidden="true">{f.kind === 'pdf' ? '📄' : '🎧'}</span> <span className="font-medium">{f.label}</span> <span className="text-[#6e6e73]">· {f.kind === 'pdf' ? 'PDF' : 'Audio'} · {fmtBytes(f.bytes)}</span>
+                        <span aria-hidden="true">{f.kind === 'pdf' ? '📄' : '🎧'}</span> <span className="font-medium">{f.label}</span> <span className="text-[var(--a-ink2)]">· {f.kind === 'pdf' ? 'PDF' : 'Audio'} · {fmtBytes(f.bytes)}</span>
                       </span>
                       <span className="flex flex-none gap-1">
-                        <a href={assetUrl(f.url)!} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1.5 text-sm text-[#0a58ca] underline">
+                        <a href={assetUrl(f.url)!} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1.5 text-sm text-[var(--a-jade-ink)] underline">
                           Open
                         </a>
                         {editable('links') && (
-                          <Button variant="ghost" className="px-3 py-1.5 text-[#b3261e]" onClick={() => removeFile(f.id)} aria-label={`Remove ${f.label}`}>
+                          <Button variant="ghost" className="px-3 py-1.5 text-[var(--a-bad)]" onClick={() => removeFile(f.id)} aria-label={`Remove ${f.label}`}>
                             Remove
                           </Button>
                         )}
                       </span>
                     </li>
                   ))}
-                  {saved?.files.length === 0 && <li className="text-sm text-[#6e6e73]">No sample files yet.</li>}
+                  {saved?.files.length === 0 && <li className="text-sm text-[var(--a-ink2)]">No sample files yet.</li>}
                 </ul>
                 {editable('links') && can('media:upload') && (
                   <div className="mt-4 grid items-end gap-3 sm:grid-cols-2">
                     <TextInput label="Label (optional)" value={fileLabel} onChange={(e) => setFileLabel(e.target.value)} placeholder="Chapter one" maxLength={120} />
                     <Field label="Choose a file">
-                      {({ id: fid }) => <input id={fid} type="file" accept="application/pdf,audio/mpeg,audio/mp4,audio/ogg,audio/wav,.pdf,.mp3,.m4a,.ogg,.wav" onChange={uploadFile} disabled={fileBusy} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#1d1d1f] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" />}
+                      {({ id: fid }) => <input id={fid} type="file" accept="application/pdf,audio/mpeg,audio/mp4,audio/ogg,audio/wav,.pdf,.mp3,.m4a,.ogg,.wav" onChange={uploadFile} disabled={fileBusy} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--a-jade)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0e3a2e]" />}
                     </Field>
                   </div>
                 )}
                 {fileBusy && (
-                  <p role="status" className="mt-2 text-xs text-[#6e6e73]">
+                  <p role="status" className="mt-2 text-xs text-[var(--a-ink2)]">
                     Uploading…
                   </p>
                 )}
@@ -754,15 +754,15 @@ export function BookFormPage({ id }: { id?: string }) {
             <h2 id="seo-h" className="mb-1 text-base font-semibold">
               Search engines and sharing
             </h2>
-            <p className="mb-4 text-xs text-[#6e6e73]">Optional. When empty, the title, authors and short description are used. The cover is the sharing image.</p>
+            <p className="mb-4 text-xs text-[var(--a-ink2)]">Optional. When empty, the title, authors and short description are used. The cover is the sharing image.</p>
             <div className="space-y-4">
               <TextInput label="Meta title" value={form.metaTitle} onChange={(e) => set('metaTitle', e.target.value)} error={errors.metaTitle} disabled={!editable('metaTitle')} maxLength={120} hint={`${form.metaTitle.length}/120. Aim for under 60 characters.`} />
               <TextArea label="Meta description" value={form.metaDescription} onChange={(e) => set('metaDescription', e.target.value)} error={errors.metaDescription} disabled={!editable('metaDescription')} maxLength={320} hint={`${form.metaDescription.length}/320. Aim for under 160 characters.`} />
             </div>
-            <div className="mt-4 rounded-xl bg-[#f5f5f7] p-4" aria-label="Search result preview">
-              <p className="text-xs text-[#6e6e73]">openshelves.online › books › {saved?.slug ?? 'your-book'}</p>
+            <div className="mt-4 rounded-xl bg-[var(--a-sunk-soft)] p-4" aria-label="Search result preview">
+              <p className="text-xs text-[var(--a-ink2)]">openshelves.online › books › {saved?.slug ?? 'your-book'}</p>
               <p className="mt-0.5 text-base font-medium text-[#1a0dab]">{metaTitleShown.slice(0, 70)}</p>
-              <p className="mt-0.5 text-sm text-[#3a3a3c]">{(form.metaDescription || form.shortDescription || form.description || 'Your description appears here.').slice(0, 160)}</p>
+              <p className="mt-0.5 text-sm text-[var(--a-ink)]">{(form.metaDescription || form.shortDescription || form.description || 'Your description appears here.').slice(0, 160)}</p>
             </div>
           </Card>
         </div>
@@ -783,12 +783,12 @@ export function BookFormPage({ id }: { id?: string }) {
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.featured} onChange={(e) => set('featured', e.target.checked)} disabled={!editable('featured')} />
                 <span>
                   <span className="font-medium">Featured</span>
-                  <span className="block text-xs text-[#6e6e73]">Highlight this book on the library page. Set the order under Featured order.</span>
+                  <span className="block text-xs text-[var(--a-ink2)]">Highlight this book on the library page. Set the order under Featured order.</span>
                 </span>
               </label>
-              {errors.featured && <p className="text-xs font-medium text-[#b3261e]">{errors.featured}</p>}
+              {errors.featured && <p className="text-xs font-medium text-[var(--a-bad)]">{errors.featured}</p>}
               {saved && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#6e6e73]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--a-ink2)]">
                   <Badge tone={saved.status === 'published' ? 'green' : saved.status === 'coming_soon' ? 'blue' : 'amber'}>Currently {STATUS_LABEL[saved.status].toLowerCase()}</Badge>
                   <span>{saved.viewCount} views</span>
                 </div>
@@ -801,20 +801,20 @@ export function BookFormPage({ id }: { id?: string }) {
               <h2 id="source-h" className="mb-1 text-base font-semibold">
                 Source PDF
               </h2>
-              <p className="text-sm text-[#3a3a3c]">
+              <p className="text-sm text-[var(--a-ink)]">
                 Made from “{saved.sourceDocument.name}” ({fmtBytes(saved.sourceDocument.bytes)}).
               </p>
-              {saved.sourceDocument.needsReview && <p className="mt-1 text-xs text-[#7a4a00]">Some details were uncertain when it was read. Check them above.</p>}
+              {saved.sourceDocument.needsReview && <p className="mt-1 text-xs text-[var(--a-warn)]">Some details were uncertain when it was read. Check them above.</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {saved.sourceDocument.hasSource ? (
                   <>
-                    <a href={assetUrl(`/api/v1/admin/documents/${saved.sourceDocument.id}/file`)!} className="rounded-full border border-[#d2d2d7] px-4 py-2 text-sm font-medium hover:bg-[#f5f5f7]">
+                    <a href={assetUrl(`/api/v1/admin/documents/${saved.sourceDocument.id}/file`)!} className="rounded-full border border-[var(--a-line)] px-4 py-2 text-sm font-medium hover:bg-[var(--a-sunk-soft)]">
                       Download PDF
                     </a>
                     {can('books:create') && (
                       <Button
                         variant="ghost"
-                        className="text-[#b3261e]"
+                        className="text-[var(--a-bad)]"
                         onClick={async () => {
                           try {
                             await api('DELETE', `/documents/${saved.sourceDocument!.id}?mode=file`);
@@ -830,7 +830,7 @@ export function BookFormPage({ id }: { id?: string }) {
                     )}
                   </>
                 ) : (
-                  <p className="text-xs text-[#6e6e73]">The stored PDF was deleted.</p>
+                  <p className="text-xs text-[var(--a-ink2)]">The stored PDF was deleted.</p>
                 )}
               </div>
             </Card>
@@ -845,7 +845,7 @@ export function BookFormPage({ id }: { id?: string }) {
                 {res.cover ? (
                   <>
                     <Badge tone="blue">{res.cover.source === 'pdf' ? 'Auto-detected' : 'Generated'}</Badge>
-                    <span className="text-[#6e6e73]">{res.cover.reason} Replace it below if you prefer another.</span>
+                    <span className="text-[var(--a-ink2)]">{res.cover.reason} Replace it below if you prefer another.</span>
                   </>
                 ) : (
                   <Badge tone="amber">No cover was made: upload one</Badge>
@@ -855,12 +855,12 @@ export function BookFormPage({ id }: { id?: string }) {
             <Field label="Upload or replace the cover" error={errors.coverMediaId} hint="JPEG, PNG, WebP or AVIF, up to 5 MB, at least 200×200. Converted to WebP; metadata is removed.">
               {({ id: fid, describedBy }) => (
                 <>
-                  <div className="mb-3 grid aspect-[3/4] w-40 place-items-center overflow-hidden rounded-xl bg-[#ededf0]">
-                    {coverPreview ? <img src={coverPreview} alt={`Cover of ${form.title || 'this book'}`} className="h-full w-full object-cover" /> : <span className="px-3 text-center text-xs text-[#6e6e73]">No cover yet</span>}
+                  <div className="mb-3 grid aspect-[3/4] w-40 place-items-center overflow-hidden rounded-xl bg-[var(--a-sunk)]">
+                    {coverPreview ? <img src={coverPreview} alt={`Cover of ${form.title || 'this book'}`} className="h-full w-full object-cover" /> : <span className="px-3 text-center text-xs text-[var(--a-ink2)]">No cover yet</span>}
                   </div>
-                  <input id={fid} aria-describedby={describedBy} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onCover} disabled={!editable('coverMediaId') || !can('media:upload') || uploading} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#1d1d1f] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" />
+                  <input id={fid} aria-describedby={describedBy} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onCover} disabled={!editable('coverMediaId') || !can('media:upload') || uploading} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[var(--a-jade)] file:px-4 file:py-2 file:text-sm file:font-medium file:text-[#0e3a2e]" />
                   {uploading && (
-                    <p role="status" className="mt-2 text-xs text-[#6e6e73]">
+                    <p role="status" className="mt-2 text-xs text-[var(--a-ink2)]">
                       Uploading…
                     </p>
                   )}
@@ -882,7 +882,7 @@ export function BookFormPage({ id }: { id?: string }) {
           </Card>
 
           {isNew ? (
-            <div className="sticky bottom-4 grid gap-2 rounded-2xl bg-[#f5f5f7]/90 p-2 backdrop-blur">
+            <div className="sticky bottom-4 grid gap-2 rounded-2xl bg-[var(--a-sunk-soft)]/90 p-2 backdrop-blur">
               <Button type="submit" loading={busy} disabled={uploading || !form.title.trim() || (Boolean(docId) && !res)}>
                 Save as draft
               </Button>
@@ -899,7 +899,7 @@ export function BookFormPage({ id }: { id?: string }) {
               </Button>
             </div>
           ) : (
-            <div className="sticky bottom-4 flex gap-2 rounded-2xl bg-[#f5f5f7]/90 p-2 backdrop-blur">
+            <div className="sticky bottom-4 flex gap-2 rounded-2xl bg-[var(--a-sunk-soft)]/90 p-2 backdrop-blur">
               <Button type="submit" loading={busy} disabled={trashed || !dirty || uploading} className="flex-1">
                 Save changes
               </Button>
@@ -908,7 +908,7 @@ export function BookFormPage({ id }: { id?: string }) {
               </Button>
             </div>
           )}
-          {!isNew && dirty && <p className="text-xs text-[#6e6e73]">The preview shows saved changes. Save first to see these.</p>}
+          {!isNew && dirty && <p className="text-xs text-[var(--a-ink2)]">The preview shows saved changes. Save first to see these.</p>}
         </div>
       </form>
 
@@ -917,7 +917,7 @@ export function BookFormPage({ id }: { id?: string }) {
         {res && (() => {
           const formKey = (k: string) => (k === 'category' ? 'categoryId' : k === 'authors' ? 'authorIds' : k);
           const unreviewed = [...new Set([...res.missing, ...res.lowConfidence])].filter((k) => !touched.has(formKey(k)));
-          return unreviewed.length ? <p className="mt-2 text-[#7a4a00]">These were not found or are uncertain, and you haven't changed them: <strong>{unreviewed.join(', ')}</strong>. Publish anyway, or cancel and review them first.</p> : null;
+          return unreviewed.length ? <p className="mt-2 text-[var(--a-warn)]">These were not found or are uncertain, and you haven't changed them: <strong>{unreviewed.join(', ')}</strong>. Publish anyway, or cancel and review them first.</p> : null;
         })()}
       </ConfirmDialog>
     </>

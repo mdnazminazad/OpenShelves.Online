@@ -154,8 +154,8 @@ export interface KV {
   removeItem(key: string): void;
 }
 
-const progressKey = (slug: string) => `booknest:comic:${slug}:page`;
-const bookmarksKey = (slug: string) => `booknest:comic:${slug}:bookmarks`;
+const progressKey = (slug: string) => `openshelves:comic:${slug}:page`;
+const bookmarksKey = (slug: string) => `openshelves:comic:${slug}:bookmarks`;
 
 /** where a visitor without an account stopped: kept in their own browser */
 export const localProgress = {

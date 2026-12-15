@@ -14,19 +14,19 @@ const PROMPT_PRESETS = [
   {
     id: 'coastal',
     prompt: 'Moody coastal mystery & lyrical fiction',
-    toolCall: 'booknest / match_mood({ mood: "atmospheric", limit: 2 })',
+    toolCall: 'openshelves / match_mood({ mood: "atmospheric", limit: 2 })',
     bookIds: ['book_2', 'book_4'],
   },
   {
     id: 'epic',
     prompt: 'Expansive fantasy & cosmic sci-fi worlds',
-    toolCall: 'booknest / match_genres({ genres: ["Fantasy", "Sci-Fi"] })',
+    toolCall: 'openshelves / match_genres({ genres: ["Fantasy", "Sci-Fi"] })',
     bookIds: ['book_1', 'book_3'],
   },
   {
     id: 'mind',
     prompt: 'Sharp nonfiction & deliberate focus',
-    toolCall: 'booknest / curate_editorial({ lane: "Non-fiction" })',
+    toolCall: 'openshelves / curate_editorial({ lane: "Non-fiction" })',
     bookIds: ['book_6', 'book_7'],
   },
 ];
@@ -92,7 +92,7 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
           {/* Prompt Card */}
           <div className="rounded-[20px] bg-white border border-[#1d1d1f]/12 p-5 shadow-[0_14px_34px_rgba(29,29,31,0.06)] space-y-4">
             <div className="flex items-center justify-between text-xs border-b border-[#1d1d1f]/8 pb-3">
-              <span className="font-semibold text-[#1d1d1f]">booknest × Curator</span>
+              <span className="font-semibold text-[#1d1d1f]">openshelves × Curator</span>
               <span className="inline-flex items-center gap-1.5 text-[#6e6e73] font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#1d1d1f]" /> Connected
               </span>

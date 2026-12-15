@@ -7,7 +7,7 @@ export function SettingsPage() {
   const { data, error, loading, reload } = useLoad(() => get<{ softDelete: boolean }>('/settings'), []);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    document.title = 'Settings · BookNest Admin';
+    document.title = 'Settings · OpenShelves Admin';
   }, []);
 
   async function change(softDelete: boolean) {
@@ -37,7 +37,7 @@ export function SettingsPage() {
             <input type="checkbox" role="switch" className="mt-1 h-5 w-5" checked={data.softDelete} disabled={busy} onChange={(e) => change(e.target.checked)} />
             <span>
               <span className="font-medium">Move deleted books to the trash (recommended)</span>
-              <span className="mt-1 block text-sm text-[#6e6e73]">
+              <span className="mt-1 block text-sm text-[var(--a-ink2)]">
                 A deleted book disappears from the public site immediately, but can be restored from the Trash tab. With this off, deleting a book erases it, its cover and its sample files for good. Books already in the trash stay there until you delete them forever.
               </span>
             </span>

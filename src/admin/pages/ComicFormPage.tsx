@@ -132,14 +132,14 @@ function Flag({ d, k }: { d: ComicDetail; k: string }) {
       <p className="mb-1.5 flex flex-wrap items-center gap-1.5 text-xs">
         <Badge tone="blue">Auto-detected</Badge>
         <Badge tone={CONF_TONE[m.confidence]}>{CONF_LABEL[m.confidence]}</Badge>
-        <span className="text-[#6e6e73]">from {m.source}</span>
-        {m.note && <span className="text-[#7a4a00]">{m.note}</span>}
+        <span className="text-[var(--a-ink2)]">from {m.source}</span>
+        {m.note && <span className="text-[var(--a-warn)]">{m.note}</span>}
       </p>
     );
   if (d.needsReview.includes(k))
     return (
       <p className="mb-1.5 text-xs">
-        <Badge tone="amber">Needs review</Badge> <span className="text-[#6e6e73]">Not found in the file. Fill it in if you know it, or leave it blank.</span>
+        <Badge tone="amber">Needs review</Badge> <span className="text-[var(--a-ink2)]">Not found in the file. Fill it in if you know it, or leave it blank.</span>
       </p>
     );
   return null;
@@ -148,7 +148,7 @@ function Flag({ d, k }: { d: ComicDetail; k: string }) {
 function Fld({ d, k, children, className }: { d: ComicDetail; k: string; children: ReactNode; className?: string }) {
   const flagged = d.needsReview.includes(k) || d.fieldMeta[k]?.confidence === 'low';
   return (
-    <div className={cx(flagged && 'rounded-2xl bg-[#fffaf0] p-3 ring-1 ring-[#f1d58a]', className)}>
+    <div className={cx(flagged && 'rounded-2xl bg-[var(--a-warn-bg)] p-3 ring-1 ring-[var(--a-warn-line)]', className)}>
       <Flag d={d} k={k} />
       {children}
     </div>
@@ -158,10 +158,10 @@ function Fld({ d, k, children, className }: { d: ComicDetail; k: string; childre
 function Check({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className={cx('flex items-start gap-3 text-sm', disabled && 'opacity-60')}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#1d1d1f]" />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--a-jade-ink)]" />
       <span>
         <span className="font-medium">{label}</span>
-        {hint && <span className="block text-xs text-[#6e6e73]">{hint}</span>}
+        {hint && <span className="block text-xs text-[var(--a-ink2)]">{hint}</span>}
       </span>
     </label>
   );
@@ -201,7 +201,7 @@ export function ComicFormPage({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   useEffect(() => {
-    if (detail) document.title = `${detail.title} · Comics · BookNest Admin`;
+    if (detail) document.title = `${detail.title} · Comics · OpenShelves Admin`;
   }, [detail]);
 
   // while the file is still being read, check again every few seconds and fill the form in once it is done
@@ -281,15 +281,15 @@ export function ComicFormPage({ id }: { id: string }) {
         actions={
           <>
             <Badge tone={d.status === 'published' ? 'green' : d.status === 'archived' ? 'amber' : 'neutral'}>{d.status[0]!.toUpperCase() + d.status.slice(1)}</Badge>
-            <a href={`/comics/${d.slug}/read`} target="_blank" rel="noreferrer" className="rounded-full border border-[#d2d2d7] bg-white px-4 py-2 text-sm font-medium hover:bg-[#f5f5f7]">
+            <a href={`/comics/${d.slug}/read`} target="_blank" rel="noreferrer" className="rounded-full border border-[var(--a-line)] bg-white px-4 py-2 text-sm font-medium hover:bg-[var(--a-sunk-soft)]">
               Preview in the reader
             </a>
             {d.status === 'published' && d.access !== 'private' && (
-              <a href={`/comics/${d.slug}`} target="_blank" rel="noreferrer" className="rounded-full border border-[#d2d2d7] bg-white px-4 py-2 text-sm font-medium hover:bg-[#f5f5f7]">
+              <a href={`/comics/${d.slug}`} target="_blank" rel="noreferrer" className="rounded-full border border-[var(--a-line)] bg-white px-4 py-2 text-sm font-medium hover:bg-[var(--a-sunk-soft)]">
                 View public page
               </a>
             )}
-            <Link to="/admin/comics" className="text-sm text-[#0a58ca] underline">
+            <Link to="/admin/comics" className="text-sm text-[var(--a-jade-ink)] underline">
               All comics
             </Link>
           </>
@@ -303,24 +303,24 @@ export function ComicFormPage({ id }: { id: string }) {
             <h2 className="text-base font-semibold">Source file</h2>
             <Badge tone={d.source.status === 'ready' ? 'green' : d.source.status === 'failed' ? 'red' : 'blue'}>{UPLOAD_LABEL[d.source.status]}</Badge>
           </div>
-          <p className="mt-1 text-sm text-[#3a3a3c]">
+          <p className="mt-1 text-sm text-[var(--a-ink)]">
             <span className="font-medium">{d.source.originalName}</span> · {d.source.format.toUpperCase()} · {fmtBytes(d.source.bytes)} · uploaded {formatDateTime(d.source.createdAt)}
           </p>
           {busy && (
-            <p role="status" className="mt-2 text-sm text-[#0b3d91]">
+            <p role="status" className="mt-2 text-sm text-[var(--a-info)]">
               {UPLOAD_LABEL[d.source.status]}
               {d.source.status === 'building_pages' && d.source.pageCount ? ` · page ${d.source.pagesDone} of ${d.source.pageCount}` : ''}… This form fills in when it is done.
             </p>
           )}
           {d.source.status === 'failed' && (
-            <p role="alert" className="mt-2 text-sm text-[#8c1d18]">
+            <p role="alert" className="mt-2 text-sm text-[var(--a-bad)]">
               {d.source.error}
             </p>
           )}
-          {d.extraction?.sources && d.extraction.sources.length > 0 && <p className="mt-2 text-xs text-[#6e6e73]">Read from: {d.extraction.sources.join(', ')}.</p>}
-          {d.extraction?.cover && <p className="mt-1 text-xs text-[#6e6e73]">Cover: {d.extraction.cover.reason}</p>}
+          {d.extraction?.sources && d.extraction.sources.length > 0 && <p className="mt-2 text-xs text-[var(--a-ink2)]">Read from: {d.extraction.sources.join(', ')}.</p>}
+          {d.extraction?.cover && <p className="mt-1 text-xs text-[var(--a-ink2)]">Cover: {d.extraction.cover.reason}</p>}
           {d.extraction?.warnings?.map((w) => (
-            <p key={w} role="note" className="mt-2 rounded-xl bg-[#fdf0d0] px-3 py-2 text-sm text-[#7a4a00]">
+            <p key={w} role="note" className="mt-2 rounded-xl bg-[var(--a-warn-bg)] px-3 py-2 text-sm text-[var(--a-warn)]">
               {w}
             </p>
           ))}
@@ -338,7 +338,7 @@ export function ComicFormPage({ id }: { id: string }) {
       )}
 
       {flagged.length > 0 && !d.deletedAt && (
-        <div role="note" className="mb-5 rounded-2xl bg-[#fdf0d0] px-4 py-3 text-sm text-[#7a4a00]">
+        <div role="note" className="mb-5 rounded-2xl bg-[var(--a-warn-bg)] px-4 py-3 text-sm text-[var(--a-warn)]">
           <p className="font-medium">{flagged.length} {flagged.length === 1 ? 'field needs' : 'fields need'} your eyes before this is published:</p>
           <p className="mt-1">{flagged.map((k) => FIELD_LABEL[k]).join(' · ')}</p>
         </div>
@@ -350,7 +350,7 @@ export function ComicFormPage({ id }: { id: string }) {
           <Card aria-label="Cover">
             <h2 className="text-base font-semibold">Cover</h2>
             <div className="mt-3">
-              {d.coverUrl ? <img src={assetUrl(d.coverUrl)!} alt={`Cover of ${d.title}`} className="w-full rounded-xl object-cover shadow" /> : <div className="grid aspect-[2/3] place-items-center rounded-xl bg-[#ededf0] text-sm text-[#6e6e73]">No cover yet</div>}
+              {d.coverUrl ? <img src={assetUrl(d.coverUrl)!} alt={`Cover of ${d.title}`} className="w-full rounded-xl object-cover shadow" /> : <div className="grid aspect-[2/3] place-items-center rounded-xl bg-[var(--a-sunk)] text-sm text-[var(--a-ink2)]">No cover yet</div>}
             </div>
             {d.needsReview.includes('cover') && (
               <p className="mt-2">
@@ -360,10 +360,10 @@ export function ComicFormPage({ id }: { id: string }) {
             {!locked && (
               <div className="mt-3">
                 <input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(e) => (e.target.files?.[0] && void uploadCover(e.target.files[0]), (e.target.value = ''))} />
-                <label htmlFor="cover-file" className="inline-flex cursor-pointer items-center rounded-full border border-[#d2d2d7] bg-white px-4 py-2 text-sm font-medium hover:bg-[#f5f5f7] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0a58ca]">
+                <label htmlFor="cover-file" className="inline-flex cursor-pointer items-center rounded-full border border-[var(--a-line)] bg-white px-4 py-2 text-sm font-medium hover:bg-[var(--a-sunk-soft)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--a-jade-ink)]">
                   Replace cover
                 </label>
-                <p className="mt-1.5 text-xs text-[#6e6e73]">JPG, PNG, WebP or AVIF. Or use “Set as cover” on a page below.</p>
+                <p className="mt-1.5 text-xs text-[var(--a-ink2)]">JPG, PNG, WebP or AVIF. Or use “Set as cover” on a page below.</p>
               </div>
             )}
           </Card>
@@ -377,7 +377,7 @@ export function ComicFormPage({ id }: { id: string }) {
                 ['Avg. pages read', `${d.stats.avgPagesRead} of ${d.stats.pageCount}`],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-xs text-[#6e6e73]">{k}</dt>
+                  <dt className="text-xs text-[var(--a-ink2)]">{k}</dt>
                   <dd className="text-lg font-semibold">{v}</dd>
                 </div>
               ))}
@@ -417,7 +417,7 @@ export function ComicFormPage({ id }: { id: string }) {
 
             <Card aria-label="Credits">
               <h2 className="mb-1 text-base font-semibold">Credits</h2>
-              <p className="mb-3 text-sm text-[#6e6e73]">Separate several names with commas. Nothing is guessed: a role stays empty when the file does not name anyone.</p>
+              <p className="mb-3 text-sm text-[var(--a-ink2)]">Separate several names with commas. Nothing is guessed: a role stays empty when the file does not name anyone.</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {CREDIT_ROLES.map(([role, label]) => (
                   <Fld key={role} d={d} k={role}>
@@ -507,7 +507,7 @@ export function ComicFormPage({ id }: { id: string }) {
 
             <Card aria-label="Access and rights">
               <h2 className="mb-1 text-base font-semibold">Access, copyright and licence</h2>
-              <p className="mb-3 text-sm text-[#6e6e73]">Record your permission to publish this comic. It cannot go live until a licence is chosen and you confirm the rights.{!canPublish && ' Only a librarian or Super Admin can change these.'}</p>
+              <p className="mb-3 text-sm text-[var(--a-ink2)]">Record your permission to publish this comic. It cannot go live until a licence is chosen and you confirm the rights.{!canPublish && ' Only a librarian or Super Admin can change these.'}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <SelectInput label="Who can read it" value={f.access} disabled={!canPublish} onChange={(e) => set('access', e.target.value as ComicAccess)} hint={f.access === 'public' ? 'Anyone with the link.' : f.access === 'registered' ? 'Only visitors with a free reader account.' : 'Only staff, in preview.'}>
                   <option value="public">Public</option>
@@ -533,7 +533,7 @@ export function ComicFormPage({ id }: { id: string }) {
                     <TextArea label="Licence notes" rows={3} value={f.licenseNotes} disabled={!canPublish} onChange={(e) => set('licenseNotes', e.target.value)} hint="Who gave permission, when, and any conditions. Only staff see this." className="sm:col-span-2" />
                     <div className="sm:col-span-2">
                       <Check label="I confirm that I have the right to publish this comic on this site" checked={f.rightsConfirmed} disabled={!canPublish} onChange={(v) => set('rightsConfirmed', v)} />
-                      {err('rightsConfirmed') && <p className="mt-1 text-xs font-medium text-[#b3261e]">{err('rightsConfirmed')}</p>}
+                      {err('rightsConfirmed') && <p className="mt-1 text-xs font-medium text-[var(--a-bad)]">{err('rightsConfirmed')}</p>}
                     </div>
                   </div>
                 </Fld>
@@ -554,7 +554,7 @@ export function ComicFormPage({ id }: { id: string }) {
                 <TextInput label="Page title for search engines" value={f.metaTitle} onChange={(e) => set('metaTitle', e.target.value)} maxLength={120} hint="Leave empty to use the title and writer." />
                 <TextInput label="Description for search engines" value={f.metaDescription} onChange={(e) => set('metaDescription', e.target.value)} maxLength={320} hint="Leave empty to use the synopsis." />
               </div>
-              {err('pages') && <p role="alert" className="mt-3 text-sm font-medium text-[#b3261e]">{err('pages')}</p>}
+              {err('pages') && <p role="alert" className="mt-3 text-sm font-medium text-[var(--a-bad)]">{err('pages')}</p>}
             </Card>
           </fieldset>
 
@@ -569,7 +569,7 @@ export function ComicFormPage({ id }: { id: string }) {
                 </Button>
               )}
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} className="h-4 w-4 accent-[#1d1d1f]" />I have checked every field
+                <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} className="h-4 w-4 accent-[var(--a-jade-ink)]" />I have checked every field
               </label>
             </div>
           )}
@@ -661,9 +661,9 @@ function PagesPanel({ detail, locked, onChange }: { detail: ComicDetail; locked:
   return (
     <Card className="mt-5" aria-label="Pages">
       <h2 className="text-base font-semibold">Pages ({pages.length})</h2>
-      <p className="mt-1 text-sm text-[#6e6e73]">{locked ? 'Page numbers are stable: they follow this order.' : 'Drag a page to move it, or use the arrows. Page numbers follow this order.'}</p>
+      <p className="mt-1 text-sm text-[var(--a-ink2)]">{locked ? 'Page numbers are stable: they follow this order.' : 'Drag a page to move it, or use the arrows. Page numbers follow this order.'}</p>
       {pages.length === 0 ? (
-        <p className="mt-4 text-sm text-[#6e6e73]">No pages yet. They appear here once the file has been read.</p>
+        <p className="mt-4 text-sm text-[var(--a-ink2)]">No pages yet. They appear here once the file has been read.</p>
       ) : (
         <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {pages.map((p, i) => (
@@ -674,29 +674,29 @@ function PagesPanel({ detail, locked, onChange }: { detail: ComicDetail; locked:
               onDragEnd={() => (setDrag(null), setOver(null))}
               onDragOver={(e) => (e.preventDefault(), setOver(p.id))}
               onDrop={(e) => (e.preventDefault(), setOver(null), dropOn(p.id))}
-              className={cx('rounded-xl bg-[#f5f5f7] p-1.5', over === p.id && drag !== p.id && 'ring-2 ring-[#0a58ca]', drag === p.id && 'opacity-50')}
+              className={cx('rounded-xl bg-[var(--a-sunk-soft)] p-1.5', over === p.id && drag !== p.id && 'ring-2 ring-[var(--a-jade-ink)]', drag === p.id && 'opacity-50')}
             >
               <div className="relative">
                 <img src={assetUrl(`${p.thumbUrl}?r=${rev}`)!} alt={`Page ${p.pageNo}`} loading="lazy" className="aspect-[2/3] w-full rounded-lg bg-white object-contain" />
                 <span className="absolute left-1 top-1 rounded-full bg-black/70 px-2 py-0.5 text-xs font-medium text-white">{p.pageNo}</span>
-                {p.spread && <span className="absolute right-1 top-1 rounded-full bg-[#0a58ca] px-2 py-0.5 text-xs font-medium text-white">Spread</span>}
+                {p.spread && <span className="absolute right-1 top-1 rounded-full bg-[var(--a-jade-ink)] px-2 py-0.5 text-xs font-medium text-white">Spread</span>}
               </div>
               {!locked && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
-                  <button type="button" onClick={() => move(p.id, -1)} disabled={i === 0} aria-label={`Move page ${p.pageNo} earlier`} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[#ededf0] disabled:opacity-40">
+                  <button type="button" onClick={() => move(p.id, -1)} disabled={i === 0} aria-label={`Move page ${p.pageNo} earlier`} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[var(--a-sunk)] disabled:opacity-40">
                     ←
                   </button>
-                  <button type="button" onClick={() => move(p.id, 1)} disabled={i === pages.length - 1} aria-label={`Move page ${p.pageNo} later`} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[#ededf0] disabled:opacity-40">
+                  <button type="button" onClick={() => move(p.id, 1)} disabled={i === pages.length - 1} aria-label={`Move page ${p.pageNo} later`} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[var(--a-sunk)] disabled:opacity-40">
                     →
                   </button>
-                  <label className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[#ededf0] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0a58ca]">
+                  <label className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[var(--a-sunk)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--a-jade-ink)]">
                     Replace
                     <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" aria-label={`Replace page ${p.pageNo}`} onChange={(e) => (e.target.files?.[0] && void replace(p.id, e.target.files[0]), (e.target.value = ''))} />
                   </label>
-                  <button type="button" onClick={() => void asCover(p.pageNo)} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[#ededf0]" aria-label={`Use page ${p.pageNo} as the cover`}>
+                  <button type="button" onClick={() => void asCover(p.pageNo)} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs hover:bg-[var(--a-sunk)]" aria-label={`Use page ${p.pageNo} as the cover`}>
                     Cover
                   </button>
-                  <button type="button" onClick={() => setDel(p.id)} disabled={pages.length <= 1} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs text-[#b3261e] hover:bg-[#fde2e0] disabled:opacity-40" aria-label={`Delete page ${p.pageNo}`}>
+                  <button type="button" onClick={() => setDel(p.id)} disabled={pages.length <= 1} className="cursor-pointer rounded-lg bg-white px-2 py-1 text-xs text-[var(--a-bad)] hover:bg-[var(--a-bad-bg)] disabled:opacity-40" aria-label={`Delete page ${p.pageNo}`}>
                     ✕
                   </button>
                 </div>

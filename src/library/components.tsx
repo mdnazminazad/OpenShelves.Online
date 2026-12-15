@@ -124,13 +124,13 @@ export function LibraryLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-30 border-b border-[#1d1d1f]/10 bg-[#f5f5f7]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:px-16">
-          <a href="/" className="flex items-center gap-2.5" aria-label="BookNest home">
+          <a href="/" className="flex items-center gap-2.5" aria-label="OpenShelves home">
             <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#1d1d1f] text-white">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
                 <path d="M6 3h9a3 3 0 0 1 3 3v15l-7.5-3.5L3 21V6a3 3 0 0 1 3-3z" />
               </svg>
             </span>
-            <span className="text-base font-semibold tracking-tight">booknest</span>
+            <span className="text-base font-semibold tracking-tight">openshelves</span>
           </a>
           <nav aria-label="Main" className="flex items-center gap-5 text-[15px] font-medium">
             <a href="/" className="hidden hover:text-[#6e6e73] sm:block">
@@ -153,7 +153,7 @@ export function LibraryLayout({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-[#1d1d1f]/10 bg-white/50 py-10 text-center text-sm text-[#6e6e73]">
         <p>
-          © {new Date().getFullYear()} BookNest ·{' '}
+          © {new Date().getFullYear()} OpenShelves ·{' '}
           <a href="/" className="underline">
             Back to the home page
           </a>

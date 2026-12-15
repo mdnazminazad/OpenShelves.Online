@@ -39,7 +39,7 @@ export function comicJsonLd(c: ComicDetail) {
 
 export const comicMeta = (c: ComicDetail) => {
   const writers = c.credits.writer.map((p) => p.name).join(', ');
-  const title = c.metaTitle || `${c.title}${writers ? ` by ${writers}` : ''}${c.issueNumber && !c.title.includes(c.issueNumber) ? ` (Issue ${c.issueNumber})` : ''} · BookNest`;
+  const title = c.metaTitle || `${c.title}${writers ? ` by ${writers}` : ''}${c.issueNumber && !c.title.includes(c.issueNumber) ? ` (Issue ${c.issueNumber})` : ''} · OpenShelves`;
   const description = clip(c.metaDescription || c.synopsis || `Read ${c.title}${c.series ? `, from ${c.series.name}` : ''}${c.publisher ? `, published by ${c.publisher}` : ''}${c.publishedYear ? ` in ${monthName(c.publishedMonth) ? `${monthName(c.publishedMonth)} ` : ''}${c.publishedYear}` : ''}.`);
   return { title, description };
 };

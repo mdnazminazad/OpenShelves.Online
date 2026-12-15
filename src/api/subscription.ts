@@ -44,7 +44,7 @@ export async function createSubscription(payload: CreateSubscriptionPayload): Pr
     createdAt: new Date().toISOString(),
   };
 
-  localStorage.setItem('booknest_active_subscription', JSON.stringify(newSubscription));
+  localStorage.setItem('openshelves_active_subscription', JSON.stringify(newSubscription));
   return newSubscription;
 }
 
@@ -53,7 +53,7 @@ export async function updateSubscription(subscriptionId: string, updates: Partia
   console.log('[API Stub] Subscription: Updating subscription', subscriptionId, updates);
   await new Promise((resolve) => setTimeout(resolve, 600));
 
-  const existing = localStorage.getItem('booknest_active_subscription');
+  const existing = localStorage.getItem('openshelves_active_subscription');
   const currentSub: Subscription = existing
     ? JSON.parse(existing)
     : {
@@ -68,7 +68,7 @@ export async function updateSubscription(subscriptionId: string, updates: Partia
       };
 
   const updated = { ...currentSub, ...updates };
-  localStorage.setItem('booknest_active_subscription', JSON.stringify(updated));
+  localStorage.setItem('openshelves_active_subscription', JSON.stringify(updated));
   return updated;
 }
 

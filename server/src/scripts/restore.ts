@@ -13,7 +13,7 @@ const yes = args.includes('--yes');
 const media = args.includes('--media');
 const file = args.find((a) => !a.startsWith('--')) ?? (await latestDump());
 if (!file) {
-  console.error('No backup found. Pass the path to a booknest-*.sql.gz file.');
+  console.error('No backup found. Pass the path to a openshelves-*.sql.gz file.');
   process.exit(1);
 }
 const target = new URL(config.DATABASE_URL.replace(/^mysql:/, 'http:'));

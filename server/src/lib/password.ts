@@ -14,7 +14,7 @@ export const verifyPassword = async (hash: string, plain: string) => {
 };
 
 // A real hash to compare against when the account doesn't exist, so response time doesn't reveal which emails are registered
-export const DUMMY_HASH = await argon2.hash('booknest-dummy-password', options);
+export const DUMMY_HASH = await argon2.hash('openshelves-dummy-password', options);
 
 const COMMON = new Set(['password', 'password1', 'password123', '12345678', '123456789', 'qwerty123', 'iloveyou', 'admin123', 'letmein123', 'welcome123']);
 

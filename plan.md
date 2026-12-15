@@ -1,4 +1,4 @@
-# BookNest (`openshelves`) — Full-Stack Roadmap & Implementation Plan
+# OpenShelves (`openshelves`) — Full-Stack Roadmap & Implementation Plan
 
 ## 1. Current State Overview
 
@@ -14,7 +14,7 @@ The repository at `c:\Users\RCL\Documents\OpenShelves` is currently a **frontend
   - `OnboardingModal.tsx`: 4-step wizard (Taste Quiz -> Choose Books -> Select Plan -> Shipping & Confirmation) with `canvas-confetti` celebration.
 - **Decoupled API Stubs (`src/api/`):**
   - `client.ts`: `API_BASE_URL` (`VITE_API_BASE_URL || 'http://localhost:5000/api/v1'`) and `apiRequest<T>()`.
-  - `auth.ts`, `books.ts`, `plans.ts`, `subscription.ts`, `orders.ts`: Mock implementations using hardcoded arrays (`MOCK_BOOKS`, `MOCK_PLANS`, `MOCK_ORDERS`) and `localStorage` keys (`booknest_token`, `booknest_user`, `booknest_active_subscription`).
+  - `auth.ts`, `books.ts`, `plans.ts`, `subscription.ts`, `orders.ts`: Mock implementations using hardcoded arrays (`MOCK_BOOKS`, `MOCK_PLANS`, `MOCK_ORDERS`) and `localStorage` keys (`openshelves_token`, `openshelves_user`, `openshelves_active_subscription`).
 
 ### Key Gaps to Close
 1. **No backend or database:** All network calls resolve to local mock promises/arrays.
@@ -106,13 +106,13 @@ The repository at `c:\Users\RCL\Documents\OpenShelves` is currently a **frontend
 **Goal:** Replace temporary assets, optimize 3D rendering, and unify project branding.
 
 - [ ] **Original 3D & Catalog Media**
-  - Render original BookNest-branded 60-frame `.webp` sequences (`public/box-open-sequence/frame_000.webp` – `frame_059.webp`) and update or remove `scripts/download-sequence.js` (currently pointing to `aardvark-book-club.b-cdn.net`).
+  - Render original OpenShelves-branded 60-frame `.webp` sequences (`public/box-open-sequence/frame_000.webp` – `frame_059.webp`) and update or remove `scripts/download-sequence.js` (currently pointing to `aardvark-book-club.b-cdn.net`).
   - Move book cover photography from external Unsplash links to self-hosted CDN / object storage (S3/R2/CloudFront) with responsive `srcset` and `loading="lazy"`.
 - [ ] **3D & Scroll Polish**
   - Decide production default in `BookBoxScroll.tsx` (custom 2D sequence vs Three.js procedural WebGL), hide or gate the debug mode-toggle pill behind a dev flag, and respect `prefers-reduced-motion`.
   - Ensure Three.js geometries, materials, and `WebGLRenderer` are properly disposed on unmount to prevent GPU memory leaks.
 - [ ] **Codebase Hygiene**
-  - Audit unused components (e.g., `src/components/sections/HowItWorksSection.tsx`) and align package/brand naming (`openshelves` in `package.json` vs `BookNest` in `README.md` / `index.html`).
+  - Audit unused components (e.g., `src/components/sections/HowItWorksSection.tsx`) and align package/brand naming (`openshelves` in `package.json` vs `OpenShelves` in `README.md` / `index.html`).
 
 ---
 

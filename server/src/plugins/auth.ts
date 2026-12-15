@@ -34,9 +34,9 @@ declare module 'fastify' {
   }
 }
 
-export const SESSION_COOKIE = `${config.cookiePrefix}booknest_sid`;
-export const READER_COOKIE = `${config.cookiePrefix}booknest_rid`;
-export const CSRF_COOKIE = `${config.cookiePrefix}booknest_csrf`;
+export const SESSION_COOKIE = `${config.cookiePrefix}openshelves_sid`;
+export const READER_COOKIE = `${config.cookiePrefix}openshelves_rid`;
+export const CSRF_COOKIE = `${config.cookiePrefix}openshelves_csrf`;
 const READER_ABSOLUTE_MS = 30 * 24 * 3_600_000;
 const READER_IDLE_MS = 14 * 24 * 3_600_000;
 const PENDING_MS = 5 * 60_000;

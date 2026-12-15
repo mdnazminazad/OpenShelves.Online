@@ -174,7 +174,7 @@ describe('remembering the place', () => {
     expect(localProgress.get(s, 'saga-1', 20)).toBe(7);
     expect(localProgress.get(s, 'saga-1', 5)).toBeNull(); // the comic has since lost pages
     expect(localProgress.get(s, 'other', 20)).toBeNull();
-    s.setItem('booknest:comic:bad:page', 'abc');
+    s.setItem('openshelves:comic:bad:page', 'abc');
     expect(localProgress.get(s, 'bad', 20)).toBeNull();
     localProgress.clear(s, 'saga-1');
     expect(localProgress.get(s, 'saga-1', 20)).toBeNull();
@@ -187,9 +187,9 @@ describe('remembering the place', () => {
     expect(localBookmarks.toggle(s, 'x', 9, 20)).toEqual([3]);
     expect(localBookmarks.list(s, 'x', 5)).toEqual([3]);
     expect(localBookmarks.list(s, 'x', 2)).toEqual([]);
-    s.setItem('booknest:comic:bad:bookmarks', '{not json');
+    s.setItem('openshelves:comic:bad:bookmarks', '{not json');
     expect(localBookmarks.list(s, 'bad', 20)).toEqual([]);
-    s.setItem('booknest:comic:odd:bookmarks', JSON.stringify([2, 2, 'a', 99, 4.5, 1]));
+    s.setItem('openshelves:comic:odd:bookmarks', JSON.stringify([2, 2, 'a', 99, 4.5, 1]));
     expect(localBookmarks.list(s, 'odd', 20)).toEqual([1, 2]);
   });
 

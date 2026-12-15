@@ -20,10 +20,10 @@ export const cx = (...parts: Array<string | false | null | undefined>) => parts.
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-[#1d1d1f] text-white hover:bg-black',
-  secondary: 'bg-white text-[#1d1d1f] border border-[#d2d2d7] hover:bg-[#f5f5f7]',
-  danger: 'bg-[#b3261e] text-white hover:bg-[#8c1d18]',
-  ghost: 'text-[#1d1d1f] hover:bg-black/5',
+  primary: 'adm-btn adm-btn-solid',
+  secondary: 'adm-btn',
+  danger: 'adm-btn adm-btn-danger',
+  ghost: 'adm-btn adm-btn-ghost',
 };
 
 export function Button({
@@ -41,8 +41,8 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a58ca] disabled:opacity-50 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold cursor-pointer',
+        'disabled:cursor-not-allowed',
         VARIANTS[variant],
         className,
       )}
@@ -57,7 +57,7 @@ export function Spinner({ small }: { small?: boolean }) {
   return (
     <span
       role="presentation"
-      className={cx('inline-block rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin', small ? 'h-3.5 w-3.5' : 'h-6 w-6')}
+      className={cx('inline-block rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin', small ? 'h-3.5 w-3.5' : 'h-6 w-6 text-[var(--a-jade-ink)]')}
     />
   );
 }
@@ -78,18 +78,18 @@ export function Field({ label, error, hint, required, children, className }: Fie
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-[#1d1d1f]">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-[var(--a-ink)]">
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}
       {hint && !error && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-[#6e6e73]">
+        <p id={`${id}-hint`} className="mt-1.5 px-1 text-xs text-[var(--a-ink2)]">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs font-medium text-[#b3261e]">
+        <p id={`${id}-error`} className="mt-1.5 px-1 text-xs font-semibold text-[var(--a-bad)]">
           {error}
         </p>
       )}
@@ -97,9 +97,9 @@ export function Field({ label, error, hint, required, children, className }: Fie
   );
 }
 
-const control =
-  'w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#1d1d1f] placeholder:text-[#8a8a8f] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0a58ca] disabled:bg-[#f0f0f2] disabled:text-[#6e6e73]';
-const border = (invalid: boolean) => (invalid ? 'border-[#b3261e]' : 'border-[#d2d2d7]');
+// the sunken "well" look (and its focus ring) comes from admin.css; here only the size
+const control = 'w-full px-4 py-2.5 text-sm';
+const border = (_invalid: boolean) => '';
 
 export function TextInput({ label, error, hint, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string }) {
   return (
@@ -144,36 +144,37 @@ export function SelectInput({
 
 export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'green' | 'amber' | 'red' | 'blue'; children: ReactNode }) {
   const tones = {
-    neutral: 'bg-[#ededf0] text-[#3a3a3c]',
-    green: 'bg-[#dff3e4] text-[#14532d]',
-    amber: 'bg-[#fdf0d0] text-[#7a4a00]',
-    red: 'bg-[#fde2e0] text-[#8c1d18]',
-    blue: 'bg-[#dbe8fb] text-[#0b3d91]',
+    neutral: 'adm-badge',
+    green: 'adm-badge adm-badge-green',
+    amber: 'adm-badge adm-badge-amber',
+    red: 'adm-badge adm-badge-red',
+    blue: 'adm-badge adm-badge-blue',
   };
-  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', tones[tone])}>{children}</span>;
+  return <span className={tones[tone]}>{children}</span>;
 }
 
 export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section {...rest} className={cx('rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(29,29,31,0.05)]', className)}>
+    <section {...rest} className={cx('adm-plate p-5 sm:p-6', className)}>
       {children}
     </section>
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: string; actions?: ReactNode; eyebrow?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   // move focus to the heading on navigation so screen-reader users hear where they are
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
   }, [title]);
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <header className="mb-7 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-[#1d1d1f] outline-none sm:text-3xl">
+        {eyebrow && <span className="adm-eyebrow mb-3">{eyebrow}</span>}
+        <h1 ref={ref} tabIndex={-1} className="text-[1.9rem] leading-[1.1] outline-none sm:text-[2.5rem]">
           {title}
         </h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-[#6e6e73]">{description}</p>}
+        {description && <p className="mt-2.5 max-w-2xl text-[0.95rem] text-[var(--a-ink2)]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -183,7 +184,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const message = error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'Something went wrong.';
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#f1b8b4] bg-[#fdf0ef] px-4 py-3 text-sm text-[#8c1d18]">
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--a-bad-line)] bg-[var(--a-bad-bg)] px-5 py-3.5 text-sm text-[var(--a-bad)]">
       <span>{message}</span>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry} className="py-1">
@@ -196,7 +197,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div role="status" className="flex items-center gap-3 py-10 text-sm text-[#6e6e73]">
+    <div role="status" className="flex items-center gap-3 py-10 text-sm text-[var(--a-ink2)]">
       <Spinner />
       {label}
     </div>
@@ -205,9 +206,9 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#d2d2d7] px-6 py-12 text-center">
-      <p className="font-medium text-[#1d1d1f]">{title}</p>
-      {children && <div className="mt-1 text-sm text-[#6e6e73]">{children}</div>}
+    <div className="rounded-[24px] border border-dashed border-[var(--a-line)] px-6 py-12 text-center">
+      <p className="font-semibold text-[var(--a-ink)]">{title}</p>
+      {children && <div className="mt-1 text-sm text-[var(--a-ink2)]">{children}</div>}
     </div>
   );
 }
@@ -217,7 +218,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
-    <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-[#6e6e73]">
+    <nav aria-label="Pagination" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--a-ink2)]">
       <p aria-live="polite">
         {from}–{to} of {total}
       </p>
@@ -271,13 +272,14 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(92vw,26rem)] rounded-2xl p-0 shadow-2xl backdrop:bg-black/40"
+      className="adm-plate m-auto w-[min(92vw,26rem)] p-0 text-[var(--a-ink)] backdrop:bg-[#232d3c]/35 backdrop:backdrop-blur-sm"
+      style={{ borderRadius: 30 }}
     >
-      <div className="p-6">
-        <h2 id={titleId} className="text-lg font-semibold text-[#1d1d1f]">
+      <div className="p-7">
+        <h2 id={titleId} className="text-xl">
           {title}
         </h2>
-        <div className="mt-2 text-sm text-[#3a3a3c]">{children}</div>
+        <div className="mt-2.5 text-sm text-[var(--a-ink)]">{children}</div>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             Cancel
@@ -311,7 +313,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={cx('pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg', t.tone === 'success' ? 'bg-[#1d1d1f]' : 'bg-[#b3261e]')}
+            className={cx('pointer-events-auto rounded-2xl px-5 py-3 text-sm font-medium text-white shadow-[0_18px_30px_-14px_rgba(35,45,60,0.7)]', t.tone === 'success' ? 'bg-[var(--a-ink)]' : 'bg-[var(--a-bad)]')}
           >
             {t.text}
           </div>

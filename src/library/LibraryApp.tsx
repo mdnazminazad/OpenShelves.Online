@@ -57,7 +57,7 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
 
   const ctx = listing.status === 'ready' ? listing.data.context : null;
   const heading = q ? `Results for “${q}”` : ctx ? (ctx.type === 'tag' ? `#${ctx.name}` : ctx.type === 'author' ? ctx.name : ctx.name) : 'The library';
-  const intro = ctx?.type === 'author' ? (ctx.description ?? 'Every book by this author in the library.') : ctx?.description ?? (q ? undefined : 'Browse every title in the BookNest library: search by title, author or ISBN, or explore by category.');
+  const intro = ctx?.type === 'author' ? (ctx.description ?? 'Every book by this author in the library.') : ctx?.description ?? (q ? undefined : 'Browse every title in the OpenShelves library: search by title, author or ISBN, or explore by category.');
   const base = ctx && !q ? path : '/library';
   const href = (p: number) => {
     const next = new URLSearchParams();
@@ -68,8 +68,8 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
   };
 
   useSeo({
-    title: q ? `Search: ${q} · BookNest library` : ctx ? `${ctx.type === 'author' ? `Books by ${ctx.name}` : ctx.type === 'tag' ? `#${ctx.name} books` : `${ctx.name} books`}${page > 1 ? ` (page ${page})` : ''} · BookNest` : `Browse the library${page > 1 ? ` (page ${page})` : ''} · BookNest`,
-    description: clip(intro ?? 'Search and browse the BookNest library of curated books.'),
+    title: q ? `Search: ${q} · OpenShelves library` : ctx ? `${ctx.type === 'author' ? `Books by ${ctx.name}` : ctx.type === 'tag' ? `#${ctx.name} books` : `${ctx.name} books`}${page > 1 ? ` (page ${page})` : ''} · OpenShelves` : `Browse the library${page > 1 ? ` (page ${page})` : ''} · OpenShelves`,
+    description: clip(intro ?? 'Search and browse the OpenShelves library of curated books.'),
     path: `${base}${page > 1 ? `?page=${page}` : ''}`,
     noindex: Boolean(q) || sort !== 'newest',
     jsonLd: ctx ? breadcrumbJsonLd([{ name: 'Library', path: '/library' }, { name: ctx.name, path }]) : null,
@@ -210,14 +210,14 @@ function BookPage({ slug }: { slug: string }) {
   useSeo(
     book
       ? {
-          title: book.metaTitle || `${book.title}${book.authors.length ? ` by ${book.authors.map((a) => a.name).join(', ')}` : ''} · BookNest`,
+          title: book.metaTitle || `${book.title}${book.authors.length ? ` by ${book.authors.map((a) => a.name).join(', ')}` : ''} · OpenShelves`,
           description: clip(book.metaDescription || book.shortDescription || book.description),
           image: book.coverUrl,
           type: 'book',
           path: `/books/${book.slug}`,
           jsonLd: [bookJsonLd(book), breadcrumbJsonLd([{ name: 'Library', path: '/library' }, ...(book.category ? [{ name: book.category.name, path: `/library/category/${book.category.slug}` }] : []), { name: book.title, path: `/books/${book.slug}` }])],
         }
-      : { title: state.status === 'notfound' ? 'Book not found · BookNest' : 'Loading… · BookNest', noindex: true, description: 'This book could not be found.' },
+      : { title: state.status === 'notfound' ? 'Book not found · OpenShelves' : 'Loading… · OpenShelves', noindex: true, description: 'This book could not be found.' },
   );
 
   if (state.status === 'loading') return <p className="py-24 text-center text-[#6e6e73]">Loading…</p>;

@@ -1,4 +1,4 @@
-# BookNest (`openshelves`) — Reverse-Engineered Codebase Specification
+# OpenShelves (`openshelves`) — Reverse-Engineered Codebase Specification
 
 This document describes the architecture, rendering mechanics, user flows, data contracts, and edge behaviors inferred directly from the current codebase in `c:\Users\RCL\Documents\OpenShelves`.
 
@@ -6,7 +6,7 @@ This document describes the architecture, rendering mechanics, user flows, data 
 
 ## 1. Boot Sequence & Application Entry
 
-1. **`index.html`** configures dark mode (`class="dark scroll-smooth"`), loads Google Fonts (`Bricolage Grotesque` and `Inter`), sets BookNest SEO/Open Graph metadata, and mounts `#root` via `/src/main.tsx`.
+1. **`index.html`** configures dark mode (`class="dark scroll-smooth"`), loads Google Fonts (`Bricolage Grotesque` and `Inter`), sets OpenShelves SEO/Open Graph metadata, and mounts `#root` via `/src/main.tsx`.
 2. **`src/main.tsx`** imports `./index.css` and renders `<App />` inside `<React.StrictMode>`.
 3. **`src/App.tsx`** acts as the single-page state coordinator:
    - `isOnboardingOpen: boolean` — controls `OnboardingModal` visibility.
@@ -94,7 +94,7 @@ App (src/App.tsx)
    - **Step 4 (Shipping & Confirmation):** Collects shipping fields (prefilled with sample `Jane Doe` values) and calls `createSubscription(...)`. On resolve, sets `isSuccess = true` and triggers `canvas-confetti`. `"Explore Dashboard"` currently resets modal state (`step = 1`, `isSuccess = false`) and closes the modal.
 4. **Community & FAQ (`CommunitySection.tsx`, `FAQSection.tsx`, `Footer.tsx`):**
    - `CommunitySection` renders 5 static press marks, 3 testimonials, and 4 highlight stats (`450k+`, `98.4%`, `45+`, `4.9/5`).
-   - `FAQSection` implements a single-open accordion over `FAQ_DATA` (`openId` defaults to `'faq-1'`) and a `mailto:support@booknest.club` button.
+   - `FAQSection` implements a single-open accordion over `FAQ_DATA` (`openId` defaults to `'faq-1'`) and a `mailto:support@openshelves.online` button.
    - `Footer` renders links and an unsubmitted newsletter email input.
 
 ---
@@ -104,16 +104,16 @@ App (src/App.tsx)
 ### 5.1 Base Client (`src/api/client.ts`)
 - `API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'`
 - `ApiResponse<T>`: `{ success: boolean; data?: T; message?: string; error?: string }`
-- `apiRequest<T>(endpoint, options)`: Sends JSON `fetch` with `Authorization: Bearer <localStorage 'booknest_token'>`.
+- `apiRequest<T>(endpoint, options)`: Sends JSON `fetch` with `Authorization: Bearer <localStorage 'openshelves_token'>`.
 
 ### 5.2 Entity Interfaces & Stub Functions
 
 | Module | Interfaces | Stub Functions & Behavior | LocalStorage / Mock Data |
 | :--- | :--- | :--- | :--- |
-| `src/api/auth.ts` | `User`, `AuthResponse` | `register()`, `login()`, `logout()`, `getCurrentUser()` | `booknest_token`, `booknest_user` |
+| `src/api/auth.ts` | `User`, `AuthResponse` | `register()`, `login()`, `logout()`, `getCurrentUser()` | `openshelves_token`, `openshelves_user` |
 | `src/api/books.ts` | `Book` (`7` genres) | `getBooks(genre?)`, `getBookById(id)` | `MOCK_BOOKS` (`8` items) |
 | `src/api/plans.ts` | `SubscriptionPlan` | `getPlans()`, `getPlanById(planId)` | `MOCK_PLANS` (`3` tiers: `$18/$15`, `$32/$27`, `$44/$37`) |
-| `src/api/subscription.ts` | `Subscription`, `CreateSubscriptionPayload` | `createSubscription()`, `updateSubscription()`, `pauseSubscription()`, `resumeSubscription()`, `cancelSubscription()` | `booknest_active_subscription` |
+| `src/api/subscription.ts` | `Subscription`, `CreateSubscriptionPayload` | `createSubscription()`, `updateSubscription()`, `pauseSubscription()`, `resumeSubscription()`, `cancelSubscription()` | `openshelves_active_subscription` |
 | `src/api/orders.ts` | `Order`, `OrderItem` | `getOrders()`, `getOrderById(id)` | `MOCK_ORDERS` (`1` shipped order `BN-2026-0801`) |
 | `src/data/faqData.ts` | `FAQItem` | Static export `FAQ_DATA` | `6` FAQs (`Billing`, `Account`, `Shipping`, `Books`) |
 

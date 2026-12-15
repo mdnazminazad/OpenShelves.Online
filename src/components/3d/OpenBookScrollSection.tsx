@@ -187,7 +187,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                           <Sparkles className="w-4 h-4 opacity-80" />
                         </div>
                         <div>
-                          <p className="text-3xl font-medium tracking-tight">booknest.</p>
+                          <p className="text-3xl font-medium tracking-tight">openshelves.</p>
                           <p className="text-xs opacity-75 mt-1">
                             Finish: {activeSwatch.label} · Foil embossed hardcover box
                           </p>

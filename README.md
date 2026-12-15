@@ -1,6 +1,6 @@
-# BookNest — 3D Scroll Landing & Subscription Club
+# OpenShelves — 3D Scroll Landing & Subscription Club
 
-BookNest is an editorial, playful, and high-end marketing + onboarding experience for a book subscription club. It features a sticky **3D scroll-driven animation sequence** where a stylized book box opens and books lift out as the user scrolls down the page.
+OpenShelves is an editorial, playful, and high-end marketing + onboarding experience for a book subscription club. It features a sticky **3D scroll-driven animation sequence** where a stylized book box opens and books lift out as the user scrolls down the page.
 
 ---
 
@@ -59,7 +59,7 @@ public/
 1. Render your 3D box opening animation in Blender / Cinema 4D / Maya as a 60-frame image sequence.
 2. Export as `.webp` or `.png` with background color `#0F1226`.
 3. Save the exported images in `public/box-open-sequence/` named sequentially: `frame_000.webp` through `frame_059.webp`.
-4. *Note*: If local WebP sequence files are absent or loading, **BookNest automatically runs a built-in Three.js WebGL procedural renderer** so the 3D animation works flawlessly right out of the box!
+4. *Note*: If local WebP sequence files are absent or loading, **OpenShelves automatically runs a built-in Three.js WebGL procedural renderer** so the 3D animation works flawlessly right out of the box!
 
 ---
 
@@ -109,4 +109,4 @@ src/api/
 
 ## 📄 License
 
-MIT © BookNest Club Inc.
+MIT © OpenShelves Club Inc.
