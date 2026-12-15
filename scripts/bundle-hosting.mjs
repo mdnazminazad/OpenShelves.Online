@@ -117,7 +117,7 @@ SMTP_PASS=CHANGE_ME
 MAIL_FROM=OpenShelves <no-reply@openshelves.online>
 
 # AUTO_MIGRATE builds the database tables on start-up and later applies only the NEW ones after an update. Leave it true.
-# INITIAL_ADMIN_* creates your first Super Admin, and only while there are no users yet.
+# INITIAL_ADMIN_* creates a Super Admin if nobody has that email yet (an existing account is never changed).
 # After you have signed in once, delete the three INITIAL_ADMIN lines (they hold a password).
 AUTO_MIGRATE=true
 INITIAL_ADMIN_EMAIL=

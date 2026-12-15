@@ -33,7 +33,7 @@ const schema = z
     SITE_DIR: z.string().default(''),
     // apply database migrations when the server starts (for hosting without a terminal)
     AUTO_MIGRATE: bool,
-    // creates the first Super Admin on start-up, only while there are no users at all. Remove these three once you can sign in.
+    // creates a Super Admin on start-up if nobody has that email yet (an existing account is never changed). Remove these three once you can sign in.
     INITIAL_ADMIN_EMAIL: z.string().default(''),
     INITIAL_ADMIN_NAME: z.string().default('Admin'),
     INITIAL_ADMIN_PASSWORD: z.string().default(''),
