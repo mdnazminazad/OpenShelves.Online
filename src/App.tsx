@@ -3,6 +3,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { CoverSwirl } from './components/3d/CoverSwirl';
 import { useHeroVisuals } from './visuals/useHeroVisuals';
+import { useSeo } from './library/seo';
 import { HomepageProvider, useHomepage } from './homepage/HomepageProvider';
 import { AnnouncementBar, BannerBlock, FeaturedBooksSection, PreviewBar, PromoCardsSection } from './homepage/blocks';
 import { HeroSection } from './components/sections/HeroSection';
@@ -28,6 +29,15 @@ function HomePage() {
   // the floating covers come from the admin's Homepage Visuals (or the built-in design)
   const visuals = useHeroVisuals();
   const { content, ready: contentReady } = useHomepage();
+  // the home page's own head (this also resets what a book or comic page set when the visitor comes back here), and the FAQ as
+  // structured data, taken from the same admin-edited questions the page shows
+  const faqs = content.faq.filter((x) => x.enabled && x.question.trim() && x.answer.trim());
+  useSeo({
+    title: 'OpenShelves — Stories curated, delivered in motion',
+    description: 'Monthly hardcover book boxes picked to your taste: choose up to 3 curated titles each month, delivered to your door. Browse the free library and read comics online.',
+    path: '/',
+    jsonLd: faqs.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) } : null,
+  });
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [inspectedBook, setInspectedBook] = useState<Book | null>(null);
   const [selectedBooks, setSelectedBooks] = useState<Book[]>([]);
@@ -82,7 +92,7 @@ function HomePage() {
 
       {/* Hero: covers swirl around the headline, then gather into a ring */}
       {visuals.ready && contentReady ? (
-        <CoverSwirl key={visuals.version} cards={visuals.cards} quick={visuals.preview}>
+        <CoverSwirl key={visuals.version} cards={visuals.cards} labels={visuals.labels} quick={visuals.preview}>
           <HeroSection onStartSubscription={() => handleOpenOnboarding()} />
         </CoverSwirl>
       ) : (

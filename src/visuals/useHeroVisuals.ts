@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { API_ORIGIN } from '../lib/apiOrigin';
 import { heroCardsFor, type HeroCardConfig } from '../data/heroCards';
 import { toHeroCards } from './heroConfig';
+import { loadHomeLibrary, withUploadedCovers, type HomeLibrary } from './homeLibrary';
 import type { VisualConfig } from './types';
 
 const CACHE_KEY = 'openshelves.visuals.v1';
@@ -46,6 +47,9 @@ export function useHeroVisuals() {
   const [config, setConfig] = useState<VisualConfig | null>(null);
   const [ready, setReady] = useState(false);
   const [version, setVersion] = useState(0);
+  // uploaded books: their covers swirl instead of the demo ones (the editor's own preview keeps showing exactly what is being edited)
+  const [library, setLibrary] = useState<HomeLibrary | null>(null);
+  const [libraryReady, setLibraryReady] = useState(preview);
   const width = useRef(typeof window === 'undefined' ? 1440 : window.innerWidth);
 
   useEffect(() => {
@@ -103,6 +107,23 @@ export function useHeroVisuals() {
     };
   }, [preview, pagePreview]);
 
-  const cards: HeroCardConfig[] | undefined = useMemo(() => (config ? toHeroCards(config, width.current) : undefined), [config]);
-  return { ready, preview: preview || pagePreview, version, cards: cards ?? (ready ? heroCardsFor(width.current) : undefined) };
+  useEffect(() => {
+    if (preview) return;
+    let live = true;
+    loadHomeLibrary()
+      .then((l) => live && setLibrary(l))
+      .catch(() => undefined)
+      .finally(() => live && setLibraryReady(true));
+    return () => {
+      live = false;
+    };
+  }, [preview]);
+
+  const cards: HeroCardConfig[] | undefined = useMemo(() => {
+    const base = config ? toHeroCards(config, width.current) : ready ? heroCardsFor(width.current) : undefined;
+    return base && library && !preview ? withUploadedCovers(base, library.covers) : base;
+  }, [config, ready, library, preview]);
+  // names for the scene's formations: the library's own categories, when it has any
+  const labels = library && !preview && library.categories.length ? library.categories : undefined;
+  return { ready: ready && libraryReady, preview: preview || pagePreview, version, cards, labels };
 }

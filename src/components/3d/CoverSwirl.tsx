@@ -205,9 +205,12 @@ export const CoverSwirl: React.FC<{
   children?: React.ReactNode;
   /** the floating cards; the built-in list when omitted (see useHeroVisuals) */
   cards?: HeroCardConfig[];
+  /** names listed beside the formations (the library's categories); the built-in names when omitted */
+  labels?: string[];
   /** skip the loader and play a short intro: used by the admin's live preview */
   quick?: boolean;
-}> = ({ children, cards: cardList, quick = false }) => {
+}> = ({ children, cards: cardList, labels, quick = false }) => {
+  const names = labels && labels.length ? labels.slice(0, 6) : FORM_LABELS;
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -839,8 +842,10 @@ export const CoverSwirl: React.FC<{
         listRef.current.style.visibility = show < 0.01 ? 'hidden' : 'visible';
         if (lastActive !== activeForm) {
           lastActive = activeForm;
+          // the six formations are shared out over however many names there are (usually six, fewer for a small library)
+          const shown = Math.min(names.length - 1, Math.floor((activeForm * names.length) / FORMS));
           listRef.current.querySelectorAll('[data-form]').forEach((el, k) => {
-            el.setAttribute('data-active', String(k === activeForm));
+            el.setAttribute('data-active', String(k === shown));
           });
         }
         const pos = f / (FORMS - 1);
@@ -942,7 +947,7 @@ export const CoverSwirl: React.FC<{
             ))}
           </div>
           <ul className="flex flex-col">
-            {FORM_LABELS.map((label) => (
+            {names.map((label) => (
               <li
                 key={label}
                 data-form
