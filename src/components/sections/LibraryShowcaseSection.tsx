@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
@@ -37,7 +37,7 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
     let shown = -1;
     let last = performance.now();
     const mouse = { x: -9999, y: -9999, vx: 0, vy: 0, px: -9999, py: -9999 };
-    const smear = MOCK_BOOKS.map(() => 0);
+    const smear = HOME_BOOKS.map(() => 0);
 
     const onMove = (e: PointerEvent) => {
       mouse.x = e.clientX;
@@ -151,7 +151,7 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
             className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 will-change-transform"
             style={{ transformStyle: 'preserve-3d', transform: 'rotateY(28deg) rotateX(16deg)' }}
           >
-            {MOCK_BOOKS.map((book, idx) => (
+            {HOME_BOOKS.map((book, idx) => (
               <button
                 key={book.id}
                 ref={(el) => {

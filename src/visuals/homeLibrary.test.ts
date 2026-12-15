@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { heroCardsFor, type HeroCardConfig } from '../data/heroCards';
-import { withUploadedCovers } from './homeLibrary';
+import { DEMO_BOOKS, HOME_BOOKS, homeGenres, homeState, pickSampleGenres, setHomeBooks } from '../api/books';
+import type { PublicBook } from '../library/types';
+import { toHomeBook, withUploadedCovers } from './homeLibrary';
 
 const card = (image: string, extra: Partial<HeroCardConfig> = {}): HeroCardConfig => ({ image, shape: 'square', size: 1, path: 'burst', speed: 1, screens: 'all', ...extra });
 
@@ -37,5 +39,32 @@ describe('uploaded covers in the opening scene', () => {
   it('works with a single uploaded book', () => {
     const out = withUploadedCovers(heroCardsFor(1440), ['https://x.test/only']);
     expect(out.every((c) => c.image === 'https://x.test/only')).toBe(true);
+  });
+});
+
+describe('uploaded books on the rest of the home page', () => {
+  const pub = (over: Partial<PublicBook>): PublicBook => ({ id: 'id', slug: 's', title: 'T', shortDescription: null, description: null, authors: [], category: null, tags: [], language: 'English', publisher: null, publishedYear: null, isbn: null, pages: null, readingLevel: null, formats: [], price: null, currency: 'USD', availability: 'available', status: 'published', featured: false, rating: null, coverUrl: '/api/v1/media/m1/full', thumbUrl: null, links: [], files: [], metaTitle: null, metaDescription: null, createdAt: '', updatedAt: '', ...over });
+
+  it('maps a public book, keeping missing values missing instead of inventing them', () => {
+    const b = toHomeBook(pub({ title: 'Lantern', authors: [{ name: 'Mira', slug: 'mira' }, { name: 'Tom', slug: null }], category: { name: 'Cosy', slug: 'cosy' }, shortDescription: ' A blurb. ', featured: true }));
+    expect(b).toMatchObject({ title: 'Lantern', author: 'Mira, Tom', genre: 'Cosy', blurb: 'A blurb.', rating: null, pages: null, publishYear: null, badge: 'Featured' });
+    expect(b.coverImage).toContain('/api/v1/media/m1/full');
+    expect(toHomeBook(pub({})).author).toBe('Unknown author');
+    expect(toHomeBook(pub({ status: 'coming_soon' })).badge).toBe('Coming soon');
+  });
+
+  it('swaps the shelf in place, falls back to the demo for an empty list, and offers the real categories', () => {
+    expect(homeState.demo).toBe(true);
+    expect(homeGenres()).toContain('Fantasy'); // the demo's seven
+    setHomeBooks([]);
+    expect(homeState.demo).toBe(true);
+    expect(HOME_BOOKS.length).toBe(DEMO_BOOKS.length);
+    const ref = HOME_BOOKS;
+    setHomeBooks([toHomeBook(pub({ id: 'a', category: { name: 'Cosy', slug: 'c' } })), toHomeBook(pub({ id: 'b', category: { name: 'Cosy', slug: 'c' } })), toHomeBook(pub({ id: 'c', category: { name: 'Odd', slug: 'o' } }))]);
+    expect(HOME_BOOKS).toBe(ref); // the same array, so sections that already imported it see the change
+    expect(HOME_BOOKS.map((x) => x.id)).toEqual(['a', 'b', 'c']);
+    expect(homeState.demo).toBe(false);
+    expect(homeGenres()).toEqual(['Cosy', 'Odd']); // the biggest first
+    expect(pickSampleGenres(['Fiction'])).toEqual(['Cosy', 'Odd']);
   });
 });

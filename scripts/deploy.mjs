@@ -312,6 +312,7 @@ async function main() {
   if (STAGING) markStagingBuild();
 
   if (STAGING) console.log('\n2/4 Staging: nothing is committed or pushed.');
+  else if (process.argv.includes('--no-git')) console.log('\n2/4 --no-git: nothing is committed or pushed.');
   else commitAndPush();
 
   console.log(`\n3/4 Uploading dist/ to the ${STAGING ? 'STAGING' : 'live'} server...`);

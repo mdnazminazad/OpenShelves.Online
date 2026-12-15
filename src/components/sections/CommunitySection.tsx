@@ -2,7 +2,7 @@ import React, { useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Star } from 'lucide-react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { MOCK_PLANS } from '../../api/plans';
 import { communityHandoff, coverAway, curatorHandoff, faqHandoff } from './coverHandoffs';
@@ -44,12 +44,12 @@ export const CommunitySection: React.FC = () => {
   const flight = useSyncExternalStore(communityHandoff.subscribe, communityHandoff.get);
   const onward = useSyncExternalStore(faqHandoff.subscribe, faqHandoff.get);
   const picks = curator.ids
-    .map((id) => MOCK_BOOKS.find((b) => b.id === id))
+    .map((id) => HOME_BOOKS.find((b) => b.id === id))
     .filter((b): b is Book => b !== undefined);
   const picksPlan = MOCK_PLANS.find((p) => p.bookCount === picks.length);
   const picksReader = testimonials.find((t) => t.plan === picksPlan?.name);
   // the others from the back of the list, so these readers' boxes differ from the plans' above
-  const others = MOCK_BOOKS.filter((b) => !curator.ids.includes(b.id)).reverse();
+  const others = HOME_BOOKS.filter((b) => !curator.ids.includes(b.id)).reverse();
   const boxes: Record<string, Book[]> = {};
   let used = 0;
   for (const t of testimonials) {

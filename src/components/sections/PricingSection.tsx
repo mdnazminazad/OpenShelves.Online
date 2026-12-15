@@ -2,7 +2,7 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { MOCK_PLANS } from '../../api/plans';
 import type { SubscriptionPlan } from '../../api/plans';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
@@ -38,10 +38,10 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
   const flight = useSyncExternalStore(pricingHandoff.subscribe, pricingHandoff.get);
   const onward = useSyncExternalStore(communityHandoff.subscribe, communityHandoff.get);
   const picks = curator.ids
-    .map((id) => MOCK_BOOKS.find((b) => b.id === id))
+    .map((id) => HOME_BOOKS.find((b) => b.id === id))
     .filter((b): b is Book => b !== undefined);
   const picksPlan = MOCK_PLANS.find((p) => p.bookCount === picks.length);
-  const others = MOCK_BOOKS.filter((b) => !curator.ids.includes(b.id));
+  const others = HOME_BOOKS.filter((b) => !curator.ids.includes(b.id));
   const boxes: Record<string, Book[]> = {};
   let used = 0;
   for (const plan of MOCK_PLANS) {

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Check, Plus } from 'lucide-react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS, homeGenres, homeState } from '../../api/books';
 import type { Book } from '../../api/books';
 import { AppRuler } from '../ui/AppRuler';
 import { fanHandoff, formationsHandoff } from './coverHandoffs';
@@ -13,7 +13,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** gentle at both ends, but leaves sooner than a cubic, so a cover doesn't ride up with the wall first */
 const smooth = (t: number) => t * t * (3 - 2 * t);
 /** the Library wall slot (data-lib-card) that shows this book */
-const wallSlotOf = (book: Book) => MOCK_BOOKS.findIndex((b) => b.id === book.id);
+const wallSlotOf = (book: Book) => HOME_BOOKS.findIndex((b) => b.id === book.id);
 
 // one class list for the stage covers and their in-flight copies, so the two look identical
 const STAGE_COVER =
@@ -25,7 +25,7 @@ interface GenreFormationsSectionProps {
   selectedBookIds: string[];
 }
 
-const FORMATION_GENRES: Array<{
+const DEMO_FORMATIONS: Array<{
   genre: Book['genre'];
   formation: string;
   tagline: string;
@@ -38,6 +38,16 @@ const FORMATION_GENRES: Array<{
   { genre: 'Non-fiction', formation: 'Grid', tagline: 'Narrative history & deep reportage' },
   { genre: 'Self-Help', formation: 'Reveal', tagline: 'Clarity, craft & deliberate living' },
 ];
+
+const FORMATION_NAMES = ['Ring', 'Carousel', 'Field', 'Trail', 'Roll', 'Grid', 'Reveal'];
+
+/** the demo shelf's seven genres, or the uploaded books' own categories (the biggest first), each with one of the formations */
+const FORMATION_GENRES: typeof DEMO_FORMATIONS = homeState.demo
+  ? DEMO_FORMATIONS
+  : homeGenres(7).map((genre, i) => {
+      const n = HOME_BOOKS.filter((b) => b.genre === genre).length;
+      return { genre, formation: FORMATION_NAMES[i % FORMATION_NAMES.length]!, tagline: `${n} ${n === 1 ? 'title' : 'titles'} on the shelf` };
+    });
 
 type StagePose = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
 
@@ -144,18 +154,18 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
   }, [manualOverride]);
 
   const activeConfig = FORMATION_GENRES[activeIdx];
-  const genreBooks = MOCK_BOOKS.filter(
+  const genreBooks = HOME_BOOKS.filter(
     (b) => b.genre.toLowerCase() === activeConfig.genre.toLowerCase()
   );
   const showcaseBooks =
     genreBooks.length >= 2
       ? genreBooks
-      : [...genreBooks, ...MOCK_BOOKS.filter((b) => b.genre !== activeConfig.genre)].slice(0, 3);
+      : [...genreBooks, ...HOME_BOOKS.filter((b) => b.genre !== activeConfig.genre)].slice(0, 3);
 
   // all covers, this genre first, so the same six slots morph from one formation to the next
-  const stageBooks = [...genreBooks, ...MOCK_BOOKS.filter((b) => !genreBooks.includes(b))].slice(0, 6);
+  const stageBooks = [...genreBooks, ...HOME_BOOKS.filter((b) => !genreBooks.includes(b))].slice(0, 6);
 
-  const progress = activeIdx / (FORMATION_GENRES.length - 1);
+  const progress = activeIdx / Math.max(1, FORMATION_GENRES.length - 1);
 
   /* ---- covers flying in from the Library wall, and on into the How-it-works panel ----
    * As this section scrolls up toward its pinned position, the stage's covers leave the Library wall

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS, homeGenres } from '../../api/books';
 import type { Book } from '../../api/books';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Star, Eye, Plus, Check } from 'lucide-react';
@@ -129,12 +129,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   const t = useSectionText('catalog');
   const [selectedGenre, setSelectedGenre] = useState<string>('All');
 
-  const genres = ['All', 'Fiction', 'Non-fiction', 'Romance', 'Thriller', 'Sci-Fi', 'Fantasy', 'Self-Help'];
+  const genres = ['All', ...homeGenres()];
 
   const filteredBooks =
     selectedGenre === 'All'
-      ? MOCK_BOOKS
-      : MOCK_BOOKS.filter((b) => b.genre.toLowerCase() === selectedGenre.toLowerCase());
+      ? HOME_BOOKS
+      : HOME_BOOKS.filter((b) => b.genre.toLowerCase() === selectedGenre.toLowerCase());
 
   /* ---- the Curator's matches flying on into the grid, and on down the page from there ----
    * Once the covers have settled in the Curator's result cards, scrolling on lifts them out again one
@@ -173,7 +173,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     let last = performance.now();
     let cs = -1; // eased progress of the flight in from the Curator
     const ls = LEGS.map(() => -1); // and of each leg on from the grid
-    const holds = MOCK_BOOKS.map(() => 0); // frames each cover stays up after it stops
+    const holds = HOME_BOOKS.map(() => 0); // frames each cover stays up after it stops
     let flyShown = false;
 
     // follow the scroll with a little lag, and settle exactly on it
@@ -257,7 +257,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       // each cover is drawn here while it travels (into the grid, or on along a leg), and for a
       // couple of frames after it reaches either end, so the section there (which shows its own copy
       // from its next frame) never blinks
-      const shown = MOCK_BOOKS.map((book, bi) => {
+      const shown = HOME_BOOKS.map((book, bi) => {
         if (!movers.includes(book.id)) {
           holds[bi] = 0;
           return false;
@@ -296,7 +296,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       });
 
       const n = movers.length;
-      MOCK_BOOKS.forEach((book, bi) => {
+      HOME_BOOKS.forEach((book, bi) => {
         const el = flyerRefs.current[bi];
         if (!el) return;
         const k = movers.indexOf(book.id);
@@ -480,10 +480,12 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
 
                     <div className="flex items-center justify-between text-xs mb-1.5">
                       <span className="font-medium text-[#6e6e73]">{book.genre}</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#1d1d1f] tabular-nums">
-                        <Star className="w-3.5 h-3.5 fill-[#1d1d1f]" />
-                        {book.rating}
-                      </span>
+                      {book.rating !== null && (
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#1d1d1f] tabular-nums">
+                          <Star className="w-3.5 h-3.5 fill-[#1d1d1f]" />
+                          {book.rating}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="font-heading font-semibold text-base text-[#1d1d1f] line-clamp-1">
@@ -496,7 +498,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-[#1d1d1f]/10 flex items-center justify-between text-[11px] text-[#6e6e73] tabular-nums">
-                    <span>{book.pages} pages</span>
+                    <span>{book.pages ? `${book.pages} pages` : ''}</span>
                     <span>{book.publishYear}</span>
                   </div>
                 </motion.div>
@@ -515,7 +517,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             className="fixed inset-0 z-[30] pointer-events-none"
             style={{ visibility: 'hidden' }}
           >
-            {MOCK_BOOKS.map((book, i) => (
+            {HOME_BOOKS.map((book, i) => (
               <div
                 key={book.id}
                 ref={(el) => {

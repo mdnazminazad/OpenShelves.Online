@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { shelfHandoff } from './coverHandoffs';
 import { useSectionText } from '../../homepage/HomepageProvider';
@@ -26,7 +26,7 @@ const WRAPS = [
 ];
 
 
-const BOOKS = MOCK_BOOKS.slice(0, 7);
+const BOOKS = HOME_BOOKS.slice(0, 7);
 
 const PANEL_LABELS = ['Taste · 7 picks', 'Inspect · 1 of 3', 'Wrap', 'Box · ready to ship'];
 

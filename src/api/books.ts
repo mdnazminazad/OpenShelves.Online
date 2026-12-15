@@ -1,24 +1,27 @@
 /**
- * Books API Stubs
- * 
- * Replace with real Node.js + MySQL API calls (e.g. SELECT * FROM books WHERE genre = ?).
+ * The books the home page shows (its covers, wall, catalog, curator, plans and so on).
+ *
+ * `HOME_BOOKS` starts as the demo shelf below. Before the home page's code loads, main.tsx asks the API for the books that have
+ * been uploaded (see visuals/homeLibrary.ts) and, when there are any with covers, `setHomeBooks` swaps them in, in place, so
+ * every section that reads the list sees the real library. With no uploaded books, or no answer in time, the demo shelf stays.
  */
 
 export interface Book {
   id: string;
   title: string;
   author: string;
-  genre: 'Fiction' | 'Non-fiction' | 'Romance' | 'Thriller' | 'Sci-Fi' | 'Fantasy' | 'Self-Help';
+  /** the book's category name (the demo shelf uses these seven; uploaded books bring their own) */
+  genre: string;
   blurb: string;
   coverImage: string;
-  rating: number;
-  pages: number;
-  publishYear: number;
+  /** null when the library has no value to show */
+  rating: number | null;
+  pages: number | null;
+  publishYear: number | null;
   accentColor?: string;
   badge?: string;
 }
-
-export const MOCK_BOOKS: Book[] = [
+export const DEMO_BOOKS: Book[] = [
   {
     id: 'book_1',
     title: 'The Starlight Archive',
@@ -120,19 +123,43 @@ export const MOCK_BOOKS: Book[] = [
   },
 ];
 
-// Replace with real Node.js + MySQL API calls
 export async function getBooks(genre?: string): Promise<Book[]> {
   console.log('[API Stub] Books: Fetching book catalog', { genre });
   await new Promise((resolve) => setTimeout(resolve, 300));
   if (!genre || genre === 'All') {
-    return MOCK_BOOKS;
+    return HOME_BOOKS;
   }
-  return MOCK_BOOKS.filter((b) => b.genre.toLowerCase() === genre.toLowerCase());
+  return HOME_BOOKS.filter((b) => b.genre.toLowerCase() === genre.toLowerCase());
 }
 
 // Replace with real Node.js + MySQL API calls
 export async function getBookById(id: string): Promise<Book | undefined> {
   console.log('[API Stub] Books: Fetching book by ID', id);
   await new Promise((resolve) => setTimeout(resolve, 200));
-  return MOCK_BOOKS.find((b) => b.id === id);
+  return HOME_BOOKS.find((b) => b.id === id);
 }
+
+/** the live list (see the top of this file) */
+export const HOME_BOOKS: Book[] = [...DEMO_BOOKS];
+/** true until uploaded books replace the demo shelf */
+export const homeState = { demo: true };
+
+/** replaces the demo shelf with uploaded books; an empty list leaves the demo as it is */
+export function setHomeBooks(books: Book[]) {
+  if (!books.length) return;
+  HOME_BOOKS.splice(0, HOME_BOOKS.length, ...books);
+  homeState.demo = false;
+}
+
+const DEMO_GENRES = ['Fiction', 'Non-fiction', 'Romance', 'Thriller', 'Sci-Fi', 'Fantasy', 'Self-Help'];
+
+/** the categories to offer as filters and chips: the demo's seven, or the uploaded books' own, the biggest first */
+export function homeGenres(max = 8): string[] {
+  if (homeState.demo) return DEMO_GENRES;
+  const count = new Map<string, number>();
+  for (const b of HOME_BOOKS) count.set(b.genre, (count.get(b.genre) ?? 0) + 1);
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max).map(([g]) => g);
+}
+
+/** decorative sample chips: the demo's own order, or the real categories */
+export const pickSampleGenres = (demoOrder: string[], max = 6) => (homeState.demo ? demoOrder : homeGenres(max));

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { catalogHandoff, curatorHandoff, curatorLanding, fanHandoff, inspectHandoff } from './coverHandoffs';
 import { centreOf, clamp, curatorThumb, flight, lerp, smooth } from './coverFlight';
@@ -21,7 +21,7 @@ const MODES: Array<{ id: InspectMode; label: string; defaultAmount: number }> = 
   { id: 'fan', label: 'Fan', defaultAmount: 175 },
 ];
 
-const STAGE_BOOKS = MOCK_BOOKS.slice(0, 4);
+const STAGE_BOOKS = HOME_BOOKS.slice(0, 4);
 const STAGE_IDS = STAGE_BOOKS.map((b) => b.id);
 
 // one look for the stage's cards and their in-flight copies, so the two match exactly on landing

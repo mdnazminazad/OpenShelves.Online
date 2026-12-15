@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS, homeGenres, homeState } from '../../api/books';
 import type { Book } from '../../api/books';
 import { MOCK_PLANS } from '../../api/plans';
 import type { SubscriptionPlan } from '../../api/plans';
@@ -25,11 +25,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   initialSelectedBooks = [],
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [selectedGenres, setSelectedGenres] = useState<string[]>(['Fiction', 'Fantasy']);
+  const [selectedGenres, setSelectedGenres] = useState<string[]>(homeState.demo ? ['Fiction', 'Fantasy'] : homeGenres().slice(0, 2));
   const [readingGoal, setReadingGoal] = useState<string>('2 books / month');
 
   const [selectedBooks, setSelectedBooks] = useState<Book[]>(
-    initialSelectedBooks.length > 0 ? initialSelectedBooks : [MOCK_BOOKS[0], MOCK_BOOKS[1]]
+    initialSelectedBooks.length > 0 ? initialSelectedBooks : HOME_BOOKS.slice(0, 2)
   );
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>(initialPlan || MOCK_PLANS[1]);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(initialBillingCycle);
@@ -112,15 +112,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     onClose();
   };
 
-  const sampleQuizGenres = [
-    'Fiction',
-    'Non-fiction',
-    'Romance',
-    'Thriller',
-    'Sci-Fi',
-    'Fantasy',
-    'Self-Help',
-  ];
+  const sampleQuizGenres = homeGenres();
 
   return (
     <Modal isOpen={isOpen} onClose={resetAndClose} maxWidth="xl">
@@ -258,7 +250,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-1">
-                {MOCK_BOOKS.map((book) => {
+                {HOME_BOOKS.map((book) => {
                   const isSelected = selectedBooks.some((b) => b.id === book.id);
                   return (
                     <div

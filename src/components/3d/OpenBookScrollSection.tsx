@@ -4,6 +4,7 @@ import { ArrowRight, Check, Package, Sparkles, Truck } from 'lucide-react';
 import { InteractiveBookCarousel } from './InteractiveBookCarousel';
 import { AppRuler } from '../ui/AppRuler';
 import { Button } from '../ui/Button';
+import { pickSampleGenres } from '../../api/books';
 import type { Book } from '../../api/books';
 import { fanHandoff, inspectHandoff } from '../sections/coverHandoffs';
 import { useSectionText } from '../../homepage/HomepageProvider';
@@ -80,7 +81,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
   const fan = useSyncExternalStore(fanHandoff.subscribe, fanHandoff.get);
   const inspect = useSyncExternalStore(inspectHandoff.subscribe, inspectHandoff.get);
 
-  const sampleGenres = ['Fiction', 'Fantasy', 'Sci-Fi', 'Thriller', 'Romance', 'Non-fiction'];
+  const sampleGenres = pickSampleGenres(['Fiction', 'Fantasy', 'Sci-Fi', 'Thriller', 'Romance', 'Non-fiction']);
 
   const toggleQuizGenre = (genre: string) => {
     setSelectedQuizGenres((prev) =>

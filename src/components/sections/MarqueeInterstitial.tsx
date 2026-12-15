@@ -1,8 +1,8 @@
 import React from 'react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 
 export const MarqueeInterstitial: React.FC = () => {
-  const fannedBooks = MOCK_BOOKS.slice(0, 5);
+  const fannedBooks = HOME_BOOKS.slice(0, 5);
 
   return (
     <section className="relative py-28 sm:py-36 w-full bg-[#f5f5f7] overflow-hidden border-t border-[#1d1d1f]/10">

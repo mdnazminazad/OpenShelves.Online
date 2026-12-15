@@ -1,5 +1,7 @@
 import { API_ORIGIN } from '../lib/apiOrigin';
+import type { Book } from '../api/books';
 import type { HeroCardConfig } from '../data/heroCards';
+import type { PublicBook } from '../library/types';
 
 /**
  * What the home page's opening scene takes from the library: the covers of the books that have been uploaded, and the names of the
@@ -12,6 +14,26 @@ export interface HomeLibrary {
   covers: string[];
   /** category names, the ones with most books first */
   categories: string[];
+  /** the books for the rest of the home page (featured first, a shelf's worth) */
+  books: Book[];
+}
+
+/** how many books the home page's wall, catalog and stages are laid out for */
+export const SHELF_SIZE = 12;
+
+export function toHomeBook(b: PublicBook): Book {
+  return {
+    id: b.id,
+    title: b.title,
+    author: b.authors.map((a) => a.name).join(', ') || 'Unknown author',
+    genre: b.category?.name ?? 'Books',
+    blurb: (b.shortDescription ?? '').trim(),
+    coverImage: `${API_ORIGIN}${b.coverUrl}`,
+    rating: b.rating,
+    pages: b.pages,
+    publishYear: b.publishedYear,
+    badge: b.featured ? 'Featured' : b.status === 'coming_soon' ? 'Coming soon' : undefined,
+  };
 }
 
 /** the scene has six formations, each with a name beside it */
@@ -36,17 +58,20 @@ export function loadHomeLibrary(): Promise<HomeLibrary | null> {
     const timer = window.setTimeout(() => ctrl.abort(), WAIT_MS);
     try {
       const [books, cats] = await Promise.all([
-        get<{ items: Array<{ coverUrl: string | null }> }>('/books?pageSize=30', ctrl.signal),
+        get<{ items: PublicBook[] }>('/books?pageSize=30', ctrl.signal),
         get<{ items: Array<{ name: string; books: number }> }>('/categories', ctrl.signal),
       ]);
-      const covers = [...new Set((books?.items ?? []).map((b) => b.coverUrl).filter((u): u is string => Boolean(u)))].map((u) => `${API_ORIGIN}${u}`);
-      if (!covers.length) return null;
+      const withCover = (books?.items ?? []).filter((b) => b.coverUrl);
+      if (!withCover.length) return null;
+      const covers = [...new Set(withCover.map((b) => `${API_ORIGIN}${b.coverUrl}`))];
       const categories = (cats?.items ?? [])
         .filter((c) => c.books > 0)
         .sort((a, b) => b.books - a.books || a.name.localeCompare(b.name))
         .slice(0, MAX_LABELS)
         .map((c) => c.name);
-      return { covers, categories };
+      // featured books first, then as the library lists them (newest first)
+      const ordered = [...withCover].sort((a, b) => Number(b.featured) - Number(a.featured));
+      return { covers, categories, books: ordered.slice(0, SHELF_SIZE).map(toHomeBook) };
     } finally {
       window.clearTimeout(timer);
     }

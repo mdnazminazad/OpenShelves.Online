@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Check, CornerDownLeft, Plus, RotateCcw } from 'lucide-react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS, homeGenres, homeState } from '../../api/books';
 import type { Book } from '../../api/books';
 import { catalogHandoff, curatorHandoff } from './coverHandoffs';
 import { useSectionText } from '../../homepage/HomepageProvider';
@@ -10,7 +10,7 @@ interface CuratorPromptSectionProps {
   selectedBookIds: string[];
 }
 
-const PROMPT_PRESETS = [
+const DEMO_PRESETS = [
   {
     id: 'coastal',
     prompt: 'Moody coastal mystery & lyrical fiction',
@@ -31,6 +31,32 @@ const PROMPT_PRESETS = [
   },
 ];
 
+/** for uploaded books: each prompt pairs two of the library's own categories and matches a book from each */
+function livePresets() {
+  const genres = homeGenres(6);
+  const pairs: string[][] = [];
+  for (let i = 0; i < genres.length; i += 2) pairs.push(genres.slice(i, i + 2));
+  return pairs.slice(0, 3).map((pair, i) => {
+    const picks: Book[] = [];
+    for (const g of pair) {
+      const b = HOME_BOOKS.find((x) => x.genre === g && !picks.includes(x));
+      if (b) picks.push(b);
+    }
+    // one category on its own: fill the second match from the rest of the shelf
+    for (const b of HOME_BOOKS) {
+      if (picks.length >= 2) break;
+      if (!picks.includes(b)) picks.push(b);
+    }
+    return {
+      id: `genres-${i}`,
+      prompt: `${pair.join(' & ')} worth staying up for`,
+      toolCall: `openshelves / match_genres({ genres: [${pair.map((g) => JSON.stringify(g)).join(', ')}] })`,
+      bookIds: picks.map((b) => b.id),
+    };
+  });
+}
+
+const PROMPT_PRESETS = homeState.demo ? DEMO_PRESETS : livePresets();
 export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
   onSelectBook,
   selectedBookIds,
@@ -40,7 +66,7 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
   const [dismissedToast, setDismissedToast] = useState(false);
 
   const preset = PROMPT_PRESETS[activePresetIdx];
-  const matchedBooks = MOCK_BOOKS.filter((b) => preset.bookIds.includes(b.id));
+  const matchedBooks = HOME_BOOKS.filter((b) => preset.bookIds.includes(b.id));
 
   // Matches that are on the Inspect stage above float down from it into these cards as the page
   // scrolls here (the Inspect section flies them), and scrolling on, every match floats on down into
@@ -129,7 +155,7 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
           <div className="relative rounded-[20px] bg-[#1d1d1f] text-[#f5f5f7] p-6 sm:p-8 min-h-[430px] flex flex-col justify-between border border-white/10 shadow-[0_24px_60px_rgba(29,29,31,0.18)]">
             <div className="flex items-center justify-between text-xs text-[#98989d] border-b border-white/10 pb-3 font-mono">
               <span className="truncate">{preset.toolCall}</span>
-              <span className="shrink-0 ml-2 text-white">2 matches</span>
+              <span className="shrink-0 ml-2 text-white">{matchedBooks.length} {matchedBooks.length === 1 ? 'match' : 'matches'}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">

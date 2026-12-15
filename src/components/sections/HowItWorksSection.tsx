@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Sparkles, MessageCircle, Package, Heart, CheckCircle2, ArrowRight } from 'lucide-react';
 import { InteractiveBookCarousel } from '../3d/InteractiveBookCarousel';
 import { Button } from '../ui/Button';
+import { pickSampleGenres } from '../../api/books';
 import type { Book } from '../../api/books';
 
 interface HowItWorksSectionProps {
@@ -24,7 +25,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({
     );
   };
 
-  const sampleGenres = ['Fiction', 'Thriller', 'Sci-Fi', 'Romance', 'Fantasy', 'Non-fiction'];
+  const sampleGenres = pickSampleGenres(['Fiction', 'Thriller', 'Sci-Fi', 'Romance', 'Fantasy', 'Non-fiction']);
 
   return (
     <section id="how-it-works" className="relative py-28 px-4 sm:px-6 lg:px-8 bg-[#0F1226] z-10">

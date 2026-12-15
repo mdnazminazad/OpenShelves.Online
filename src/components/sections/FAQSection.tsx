@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { ScrollWords } from '../ui/ScrollWords';
 import { Button } from '../ui/Button';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { coverAway, curatorHandoff, faqHandoff, sendOffHandoff } from './coverHandoffs';
 import { useHomepage, useSectionText } from '../../homepage/HomepageProvider';
@@ -27,7 +27,7 @@ export const FAQSection: React.FC = () => {
   const flight = useSyncExternalStore(faqHandoff.subscribe, faqHandoff.get);
   const onward = useSyncExternalStore(sendOffHandoff.subscribe, sendOffHandoff.get);
   const picks = curator.ids
-    .map((id) => MOCK_BOOKS.find((b) => b.id === id))
+    .map((id) => HOME_BOOKS.find((b) => b.id === id))
     .filter((b): b is Book => b !== undefined);
 
   const toggleFAQ = (id: string) => {

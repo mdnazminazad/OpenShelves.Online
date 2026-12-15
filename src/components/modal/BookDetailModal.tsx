@@ -42,10 +42,12 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
               <span className="text-xs font-medium text-[#6e6e73] uppercase tracking-wider">
                 {book.genre}
               </span>
-              <div className="flex items-center gap-1 text-xs font-semibold text-[#1d1d1f] tabular-nums">
-                <Star className="w-3.5 h-3.5 fill-[#1d1d1f]" />
-                <span>{book.rating}</span>
-              </div>
+              {book.rating !== null && (
+                <div className="flex items-center gap-1 text-xs font-semibold text-[#1d1d1f] tabular-nums">
+                  <Star className="w-3.5 h-3.5 fill-[#1d1d1f]" />
+                  <span>{book.rating}</span>
+                </div>
+              )}
             </div>
 
             <h4 className="text-2xl font-heading font-semibold text-[#1d1d1f] leading-snug">
@@ -53,21 +55,27 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
             </h4>
             <p className="text-sm text-[#6e6e73] font-medium mb-4">By {book.author}</p>
 
-            <p className="text-sm text-[#1d1d1f]/85 leading-relaxed bg-[#f5f5f7] p-4 rounded-[12px] border border-[#1d1d1f]/8">
-              "{book.blurb}"
-            </p>
+            {book.blurb && (
+              <p className="text-sm text-[#1d1d1f]/85 leading-relaxed bg-[#f5f5f7] p-4 rounded-[12px] border border-[#1d1d1f]/8">
+                "{book.blurb}"
+              </p>
+            )}
           </div>
 
           <div className="space-y-4 pt-4 border-t border-[#1d1d1f]/10">
             <div className="flex items-center gap-6 text-xs text-[#6e6e73] tabular-nums">
-              <div className="flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-[#1d1d1f]" />
-                <span>{book.pages} pages</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-[#1d1d1f]" />
-                <span>Published {book.publishYear}</span>
-              </div>
+              {book.pages ? (
+                <div className="flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-[#1d1d1f]" />
+                  <span>{book.pages} pages</span>
+                </div>
+              ) : null}
+              {book.publishYear ? (
+                <div className="flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-[#1d1d1f]" />
+                  <span>Published {book.publishYear}</span>
+                </div>
+              ) : null}
             </div>
 
             {onSelectBook && (

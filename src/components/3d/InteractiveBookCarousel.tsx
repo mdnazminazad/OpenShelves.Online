@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { ChevronLeft, ChevronRight, Star, Plus, Check } from 'lucide-react';
 
@@ -18,11 +18,11 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
   const [activeIndex, setActiveIndex] = useState(0);
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % MOCK_BOOKS.length);
+    setActiveIndex((prev) => (prev + 1) % HOME_BOOKS.length);
   };
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + MOCK_BOOKS.length) % MOCK_BOOKS.length);
+    setActiveIndex((prev) => (prev - 1 + HOME_BOOKS.length) % HOME_BOOKS.length);
   };
 
   return (
@@ -53,7 +53,7 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
         </button>
 
         <div className="relative w-full h-full flex items-center justify-center">
-          {MOCK_BOOKS.map((book, index) => {
+          {HOME_BOOKS.map((book, index) => {
             const offset = index - activeIndex;
             const absOffset = Math.abs(offset);
             const isSelected = selectedBookIds.includes(book.id);
@@ -90,10 +90,12 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
                       {book.badge}
                     </span>
                   )}
-                  <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#1d1d1f]/80 backdrop-blur-sm px-2 py-0.5 rounded-full text-[11px] text-white">
-                    <Star className="w-3 h-3 fill-white" />
-                    <span>{book.rating}</span>
-                  </div>
+                  {book.rating !== null && (
+                    <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#1d1d1f]/80 backdrop-blur-sm px-2 py-0.5 rounded-full text-[11px] text-white">
+                      <Star className="w-3 h-3 fill-white" />
+                      <span>{book.rating}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
@@ -140,20 +142,20 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
               darkStage ? 'text-[#98989d]' : 'text-[#6e6e73]'
             }`}
           >
-            {MOCK_BOOKS[activeIndex].genre} · {MOCK_BOOKS[activeIndex].pages} pages
+            {HOME_BOOKS[activeIndex].genre}{HOME_BOOKS[activeIndex].pages ? ` · ${HOME_BOOKS[activeIndex].pages} pages` : ''}
           </span>
           <p
             className={`text-xs mt-1 line-clamp-2 ${
               darkStage ? 'text-[#f5f5f7]/80' : 'text-[#1d1d1f]/80'
             }`}
           >
-            "{MOCK_BOOKS[activeIndex].blurb}"
+            "{HOME_BOOKS[activeIndex].blurb}"
           </p>
         </motion.div>
       </AnimatePresence>
 
       <div className="flex items-center justify-center gap-1.5 mt-4">
-        {MOCK_BOOKS.map((_, idx) => (
+        {HOME_BOOKS.map((_, idx) => (
           <button
             key={idx}
             onClick={() => setActiveIndex(idx)}

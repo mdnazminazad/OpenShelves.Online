@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { MOCK_BOOKS } from '../../api/books';
+import { HOME_BOOKS } from '../../api/books';
 import type { Book } from '../../api/books';
 import { Button } from '../ui/Button';
 import { coverAway, curatorHandoff, sendOffHandoff, sendOffPicks } from './coverHandoffs';
@@ -27,7 +27,7 @@ const rnd = (i: number) => {
 };
 
 const COUNT = 20;
-const COVERS = Array.from({ length: COUNT }, (_, i) => MOCK_BOOKS[i % MOCK_BOOKS.length]);
+const COVERS = Array.from({ length: COUNT }, (_, i) => HOME_BOOKS[i % HOME_BOOKS.length]);
 
 const CHIPS: string[][] = [
   ['1 book', '2 books', '3 books'],
@@ -61,7 +61,7 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
   // land, their places stay empty
   const curator = useSyncExternalStore(curatorHandoff.subscribe, curatorHandoff.get);
   const picks = curator.ids
-    .map((id) => MOCK_BOOKS.find((b) => b.id === id))
+    .map((id) => HOME_BOOKS.find((b) => b.id === id))
     .filter((b): b is Book => b !== undefined);
   const pickIds = useRef<string[]>([]);
   useEffect(() => {

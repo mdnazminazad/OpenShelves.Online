@@ -1,10 +1,18 @@
 import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
+import { loadHomeLibrary } from './visuals/homeLibrary';
+import { setHomeBooks } from './api/books';
 
 // The admin area, the library, the comics and the home page (with its 3D scenes) are separate bundles: a visitor who lands on a book
 // or a comic never downloads the home page's 3D code, and the home page never downloads the admin.
-const App = React.lazy(() => import('./App.tsx'));
+// The home page's sections read the book list when their code loads, so the uploaded books are fetched first (at most 1.5 s;
+// with none, or no answer, the demo shelf stays).
+const App = React.lazy(async () => {
+  const library = await loadHomeLibrary().catch(() => null);
+  setHomeBooks(library?.books ?? []);
+  return import('./App.tsx');
+});
 const AdminApp = React.lazy(() => import('./admin/AdminApp'));
 const LibraryApp = React.lazy(() => import('./library/LibraryApp'));
 const ComicsApp = React.lazy(() => import('./comics/ComicsApp'));
