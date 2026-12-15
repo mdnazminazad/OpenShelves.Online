@@ -21,6 +21,11 @@ const schema = z
     PDF_MAX_MB: z.coerce.number().positive().default(100),
     PDF_MAX_PAGES: z.coerce.number().int().positive().default(1000),
     DOC_WORKERS: z.coerce.number().int().min(0).max(8).default(2),
+    // comic upload (PDF, CBZ, CBR, ZIP): size and page limits, workers, and optional OCR of covers and credit pages
+    COMIC_MAX_MB: z.coerce.number().positive().default(300),
+    COMIC_MAX_PAGES: z.coerce.number().int().positive().default(600),
+    COMIC_WORKERS: z.coerce.number().int().min(0).max(4).default(1),
+    COMIC_OCR: bool,
     // optional: lets the description be written by a Claude model from short excerpts of the book (otherwise a rule-based summary is used)
     ANTHROPIC_API_KEY: z.string().default(''),
     AI_MODEL: z.string().default('claude-sonnet-5-5'),

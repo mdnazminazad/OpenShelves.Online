@@ -139,6 +139,9 @@ export function LibraryLayout({ children }: { children: ReactNode }) {
             <Link to="/library" className="hover:text-[#6e6e73]">
               Library
             </Link>
+            <Link to="/comics" className="hover:text-[#6e6e73]">
+              Comics
+            </Link>
             <a href="/#pricing" className="rounded-full bg-[#1d1d1f] px-4 py-2 text-sm text-white hover:bg-black">
               Start your box
             </a>

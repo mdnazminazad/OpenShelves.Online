@@ -16,16 +16,29 @@ export interface AdminUser {
   pending: boolean;
 }
 
+/** a visitor who signed up to read: no admin rights of any kind */
+export interface ReaderUser {
+  id: string;
+  email: string;
+  name: string;
+}
+
 declare module 'fastify' {
   interface FastifyRequest {
     admin: AdminUser | null;
     sessionId: string | null;
     csrfToken: string | null;
+    reader: ReaderUser | null;
+    readerSessionId: string | null;
+    readerCsrf: string | null;
   }
 }
 
 export const SESSION_COOKIE = `${config.cookiePrefix}booknest_sid`;
+export const READER_COOKIE = `${config.cookiePrefix}booknest_rid`;
 export const CSRF_COOKIE = `${config.cookiePrefix}booknest_csrf`;
+const READER_ABSOLUTE_MS = 30 * 24 * 3_600_000;
+const READER_IDLE_MS = 14 * 24 * 3_600_000;
 const PENDING_MS = 5 * 60_000;
 const TOUCH_EVERY_MS = 60_000;
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -71,6 +84,32 @@ export async function endSession(req: FastifyRequest, reply: FastifyReply) {
   req.sessionId = null;
 }
 
+/** a reader's own session: a separate cookie and table, so signing in as a reader never grants anything in the admin */
+export async function startReaderSession(req: FastifyRequest, reply: FastifyReply, readerId: string) {
+  const token = randomToken(32);
+  const csrf = randomToken(24);
+  await db.insert(schema.readerSessions).values({
+    id: sha256(token),
+    readerId,
+    csrfToken: csrf,
+    ip: req.ip,
+    userAgent: (req.headers['user-agent'] ?? '').slice(0, 255),
+    expiresAt: new Date(Date.now() + READER_ABSOLUTE_MS),
+  });
+  reply.setCookie(READER_COOKIE, token, { ...cookieBase(), maxAge: Math.floor(READER_ABSOLUTE_MS / 1000) });
+  setCsrfCookie(reply, csrf);
+  return { csrf };
+}
+
+export async function endReaderSession(req: FastifyRequest, reply: FastifyReply) {
+  if (req.readerSessionId) await db.delete(schema.readerSessions).where(eq(schema.readerSessions.id, req.readerSessionId));
+  const { maxAge: _maxAge, ...opts } = { ...cookieBase(), maxAge: 0 };
+  reply.clearCookie(READER_COOKIE, opts);
+  req.reader = null;
+  req.readerSessionId = null;
+  req.readerCsrf = null;
+}
+
 export async function revokeUserSessions(userId: string, exceptSessionId?: string | null) {
   const rows = await db.select({ id: schema.sessions.id }).from(schema.sessions).where(eq(schema.sessions.userId, userId));
   for (const row of rows) {
@@ -82,6 +121,32 @@ export function registerAuth(app: FastifyInstance) {
   app.decorateRequest('admin', null);
   app.decorateRequest('sessionId', null);
   app.decorateRequest('csrfToken', null);
+  app.decorateRequest('reader', null);
+  app.decorateRequest('readerSessionId', null);
+  app.decorateRequest('readerCsrf', null);
+
+  // 0. a signed-in reader (a visitor), resolved from their own cookie
+  app.addHook('onRequest', async (req, reply) => {
+    const token = req.cookies[READER_COOKIE];
+    if (!token) return;
+    const id = sha256(token);
+    const [row] = await db
+      .select({ session: schema.readerSessions, reader: schema.readers })
+      .from(schema.readerSessions)
+      .innerJoin(schema.readers, eq(schema.readers.id, schema.readerSessions.readerId))
+      .where(eq(schema.readerSessions.id, id))
+      .limit(1);
+    const now = Date.now();
+    if (!row || row.session.expiresAt.getTime() <= now || now - row.session.lastSeenAt.getTime() > READER_IDLE_MS || row.reader.status !== 'active') {
+      if (row) await db.delete(schema.readerSessions).where(eq(schema.readerSessions.id, id));
+      reply.clearCookie(READER_COOKIE, cookieBase());
+      return;
+    }
+    if (now - row.session.lastSeenAt.getTime() > 10 * TOUCH_EVERY_MS) await db.update(schema.readerSessions).set({ lastSeenAt: new Date(now) }).where(eq(schema.readerSessions.id, id));
+    req.readerSessionId = id;
+    req.readerCsrf = row.session.csrfToken;
+    req.reader = { id: row.reader.id, email: row.reader.email, name: row.reader.name };
+  });
 
   // 1. who is calling: resolve the session cookie
   app.addHook('onRequest', async (req, reply) => {
@@ -128,8 +193,10 @@ export function registerAuth(app: FastifyInstance) {
       return reply.code(403).send({ error: 'forbidden_origin', message: 'Request origin not allowed.' });
     }
     const header = req.headers['x-csrf-token'];
-    const expected = req.csrfToken ?? req.cookies[CSRF_COOKIE];
-    if (typeof header !== 'string' || !expected || !safeEqual(header, expected)) {
+    // an admin session and a reader session can both be open in one browser: the token of either is accepted
+    const expected = [req.csrfToken, req.readerCsrf].filter((t): t is string => Boolean(t));
+    if (expected.length === 0 && req.cookies[CSRF_COOKIE]) expected.push(req.cookies[CSRF_COOKIE]!);
+    if (typeof header !== 'string' || !expected.some((t) => safeEqual(header, t))) {
       return reply.code(403).send({ error: 'invalid_csrf', message: 'Your session expired. Reload the page and try again.' });
     }
   });

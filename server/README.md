@@ -131,6 +131,36 @@ Anything not found is left empty and marked *Not found: please fill this in*. No
 
 **Limits.** Scanned PDFs (pages as images) have no text and fail with a clear message: run them through OCR first. Password-protected and damaged files fail with their own messages. `PDF_MAX_MB` and `PDF_MAX_PAGES` set the size and page limits.
 
+## Comics
+
+A second content type beside books, with its own tables (`comics`, `comic_pages`, `comic_series`, `creators`, `comic_credits`, `comic_uploads`, reader accounts) and the same admin shell, sign-in, roles, storage and activity log. Books are untouched.
+
+**Upload.** **Comics → Upload comics** takes PDF, CBZ, CBR or a ZIP of numbered page images (single or many; up to 20 at a time, `COMIC_MAX_MB` and `COMIC_MAX_PAGES` each). The real file type is judged by its first bytes, never its name, files are virus-scanned if `CLAMAV_HOST` is set, and archives are checked for zip-bomb ratios, size and entry limits. Each file becomes a **private draft** at once and is read in the background (*Queued → Reading the file → Building pages → Making the cover → Ready for review*). Nothing is ever published automatically.
+
+**What is read, in this order, field by field** (each value keeps where it came from and a High / Medium / Low confidence; the review form shows it and outlines doubtful fields):
+
+1. `ComicInfo.xml` inside CBZ/CBR: title, series, issue number, volume, story arc, writer, penciler, inker, colorist, letterer, cover artist, publisher, year, month, genre, tags, language, age rating, summary, characters, reading direction (manga), the front-cover page. High confidence.
+2. A PDF's own properties and bookmarks (title, author as a *Low* writer, subject, keywords, an issue number in the bookmarks).
+3. **OCR** of the cover and the next pages, only when the file has no `ComicInfo.xml` and `COMIC_OCR=true` (English, with the model bundled in `@tesseract.js-data/eng`; slow and memory-hungry, so it is off by default). Labelled credits ("Written by…", "Art by…", "Inks:", "Colors by…", "Published by…", a © line) are parsed; Medium or Low confidence.
+4. The file name (`Series v02 #015 (2020).cbz`): series, volume, issue, year; a bare trailing number is Low.
+
+**Never invented.** A writer, artist, issue number, publisher, year, genre or synopsis the file does not give is left blank and listed under *Needs review*. The page count is counted from the pages; a different count in the metadata raises a warning. The language is assumed English (marked Low) when the file says nothing. Editing a field, or ticking *I have checked every field*, removes its auto-detected mark; **Read the file again** only refreshes fields you have not confirmed.
+
+**Cover.** A file called `cover.*`, or the front-cover page named in `ComicInfo.xml`, or page one; if that image is unusable, an original cover is generated in the BookNest look. Replace it, or use any page as the cover, at any time.
+
+**Pages.** Every page is re-encoded (metadata removed) into three WebP sizes: a thumbnail, a standard reading size and a high-resolution zoom size. Page numbers are stable; pages can be reordered (drag, or the arrows), replaced or deleted. Wide pages are marked as double-page spreads. The original archive is kept in private storage only, is never served, and is deleted with the comic.
+
+**Access and rights.** Per comic: **Public**, **Registered users only** or **Private**; an optional per-reader **watermark** (the reader's email, or a guest id) stamped on the server; downloads off unless switched on (then a CBZ of the reading-size pages, never the original); copyright holder, licence type, notes and expiry. A comic cannot be published until a licence is chosen and the rights are confirmed. Changing status, access or rights needs `comics:publish` (Super Admin, Librarian); Content Editors can only look.
+
+**Protecting the pages.** Page images are served only through the API, to someone allowed to read that comic, and only with a short-lived signed token (issued by `GET /comics/:slug/read`, bound to the reader, renewed automatically). Requests from other sites (`Sec-Fetch-Site: cross-site`, or a foreign `Referer`) are refused, page requests are rate-limited, restricted pages are never cached, and every page response is `noindex`. `robots.txt` disallows `/api/`; the sitemap lists detail, series and creator pages, never images.
+
+**Reader accounts.** Visitors can register and sign in on the public site (`/account/sign-in`): a separate table, cookie and session from staff, with Argon2id passwords, lockout after repeated failures and a generic error. A reader session grants nothing in the admin. It enables *Registered users only* comics, saved progress and bookmarks on every device, and watermarks with the reader's email. There is no email verification or password reset for readers yet.
+
+**Reading statistics.** Views (one per visitor per comic per half hour), readers, completion rate and average pages read, per comic, from anonymous reading progress.
+
+**The reader** (`/comics/:slug/read`) is built with CSS 3D (no WebGL): a closed book that opens, then pages that turn as sheets that bend, dragged or tapped or with the keys; single page or two-page spreads on wide screens; right-to-left turning for manga; zoom and pan on the full-resolution page; full screen; a progress bar, jump to page, bookmarks, *Continue reading*; a soft page-turn sound (off by default). The next two pages are fetched before they are needed and pages load lazily. Visitors who prefer reduced motion, or whose browser cannot do 3D, get a flat reader with the same controls; `?flat=1` forces it.
+
+**Settings.** `COMIC_MAX_MB` (default 300), `COMIC_MAX_PAGES` (600), `COMIC_WORKERS` (1; 0 turns the background worker off), `COMIC_OCR` (false).
 ## Homepage content
 
 **Admin → Homepage** edits everything the public home page says and shows, with no code:
@@ -220,7 +250,7 @@ To run the database tests, point `TEST_DATABASE_URL` at an empty, disposable MyS
 
 **Admin** (`/api/v1/admin`, signed in, CSRF-protected): `auth/*` · `dashboard` · `search?q=` · `documents` (upload, list, retry, delete, file) · `books` (list with filters and sorts; `featured`; `featured-order`; `bulk`; `:id` get / patch / delete; `:id/preview`; `:id/restore`; `:id/permanent`; `:id/files`) · `authors`, `categories`, `tags` (CRUD) · `media` · `users` · `activity` · `visuals` (draft, publish, reset, restore, scheduled, assets) · `settings`.
 
-**Public** (`/api/v1`, no sign-in, read-only): `books` (q, category, tag, author, sort, page) · `books/:slug` · `featured` · `categories` · `tags` · `authors` · `files/:id` · `media/:id/(full|thumb)` · `visuals` · `share/book/:slug` · `sitemap.xml`.
+**Public** (`/api/v1`, no sign-in, read-only): `books` (q, category, tag, author, sort, page) · `books/:slug` · `featured` · `categories` · `tags` · `authors` · `files/:id` · `media/:id/(full|thumb)` · `visuals` · `share/book/:slug` · `sitemap.xml` · `comics` (catalog, filters, series, creators, `:slug`, `:slug/read`, `:slug/pages/:n/:size`, share) · `account` (visitor register, sign in, sign out, me); visitors can also post reading progress and bookmarks.
 
 ## Not included yet
 

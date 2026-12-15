@@ -61,7 +61,18 @@ describe('every admin route is protected', () => {
 
   it('never exposes admin data on the public API', async () => {
     const publicRoutes = app.routeTable.filter((r) => r.url.startsWith('/api/v1/') && !r.url.startsWith('/api/v1/admin'));
-    for (const r of publicRoutes) expect(['GET', 'HEAD']).toContain(r.method); // read-only
+    // read-only, except for what a visitor does to their own account and reading: sign up and in, progress and bookmarks
+    const VISITOR_WRITES = new Set([
+      'POST /api/v1/account/register',
+      'POST /api/v1/account/login',
+      'POST /api/v1/account/logout',
+      'POST /api/v1/comics/:slug/progress',
+      'PUT /api/v1/comics/:slug/bookmarks',
+      'DELETE /api/v1/comics/:slug/bookmarks/:page',
+    ]);
+    const writes = publicRoutes.filter((r) => !['GET', 'HEAD'].includes(r.method) && !(r.method === 'OPTIONS'));
+    for (const r of writes) expect(VISITOR_WRITES.has(`${r.method} ${r.url}`), `${r.method} ${r.url}`).toBe(true);
+    expect(writes.length).toBe(VISITOR_WRITES.size); // none of them went missing either
   });
 });
 

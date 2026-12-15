@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { db, pool, schema } from './db/client.js';
 import { lt } from 'drizzle-orm';
 import { startDocumentWorker } from './lib/documentQueue.js';
+import { startComicWorker } from './lib/comicQueue.js';
 import { logError, pruneErrorLog } from './lib/errorLog.js';
 
 import { runMigrations } from './db/migrations.js';
@@ -19,7 +20,12 @@ await ensureFirstAdmin(app.log);
 
 // Sweep expired sessions and used/expired reset tokens every hour
 // reads uploaded book PDFs in the background (see lib/documentQueue.ts)
-const stopWorker = startDocumentWorker(app.log);
+const stopDocumentWorker = startDocumentWorker(app.log);
+const stopComicWorker = startComicWorker(app.log);
+const stopWorker = () => {
+  stopDocumentWorker();
+  stopComicWorker();
+};
 
 const sweep = setInterval(async () => {
   try {

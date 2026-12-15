@@ -34,6 +34,8 @@ export function client(app: FastifyInstance, ip: string) {
   };
   return {
     call,
+    /** the cookies this stand-in holds, as a Cookie header (to use the same session on the public API) */
+    cookie: () => [...jar].map(([k, v]) => `${k}=${v}`).join('; '),
     get: (u: string) => call('GET', u),
     post: (u: string, b?: unknown) => call('POST', u, b ?? {}),
     patch: (u: string, b: unknown) => call('PATCH', u, b),

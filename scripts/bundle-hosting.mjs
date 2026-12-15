@@ -127,6 +127,9 @@ INITIAL_ADMIN_PASSWORD=
 # kind to shared hosting (raise these on a bigger plan)
 DOC_WORKERS=1
 PDF_MAX_MB=50
+COMIC_MAX_MB=100
+COMIC_WORKERS=1
+COMIC_OCR=false
 `,
 );
 

@@ -7,6 +7,9 @@ import { ActivityPage } from './pages/ActivityPage';
 import { BookFormPage } from './pages/BookFormPage';
 import { BookPreviewPage } from './pages/BookPreviewPage';
 import { BooksPage } from './pages/BooksPage';
+import { ComicFormPage } from './pages/ComicFormPage';
+import { ComicUploadPage } from './pages/ComicUploadPage';
+import { ComicsPage } from './pages/ComicsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { FeaturedPage } from './pages/FeaturedPage';
 import { HomepagePage } from './pages/HomepagePage';
@@ -22,6 +25,7 @@ import { Button, Loading, ToastProvider, cx, useDebounced } from './ui';
 const NAV: Array<{ to: string; label: string; permission?: Permission; match: (p: string) => boolean }> = [
   { to: '/admin', label: 'Dashboard', match: (p) => p === '/admin' },
   { to: '/admin/books', label: 'Books', permission: 'books:read', match: (p) => p.startsWith('/admin/books') },
+  { to: '/admin/comics', label: 'Comics', permission: 'comics:read', match: (p) => p.startsWith('/admin/comics') },
   { to: '/admin/featured', label: 'Featured order', permission: 'books:feature', match: (p) => p === '/admin/featured' },
   { to: '/admin/authors', label: 'Authors', permission: 'taxonomy:read', match: (p) => p === '/admin/authors' },
   { to: '/admin/categories', label: 'Categories', permission: 'taxonomy:read', match: (p) => p === '/admin/categories' },
@@ -91,7 +95,11 @@ function Shell({ path }: { path: string }) {
   let page: ReactNode;
   const bookEdit = path.match(/^\/admin\/books\/([0-9a-f-]{36})$/);
   const bookPreview = path.match(/^\/admin\/books\/([0-9a-f-]{36})\/preview$/);
+  const comicEdit = path.match(/^\/admin\/comics\/([0-9a-f-]{36})$/);
   if (path === '/admin') page = <DashboardPage />;
+  else if (path === '/admin/comics') page = can('comics:read') ? <ComicsPage /> : <Forbidden />;
+  else if (path === '/admin/comics/upload') page = can('comics:create') ? <ComicUploadPage /> : <Forbidden />;
+  else if (comicEdit) page = can('comics:read') ? <ComicFormPage key={comicEdit[1]} id={comicEdit[1]!} /> : <Forbidden />;
   else if (path === '/admin/books') page = <BooksPage />;
   else if (path === '/admin/books/upload') page = can('books:create') ? <UploadPage /> : <Forbidden />;
   else if (path === '/admin/books/new') page = can('books:create') ? <BookFormPage /> : <Forbidden />;

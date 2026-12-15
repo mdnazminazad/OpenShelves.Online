@@ -14,8 +14,8 @@ describe('role permissions', () => {
   });
 
   it('limits a Content Editor to content on existing books', () => {
-    expect(permissionsOf('content_editor').sort()).toEqual(['activity:view', 'books:edit_content', 'books:feature', 'books:read', 'homepage:edit', 'homepage:publish', 'media:upload', 'taxonomy:read', 'visuals:edit', 'visuals:publish']);
-    for (const p of ['books:create', 'books:update', 'books:delete', 'taxonomy:manage', 'media:delete', 'users:manage', 'settings:manage'] as const) {
+    expect(permissionsOf('content_editor').sort()).toEqual(['activity:view', 'books:edit_content', 'books:feature', 'books:read', 'comics:read', 'homepage:edit', 'homepage:publish', 'media:upload', 'taxonomy:read', 'visuals:edit', 'visuals:publish']);
+    for (const p of ['books:create', 'books:update', 'books:delete', 'comics:create', 'comics:update', 'comics:publish', 'comics:delete', 'taxonomy:manage', 'media:delete', 'users:manage', 'settings:manage'] as const) {
       expect(can('content_editor', p)).toBe(false);
     }
   });

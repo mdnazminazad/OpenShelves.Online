@@ -80,6 +80,8 @@ export async function mediaAdminRoutes(app: FastifyInstance) {
     if (!row) return reply.code(404).send({ error: 'not_found', message: 'Image not found.' });
     const [use] = await db.select({ id: books.id }).from(books).where(eq(books.coverMediaId, id)).limit(1);
     if (use) throw new HttpError(409, 'in_use', 'This image is the cover of a book. Change that book’s cover first.');
+    const [comicUse] = await db.select({ id: schema.comics.id }).from(schema.comics).where(eq(schema.comics.coverMediaId, id)).limit(1);
+    if (comicUse) throw new HttpError(409, 'in_use', 'This image is the cover of a comic. Change that comic’s cover first.');
     await db.delete(media).where(eq(media.id, id));
     await Promise.all([storage.remove(row.storageKey), storage.remove(row.thumbKey)]);
     await audit(req, { action: 'media_deleted', summary: `Deleted image ${row.originalName ?? row.id}`, entityType: 'media', entityId: id });

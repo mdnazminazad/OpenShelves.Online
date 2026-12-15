@@ -225,10 +225,25 @@ Yours to do: keep the host and Node updated (`npm audit` regularly), use a uniqu
 - Give the API enough memory for your largest PDFs (a 100 MB PDF can use several hundred MB while being read).
 - With `CLAMAV_HOST` set, every PDF is virus-scanned before it is stored.
 
+## 8c. Comics
+
+**Comics → Upload comics** and the public reader at `/comics` need nothing extra beyond the API, MySQL and storage you already have (see [server/README.md](server/README.md#comics)). For deployment:
+
+- **Run the migration** (`npm run migrate:prod`, or it runs by itself with `AUTO_MIGRATE=true`): it adds the comic and reader-account tables.
+- **Storage:** every page is stored three times (thumbnail, reading size, zoom size) next to the private original file, so a 100-page comic uses roughly 30–60 MB. Put `UPLOAD_DIR` on a persistent disk or use S3/R2, and include it in backups (`npm run backup` already does).
+- **Memory and time:** reading a comic runs inside the API process (`COMIC_WORKERS`, default 1). Archives are read in memory, so give the process headroom for your biggest file (roughly its size plus a few hundred MB). On small shared hosting lower `COMIC_MAX_MB` (the one-hosting bundle sets 100) and keep `COMIC_WORKERS=1`.
+- **OCR is off** (`COMIC_OCR=false`). Turn it on only on a host with at least 1 GB of free memory; it reads the cover and the next pages of files that have no `ComicInfo.xml`.
+- **Single instance:** as with PDFs, run one API instance, or the queue is shared safely but two workers will compete for memory.
+- **Reader accounts** use their own cookie (`booknest_rid`, `__Host-` prefixed in production) and need the same HTTPS and `ALLOWED_ORIGINS` settings as the admin. There is no reader email verification or password reset yet.
+- **Rights:** a comic cannot be published until a licence is chosen and rights are confirmed, and the original upload is never served. Only upload comics you may publish.
+- **Search engines:** `public/robots.txt` disallows `/api/`; page images carry `noindex` headers; only comic detail, series and creator pages are in the sitemap.
 ## 9. What was and was not tested
 
 Tested automatically (53+ tests, many against a real MySQL 8.4): authentication and roles, all admin routes' protection, CSRF, the HTTPS rule, uploads and their validation, the library module, the homepage and visuals (draft, publish, schedule, revert), SQL-injection inputs, backup and restore, and the ClamAV client against a stand-in scanner. Checked by hand in a browser: the admin screens, the preview, publishing and reverting.
 
 **One-hosting bundle (`npm run bundle:host`):** the zip was extracted into a clean folder, installed with `npm install --omit=dev` and started with `node app.js`. Over HTTP it served the site, `/library` and `/admin` pages, answered a missing file with 404 and unknown API paths with JSON, and sent the right headers; the home, library and admin sign-in pages loaded in a browser with no Content-Security-Policy violations. The server side of this is covered by `site.test.ts`. **Not tested:** the automatic migration and first-admin creation against a real database, and everything on a real cPanel host (Passenger, your Node version, native modules such as `sharp`, `argon2` and the canvas on your Linux server).
+
+
+**Comics (tested here):** CBZ and ZIP reading, a hand-built RAR (CBR), PDF comics, `ComicInfo.xml` and file-name parsing, OCR of a generated credits page, page building, the Draft-until-published and rights rules, access levels, signed page tokens, hotlink refusal, watermarks, downloads, reader accounts and lockout, progress, bookmarks, statistics, page reordering, trash, and the reader's page logic; in a browser: upload queue, review form, publishing, catalog, detail page, the 3D reader (closed book, opening, curled page turn, two-page, phone layout, zoom, bookmarks, continue reading, right-to-left, flat mode) and visitor sign-up. **Not tested:** real CBR files made by WinRAR (only a hand-built RAR5 with stored files; compressed and RAR4 archives rely on the unrar library), very large comics, encrypted archives, OCR on real scanned covers and on non-English text, the sound, a touch screen (drag and pinch were exercised through the logic, not on a device), Safari and Firefox, and low-end phones.
 
 **Not tested here, so check them on your servers:** the AI-written descriptions (they need your `ANTHROPIC_API_KEY`), PDFs that are password-protected (the error is mapped but I had no encrypted file to try), very large PDFs, non-Latin book titles on generated covers, the Docker image and `docker-compose.prod.yml` (Docker is not installed on the development machine), a real ClamAV daemon, S3/R2 storage, real email delivery, the `.htaccess` rules on your Apache host, and the staging upload to a real FTP account.

@@ -6,10 +6,12 @@ import './index.css';
 // The admin area and the public library are their own bundles: visitors to the home page never download them.
 const AdminApp = React.lazy(() => import('./admin/AdminApp'));
 const LibraryApp = React.lazy(() => import('./library/LibraryApp'));
+const ComicsApp = React.lazy(() => import('./comics/ComicsApp'));
 const ReaderDemo = React.lazy(() => import('./components/reader/ReaderDemo'));
 const path = window.location.pathname;
 const isAdmin = path === '/admin' || path.startsWith('/admin/');
 const isLibrary = path === '/library' || path.startsWith('/library/') || path.startsWith('/books/');
+const isComics = path === '/comics' || path.startsWith('/comics/') || path === '/account/sign-in';
 const isReaderDemo = path === '/reader-demo' || path.startsWith('/reader-demo/');
 
 const loading = (
@@ -27,6 +29,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     ) : isAdmin ? (
       <Suspense fallback={loading}>
         <AdminApp />
+      </Suspense>
+    ) : isComics ? (
+      <Suspense fallback={loading}>
+        <ComicsApp />
       </Suspense>
     ) : isLibrary ? (
       <Suspense fallback={loading}>

@@ -15,6 +15,9 @@ import { bookRoutes } from './routes/books.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { mediaAdminRoutes, mediaPublicRoutes } from './routes/media.js';
 import { documentRoutes } from './routes/documents.js';
+import { comicAdminRoutes } from './routes/comics.js';
+import { comicPublicRoutes } from './routes/comicsPublic.js';
+import { readerRoutes } from './routes/readers.js';
 import { homepageAdminRoutes, publicHomepageRoutes } from './routes/homepage.js';
 import { publicRoutes } from './routes/public.js';
 import { settingsRoutes } from './routes/settings.js';
@@ -105,6 +108,8 @@ export async function buildApp() {
   app.get('/health', async () => ({ ok: true }));
 
   await app.register(mediaPublicRoutes, { prefix: '/api/v1/media' });
+  await app.register(readerRoutes, { prefix: '/api/v1/account' });
+  await app.register(comicPublicRoutes, { prefix: '/api/v1/comics' });
   await app.register(publicRoutes, { prefix: '/api/v1' });
   await app.register(publicHomepageRoutes, { prefix: '/api/v1' });
   await app.register(
@@ -113,6 +118,7 @@ export async function buildApp() {
       await admin.register(dashboardRoutes);
       await admin.register(bookRoutes, { prefix: '/books' });
       await admin.register(documentRoutes, { prefix: '/documents' });
+      await admin.register(comicAdminRoutes, { prefix: '/comics' });
       await admin.register(taxonomyRoutes);
       await admin.register(mediaAdminRoutes, { prefix: '/media' });
       await admin.register(userRoutes, { prefix: '/users' });

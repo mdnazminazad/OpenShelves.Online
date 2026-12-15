@@ -29,6 +29,8 @@ export async function saveImage(input: Buffer, opts: { alt: string; originalName
 export async function removeMediaIfUnused(id: string) {
   const [used] = await db.select({ id: schema.books.id }).from(schema.books).where(eq(schema.books.coverMediaId, id)).limit(1);
   if (used) return false;
+  const [usedByComic] = await db.select({ id: schema.comics.id }).from(schema.comics).where(eq(schema.comics.coverMediaId, id)).limit(1);
+  if (usedByComic) return false;
   const [m] = await db.select().from(schema.media).where(eq(schema.media.id, id)).limit(1);
   if (!m) return false;
   await db.delete(schema.media).where(eq(schema.media.id, id));

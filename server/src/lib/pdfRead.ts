@@ -19,6 +19,8 @@ export interface PdfLine {
 export interface PdfRead {
   pageCount: number;
   info: { title?: string; author?: string; subject?: string; keywords?: string; language?: string };
+  /** titles of the top-level bookmarks, if the PDF has any */
+  outline: string[];
   /** text of each page, for the first pages up to the size cap */
   pageTexts: string[];
   /** the first three pages as lines with their font size, to find the title and author */
@@ -96,6 +98,8 @@ export async function readPdf(data: Buffer): Promise<PdfRead> {
     const info = (meta?.info ?? {}) as Record<string, unknown>;
     const xmp = meta?.metadata as { get?: (k: string) => unknown } | null | undefined;
 
+    const outlineRaw = await pdf.getOutline().catch(() => null);
+    const outline = (outlineRaw ?? []).map((o) => clean(o.title)).filter((t): t is string => Boolean(t)).slice(0, 40);
     const pageTexts: string[] = [];
     const lines: PdfLine[] = [];
     let firstPageWords = 0;
@@ -141,6 +145,7 @@ export async function readPdf(data: Buffer): Promise<PdfRead> {
         keywords: clean(info.Keywords),
         language: clean(info.Language) ?? clean(xmp?.get?.('dc:language')),
       },
+      outline,
       pageTexts,
       lines,
       firstPageWords,
