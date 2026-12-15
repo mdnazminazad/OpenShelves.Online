@@ -98,7 +98,7 @@ Only **Published** and **Coming soon** books that are not in the trash are ever 
 **SEO.** Each page sets its own title, description, canonical link, Open Graph and Twitter tags and schema.org structured data (Book with Offer and rating, BreadcrumbList). Pagination uses real page URLs. Three things to know about a static site:
 
 1. The tags are added by JavaScript. Google runs it, so pages are indexed normally, but most social-media crawlers don't. For link previews, share `https://<api>/api/v1/share/book/<slug>`: it returns a tiny page with the Open Graph tags and sends people on to the book.
-2. Run `npm run sitemap` (in `server/`) before deploying to write `public/sitemap.xml`. `public/robots.txt` already points to it and keeps `/admin` out. The API also serves the live version at `/api/v1/sitemap.xml`.
+2. Run `npm run sitemap` (in `server/`) before deploying to write `public/sitemap.xml`. `public/robots.txt` already points to it and keeps the admin and private pages out (see `../SEO.md`). The API also serves the live version at `/api/v1/sitemap.xml`.
 3. A static host can't send a real HTTP 404 for a missing book, so the page says so and is marked `noindex`. If you later want server-rendered pages, move the site to a host that runs Node.
 
 ## Book PDF upload and auto-fill

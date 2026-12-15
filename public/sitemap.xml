@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A starting sitemap with the pages that always exist. Before each deploy run  npm run sitemap  (in server/) to replace it with
+  one that also lists every published book and comic, their categories, authors, series and covers, built from the database.
+  On the Node server (one-hosting) /sitemap.xml is generated live and this file is not used.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://openshelves.online/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://openshelves.online/library</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://openshelves.online/comics</loc></url>
+</urlset>

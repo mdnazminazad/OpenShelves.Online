@@ -19,21 +19,27 @@
 </IfModule>
 # php -- END cPanel-generated handler, do not edit
 
-# --- OpenShelves: single-page app routing ---
-# The site is one static app, so deep links such as /admin, /library and /books/<slug>
+# --- OpenShelves: single-page app routing, one address per page, speed ---
+# The site is one static app, so deep links such as /admin, /library, /books/<slug> and /comics/<slug>
 # must open index.html, which then shows the right page (Vite handles this in dev).
+# (Search engines get the same page head either way once the page runs; the Node server of the one-hosting
+# setup also writes it into the HTML itself, see SEO.md.)
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # send everything to HTTPS (skip this block if your host already does)
+  # one address per page: https://openshelves.online/... (no www, always HTTPS). Skip the host check if your domain is different.
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
   RewriteCond %{HTTPS} off
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^(admin|library|books|reader-demo)(/.*)?$ /index.html [L]
+  RewriteRule ^(admin|library|books|comics|account|reader-demo)(/.*)?$ /index.html [L]
 </IfModule>
+
+Options -Indexes
 
 <IfModule mod_headers.c>
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -41,4 +47,31 @@
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  # the admin and reader-account pages are not for search results
+  SetEnvIf Request_URI "^/(admin|account)(/|$)" NOINDEX_PAGE
+  Header set X-Robots-Tag "noindex, nofollow" env=NOINDEX_PAGE
+</IfModule>
+
+# compress text so pages load faster (a speed signal for ranking)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/json application/javascript text/javascript image/svg+xml application/manifest+json
+</IfModule>
+
+# cache: built files in /assets have a hash in their name, so they never change; images and fonts for a month; pages always fresh
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "^.*\.(js|css|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(html|xml|txt|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>

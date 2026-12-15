@@ -25,7 +25,7 @@ import { systemRoutes } from './routes/system.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
 import { userRoutes } from './routes/users.js';
 import { visualRoutes } from './routes/visuals.js';
-import { API_CSP, SITE_CSP, registerSite, siteMode, wantsApp } from './site.js';
+import { API_CSP, SITE_CSP, registerSite, sendShell, siteMode, wantsApp } from './site.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -60,6 +60,8 @@ export async function buildApp() {
     const isApi = req.url === '/api' || req.url.startsWith('/api/');
     // an API renders nothing; the site (when this server also serves it) gets a policy that lets its own app run
     reply.header('Content-Security-Policy', siteMode && !isApi ? SITE_CSP : API_CSP);
+    // raw API data must never turn up in search results (cover images are the exception: they can be found in image search)
+    if (isApi && !req.url.startsWith('/api/v1/media/') && !reply.hasHeader('x-robots-tag')) reply.header('X-Robots-Tag', 'noindex');
     if (siteMode && !isApi) {
       reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
       if (req.url === '/admin' || req.url.startsWith('/admin/') || req.url.startsWith('/admin?')) {
@@ -101,7 +103,7 @@ export async function buildApp() {
     return reply.code(500).send({ error: 'server_error', message: 'Something went wrong on our side.', requestId: req.id });
   });
   app.setNotFoundHandler((req, reply) => {
-    if (wantsApp(req.method, req.url)) return reply.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').sendFile('index.html');
+    if (wantsApp(req.method, req.url)) return sendShell(req, reply);
     return reply.code(404).send({ error: 'not_found', message: 'Not found.' });
   });
 

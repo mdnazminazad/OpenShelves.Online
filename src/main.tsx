@@ -1,9 +1,10 @@
 import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.tsx';
 import './index.css';
 
-// The admin area and the public library are their own bundles: visitors to the home page never download them.
+// The admin area, the library, the comics and the home page (with its 3D scenes) are separate bundles: a visitor who lands on a book
+// or a comic never downloads the home page's 3D code, and the home page never downloads the admin.
+const App = React.lazy(() => import('./App.tsx'));
 const AdminApp = React.lazy(() => import('./admin/AdminApp'));
 const LibraryApp = React.lazy(() => import('./library/LibraryApp'));
 const ComicsApp = React.lazy(() => import('./comics/ComicsApp'));
@@ -39,7 +40,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <LibraryApp />
       </Suspense>
     ) : (
-      <App />
+      <Suspense fallback={null}>
+        <App />
+      </Suspense>
     )}
   </React.StrictMode>,
 );

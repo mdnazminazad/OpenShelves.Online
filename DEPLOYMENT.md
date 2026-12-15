@@ -131,7 +131,7 @@ Check it: `https://api.openshelves.online/health` returns `{"ok":true}`, and `ht
 
 1. **Build the site pointing at the API.** In `.env.local` (git-ignored) put `VITE_API_URL=https://api.openshelves.online`.
 2. **Add the rewrite and security rules.** Open `server/deploy/htaccess-admin.txt` and add its lines to the `.htaccess` already on your hosting (do not replace the file). This makes `/admin`, `/library` and `/books/…` open the app when typed or refreshed, forces HTTPS, and sets security headers plus a Content-Security-Policy for `/admin`.
-3. **Generate the sitemap** (optional but recommended): `npm run sitemap:prod` on the API host, or `npm run sitemap` from `server/` on your machine, then deploy. This writes `public/sitemap.xml`.
+3. **Generate the sitemap** (do this before every static deploy): `npm run sitemap` from `server/` on your machine (or `npm run sitemap:prod` on the API host), then deploy. This writes `public/sitemap.xml` with the live domain (`--base=https://your-domain` to change it). With the one-hosting Node app `/sitemap.xml` is generated live and this step is not needed. After the first deploy, follow [SEO.md](SEO.md) to submit it to Google.
 4. **Deploy the site as usual** with `deploy.bat` (it builds, pushes to Git and uploads by FTPS). The FTP account must point at your site's web folder (the "document root" shown under Domains in cPanel).
 5. **Open `https://openshelves.online/admin`**, sign in with the account you created, turn on two-step verification under *My account*, then invite your team under *Staff*.
 6. **Test the checklist below.**
@@ -236,7 +236,7 @@ Yours to do: keep the host and Node updated (`npm audit` regularly), use a uniqu
 - **Single instance:** as with PDFs, run one API instance, or the queue is shared safely but two workers will compete for memory.
 - **Reader accounts** use their own cookie (`openshelves_rid`, `__Host-` prefixed in production) and need the same HTTPS and `ALLOWED_ORIGINS` settings as the admin. There is no reader email verification or password reset yet.
 - **Rights:** a comic cannot be published until a licence is chosen and rights are confirmed, and the original upload is never served. Only upload comics you may publish.
-- **Search engines:** `public/robots.txt` disallows `/api/`; page images carry `noindex` headers; only comic detail, series and creator pages are in the sitemap.
+- **Search engines:** see [SEO.md](SEO.md). `public/robots.txt` keeps `/admin`, `/account`, the comic reader and the private API out and leaves `/api/v1/` open on purpose (the site needs it to show pages); raw API answers carry `X-Robots-Tag: noindex`; every published book, comic, category, author and series is in the sitemap.
 ## 9. What was and was not tested
 
 Tested automatically (53+ tests, many against a real MySQL 8.4): authentication and roles, all admin routes' protection, CSRF, the HTTPS rule, uploads and their validation, the library module, the homepage and visuals (draft, publish, schedule, revert), SQL-injection inputs, backup and restore, and the ClamAV client against a stand-in scanner. Checked by hand in a browser: the admin screens, the preview, publishing and reverting.

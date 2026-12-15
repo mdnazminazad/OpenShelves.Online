@@ -32,13 +32,23 @@ afterAll(async () => {
 
 describe('serving the site from the API server', () => {
   it('serves the home page and the app shell for deep links', async () => {
-    for (const url of ['/', '/library', '/books/some-book', '/library/category/fantasy', '/admin', '/admin/books/upload']) {
+    for (const url of ['/library', '/books/some-book', '/library/category/fantasy']) {
       const res = await app.inject({ method: 'GET', url });
       expect(res.statusCode, url).toBe(200);
       expect(res.headers['content-type'], url).toContain('text/html');
       expect(res.body, url).toBe(INDEX);
       expect(res.headers['cache-control'], url).toMatch(/no-cache|no-store/);
     }
+  });
+
+  it('gives the home page its canonical link, and sends a trailing-slash address to the one without', async () => {
+    const home = await app.inject({ method: 'GET', url: '/' });
+    expect(home.statusCode).toBe(200);
+    expect(home.body).toMatch(/<link rel="canonical" href="[^"]+\/" \/>/);
+    expect(home.body).toContain('<title>OpenShelves</title>'); // the hand-written head of index.html stays
+    const slash = await app.inject({ method: 'GET', url: '/library/?page=2' });
+    expect(slash.statusCode).toBe(301);
+    expect(slash.headers.location).toBe('/library?page=2');
   });
 
   it('serves files, caches hashed assets for good, and keeps a missing file a 404', async () => {
@@ -71,6 +81,20 @@ describe('serving the site from the API server', () => {
     expect(page.headers['permissions-policy']).toContain('camera=()');
     const api = await app.inject({ method: 'GET', url: '/api/v1/does-not-exist' });
     expect(api.headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'");
+  });
+
+  it('keeps raw API data out of search results, but not the cover images', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/v1/books' })).headers['x-robots-tag']).toContain('noindex');
+    expect((await app.inject({ method: 'GET', url: '/api/v1/media/00000000-0000-0000-0000-000000000000/full' })).headers['x-robots-tag']).toBeUndefined();
+  });
+
+  it('opens the admin with noindex added to the app shell', async () => {
+    for (const url of ['/admin', '/admin/books/upload']) {
+      const res = await app.inject({ method: 'GET', url });
+      expect(res.statusCode, url).toBe(200);
+      expect(res.body, url).toContain('<title>OpenShelves</title>');
+      expect(res.body, url).toContain('content="noindex, follow"');
+    }
   });
 
   it('never lets the admin be indexed or cached', async () => {

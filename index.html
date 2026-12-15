@@ -2,19 +2,73 @@
 <html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- SEO Meta Tags -->
+    <!--
+      SEO. Everything here is about the HOME page and is only what a crawler sees first. Each other page (a book, a comic, a
+      category…) sets its own title, description, canonical link and structured data when it loads (src/library/seo.ts), and on
+      the Node server the same tags are written into the HTML before it is sent (server/src/seoShell.ts), so link previews and
+      crawlers that do not run JavaScript get them too. The canonical link is deliberately not set here: this file is shared by
+      every page, so a fixed canonical would point them all at the home page.
+    -->
     <title>OpenShelves — Stories curated, delivered in motion</title>
     <meta
       name="description"
-      content="OpenShelves turns your reading taste into monthly hardcover boxes. Pick up to 3 curated titles every month, delivered directly to your door."
+      content="Monthly hardcover book boxes picked to your taste: choose up to 3 curated titles each month, delivered to your door. Browse the free library and read comics online."
     />
-    <meta name="keywords" content="book subscription, book club, monthly books, curated fiction, hardcover box" />
+    <meta name="keywords" content="book subscription, book club, monthly book box, curated books, hardcover books, read comics online, online library" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <meta name="author" content="OpenShelves" />
+
+    <meta property="og:site_name" content="OpenShelves" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="OpenShelves — Stories curated, delivered in motion" />
-    <meta property="og:description" content="Choose up to 3 new reads every month. Delivered to your door." />
-    <meta property="og:theme-color" content="#f5f5f7" />
+    <meta property="og:description" content="Choose up to 3 new reads every month, delivered to your door. Browse the library and read comics online." />
+    <meta property="og:image" content="https://openshelves.online/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OpenShelves: stories curated, delivered in motion" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OpenShelves — Stories curated, delivered in motion" />
+    <meta name="twitter:description" content="Choose up to 3 new reads every month, delivered to your door. Browse the library and read comics online." />
+    <meta name="twitter:image" content="https://openshelves.online/og-image.png" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://openshelves.online/#organization",
+            "name": "OpenShelves",
+            "url": "https://openshelves.online/",
+            "logo": { "@type": "ImageObject", "url": "https://openshelves.online/icon-512.png", "width": 512, "height": 512 },
+            "description": "A book subscription with a free online library and comic reader."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://openshelves.online/#website",
+            "url": "https://openshelves.online/",
+            "name": "OpenShelves",
+            "description": "Stories curated, delivered in motion.",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://openshelves.online/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": { "@type": "EntryPoint", "urlTemplate": "https://openshelves.online/library?q={search_term_string}" },
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
 
     <!-- Google Fonts: Inter Tight -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,6 +80,21 @@
   </head>
   <body class="bg-[#f5f5f7] text-[#1d1d1f] antialiased selection:bg-[#1d1d1f] selection:text-[#f5f5f7] overflow-x-hidden font-body">
     <div id="root"></div>
+    <!-- for visitors and crawlers without JavaScript: the same message, and real links into the site -->
+    <noscript>
+      <main style="max-width: 44rem; margin: 0 auto; padding: 4rem 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6">
+        <h1>OpenShelves: stories curated, delivered in motion</h1>
+        <p>
+          OpenShelves turns your reading taste into monthly hardcover boxes: choose up to three curated titles each month and
+          have them delivered to your door. The site also has a free online library and a comic reader.
+        </p>
+        <ul>
+          <li><a href="/library">Browse the library</a></li>
+          <li><a href="/comics">Read comics online</a></li>
+        </ul>
+        <p>This site works best with JavaScript turned on.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

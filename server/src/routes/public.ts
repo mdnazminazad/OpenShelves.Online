@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { db, schema } from '../db/client.js';
 import { loadBooks, publicWhere, relatedBookIds, toPublic } from '../lib/books.js';
-import { publicComicWhere } from '../lib/comics.js';
+import { sitemapXml } from '../lib/sitemap.js';
 import { HttpError, pageSchema, parse } from '../lib/http.js';
 import { likeEscape } from '../lib/slug.js';
 import { liveVisuals } from '../lib/visualStore.js';
@@ -209,31 +209,8 @@ export async function publicRoutes(app: FastifyInstance) {
   });
 
   app.get('/sitemap.xml', async (_req, reply) => {
-    const rows = await db.select({ slug: books.slug, updatedAt: books.updatedAt }).from(books).where(publicWhere());
-    const [cats, tagRows, authorRows] = await Promise.all([
-      db.select({ slug: categories.slug }).from(categories),
-      db.select({ slug: tags.slug }).from(tags),
-      db.select({ slug: authors.slug }).from(authors),
-    ]);
-    const base = config.APP_URL;
-    // comics: the detail pages only (page images are never listed or indexed), plus series and people that have a visible comic
-    const comicWhere = publicComicWhere();
-    const comicRows = await db.select({ slug: schema.comics.slug, updatedAt: schema.comics.updatedAt }).from(schema.comics).where(comicWhere);
-    const seriesSlugs = await db.selectDistinct({ slug: schema.comicSeries.slug }).from(schema.comics).innerJoin(schema.comicSeries, eq(schema.comicSeries.id, schema.comics.seriesId)).where(comicWhere);
-    const creatorSlugs = await db.selectDistinct({ slug: schema.creators.slug }).from(schema.comicCredits).innerJoin(schema.comics, eq(schema.comics.id, schema.comicCredits.comicId)).innerJoin(schema.creators, eq(schema.creators.id, schema.comicCredits.creatorId)).where(comicWhere);
-    const urls: Array<[string, string?]> = [
-      [`${base}/library`],
-      ...(comicRows.length ? [[`${base}/comics`] as [string]] : []),
-      ...comicRows.map((r): [string, string] => [`${base}/comics/${r.slug}`, r.updatedAt.toISOString()]),
-      ...seriesSlugs.map((s): [string] => [`${base}/comics/series/${s.slug}`]),
-      ...creatorSlugs.map((s): [string] => [`${base}/comics/creator/${s.slug}`]),
-      ...rows.map((r): [string, string] => [`${base}/books/${r.slug}`, r.updatedAt.toISOString()]),
-      ...cats.map((c): [string] => [`${base}/library/category/${c.slug}`]),
-      ...tagRows.map((t): [string] => [`${base}/library/tag/${t.slug}`]),
-      ...authorRows.filter((a) => a.slug).map((a): [string] => [`${base}/library/author/${a.slug}`]),
-    ];
     reply.header('Content-Type', 'application/xml; charset=utf-8').header('Cache-Control', 'public, max-age=900');
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([loc, mod]) => `  <url><loc>${esc(loc)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
+    return sitemapXml();
   });
 }
 

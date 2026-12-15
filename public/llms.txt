@@ -1,0 +1,15 @@
+# OpenShelves
+
+> OpenShelves is a book subscription with a free online library and a comic reader. Members choose up to three curated titles each month and get them as a hardcover box; anyone can browse the library and read comics online.
+
+## Main pages
+
+- [Home](https://openshelves.online/): what OpenShelves is, how the monthly box works, plans and pricing, and answers to common questions.
+- [Library](https://openshelves.online/library): every book we feature, with its author, category, description and where to get it. Filter by category, author or tag, or search by title or ISBN.
+- [Comics](https://openshelves.online/comics): comics you can read online in the browser, grouped by series, writer, artist, publisher and genre.
+
+## About the content
+
+- Each book has its own page at /books/{slug}; category, author and tag pages list related books.
+- Each comic has its own page at /comics/{slug}, with series pages at /comics/series/{slug} and creator pages at /comics/creator/{slug}.
+- Sitemap: https://openshelves.online/sitemap.xml

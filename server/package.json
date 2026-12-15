@@ -17,6 +17,7 @@
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
     "admin:create": "tsx --env-file-if-exists=.env src/scripts/create-admin.ts",
     "sitemap": "tsx --env-file-if-exists=.env src/scripts/generate-sitemap.ts",
+    "seo:assets": "tsx src/scripts/make-seo-assets.ts",
     "backup": "tsx --env-file-if-exists=.env src/scripts/backup.ts",
     "restore": "tsx --env-file-if-exists=.env src/scripts/restore.ts",
     "migrate:prod": "node --env-file-if-exists=.env dist/db/migrate.js",

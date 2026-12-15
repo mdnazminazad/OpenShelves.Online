@@ -1,7 +1,21 @@
-User-agent: *
-Disallow: /admin
-Disallow: /api/
-Allow: /
+# OpenShelves: everything public is crawlable; the admin, accounts, the comic reader and search/sort variants are not.
+# The public data endpoints (/api/v1/books, /api/v1/media, ...) stay open on purpose: the pages are rendered by JavaScript,
+# and a crawler that cannot load that data sees an empty page. (See /llms.txt for a short summary of the site.)
 
-# Generate with: cd server && npm run sitemap (before deploying)
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account/
+Disallow: /comics/*/read
+Disallow: /api/v1/admin/
+Disallow: /api/v1/account/
+Disallow: /api/v1/comics/*/pages/
+Disallow: /api/v1/comics/*/read
+Disallow: /api/v1/comics/*/download
+# the same list sorted or searched is a duplicate of the plain list
+Disallow: /*?q=
+Disallow: /*&q=
+Disallow: /*?sort=
+Disallow: /*&sort=
+
 Sitemap: https://openshelves.online/sitemap.xml

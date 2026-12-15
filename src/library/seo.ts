@@ -37,17 +37,18 @@ export function useSeo(seo: Seo) {
   useEffect(() => {
     const s = JSON.parse(key) as Seo;
     const url = `${window.location.origin}${s.path ?? window.location.pathname}`;
-    const image = absolute(s.image);
+    // a page without its own picture (a list, the home page) is shared with the site's card
+    const image = absolute(s.image) ?? `${window.location.origin}/og-image.png`;
     document.title = s.title;
     setMeta('name', 'description', s.description);
-    setMeta('name', 'robots', s.noindex ? 'noindex, follow' : 'index, follow');
+    setMeta('name', 'robots', s.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     setMeta('property', 'og:title', s.title);
     setMeta('property', 'og:description', s.description);
     setMeta('property', 'og:type', s.type ?? 'website');
     setMeta('property', 'og:url', url);
     setMeta('property', 'og:site_name', SITE);
     setMeta('property', 'og:image', image);
-    setMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', s.title);
     setMeta('name', 'twitter:description', s.description);
     setMeta('name', 'twitter:image', image);
