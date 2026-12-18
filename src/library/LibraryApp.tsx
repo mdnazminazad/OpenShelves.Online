@@ -62,7 +62,7 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
   const filtered = Boolean(format || level || language || pagesBand);
   const facets = useData<BookFacets>(() => fetchBookFacets(), []);
 
-  const listing = useData<Listing>(() => fetchBooks({ q, sort, page, pageSize: 20, format, level, language, minPages, maxPages, ...(kind ? { [kind]: slug } : {}) }), [q, sort, page, kind, slug, format, level, language, pagesBand]);
+  const listing = useData<Listing>(() => fetchBooks({ q, sort: sort === 'relevance' ? undefined : sort, page, pageSize: 20, format, level, language, minPages, maxPages, ...(kind ? { [kind]: slug } : {}) }), [q, sort, page, kind, slug, format, level, language, pagesBand]);
   const categories = useData(() => fetchCategories(), []);
   const tags = useData(() => fetchTags(), []);
   const featured = useData(() => fetchFeatured(), []);

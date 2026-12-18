@@ -27,7 +27,7 @@ const listQuery = pageSchema.extend({
   language: z.string().trim().max(40).optional(),
   minPages: z.coerce.number().int().min(0).max(100000).optional(),
   maxPages: z.coerce.number().int().min(0).max(100000).optional(),
-  sort: z.enum(['newest', 'title', 'popular', 'author', 'relevance']).default('newest'),
+  sort: z.enum(['newest', 'title', 'popular', 'author', 'relevance']).optional(),
 });
 
 // one view per visitor per book per half hour
@@ -93,6 +93,7 @@ export async function publicRoutes(app: FastifyInstance) {
     if (q.minPages !== undefined) conds.push(sql`${books.pages} >= ${q.minPages}`);
     if (q.maxPages !== undefined) conds.push(sql`${books.pages} <= ${q.maxPages}`);
     const where = and(...conds);
+    const sort = q.sort ?? (q.q ? 'relevance' : 'newest'); // a search with no chosen order lists the best matches first
     const order = {
       relevance: q.q
         ? [desc(sql`(${books.title} LIKE ${`${likeEscape(q.q)}%`})`), desc(sql`(${books.title} LIKE ${`%${likeEscape(q.q)}%`})`), desc(books.viewCount), asc(books.id)]
@@ -101,7 +102,7 @@ export async function publicRoutes(app: FastifyInstance) {
       title: [asc(books.title), asc(books.id)],
       popular: [desc(books.viewCount), desc(books.createdAt)],
       author: [asc(sql`(SELECT MIN(a.name) FROM ${bookAuthors} ba INNER JOIN ${authors} a ON a.id = ba.author_id WHERE ba.book_id = ${books.id})`), asc(books.id)],
-    }[q.sort];
+    }[sort];
     const [{ total = 0 } = {}] = await db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(books).where(where);
     const rows = await db
       .select({ id: books.id })

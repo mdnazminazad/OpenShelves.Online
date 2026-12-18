@@ -36,7 +36,7 @@ const listQuery = pageSchema.extend({
   language: z.string().trim().max(40).optional(),
   minPages: z.coerce.number().int().min(0).max(100000).optional(),
   maxPages: z.coerce.number().int().min(0).max(100000).optional(),
-  sort: z.enum(['newest', 'title', 'popular', 'issue', 'relevance']).default('newest'),
+  sort: z.enum(['newest', 'title', 'popular', 'issue', 'relevance']).optional(),
 });
 
 /** a signed-in staff member who may see comics that are not published (to preview them) */
@@ -166,7 +166,8 @@ export async function comicPublicRoutes(app: FastifyInstance) {
     }
     const where = and(...conds);
     const [{ total = 0 } = {}] = await db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(comics).where(where);
-    const order = q.sort === 'relevance' && q.q ? [desc(sql`(${comics.title} LIKE ${`${likeEscape(q.q)}%`})`), desc(sql`(${comics.title} LIKE ${`%${likeEscape(q.q)}%`})`), desc(comics.viewCount), asc(comics.id)] : q.sort === 'title' ? [asc(comics.title)] : q.sort === 'popular' ? [desc(comics.viewCount), asc(comics.title)] : q.sort === 'issue' ? [asc(comics.seriesId), asc(comics.issueSort), asc(comics.title)] : [desc(comics.createdAt), asc(comics.id)];
+    const sort = q.sort ?? (q.q ? 'relevance' : 'newest');
+    const order = sort === 'relevance' && q.q ? [desc(sql`(${comics.title} LIKE ${`${likeEscape(q.q)}%`})`), desc(sql`(${comics.title} LIKE ${`%${likeEscape(q.q)}%`})`), desc(comics.viewCount), asc(comics.id)] : sort === 'title' ? [asc(comics.title)] : sort === 'popular' ? [desc(comics.viewCount), asc(comics.title)] : sort === 'issue' ? [asc(comics.seriesId), asc(comics.issueSort), asc(comics.title)] : [desc(comics.createdAt), asc(comics.id)];
     const rows = await db.select({ id: comics.id }).from(comics).where(where).orderBy(...order).limit(q.pageSize).offset((q.page - 1) * q.pageSize);
     const items = (await loadComics(rows.map((r) => r.id))).map(cardOf);
     if (q.q && q.page === 1) await recordSearch('comics', req.ip, q.q, total);

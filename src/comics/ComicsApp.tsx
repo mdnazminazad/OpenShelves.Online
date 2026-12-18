@@ -196,7 +196,7 @@ function CatalogPage({ facet }: { facet?: { kind: 'genre' | 'tag'; slug: string 
     () => {
       const { pages, ...rest } = filterValues;
       const [minPages, maxPages] = pages ? pages.split('-').map((n) => (n === '' ? undefined : Number(n))) : [undefined, undefined];
-      return fetchListing({ q, sort, page, pageSize: 20, ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v || undefined])), minPages, maxPages, ...(facet ? { [facet.kind]: facet.slug } : {}) });
+      return fetchListing({ q, sort: sort === 'relevance' ? undefined : sort, page, pageSize: 20, ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v || undefined])), minPages, maxPages, ...(facet ? { [facet.kind]: facet.slug } : {}) });
     },
     [q, sort, page, path, ...FILTER_KEYS.map((k) => filterValues[k])],
   );
