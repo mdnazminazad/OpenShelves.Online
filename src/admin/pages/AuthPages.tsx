@@ -7,14 +7,8 @@ import { Button, TextInput } from '../ui';
 export function Brand() {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span aria-hidden="true" className="adm-mark">
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-          <path d="M6 3h9a3 3 0 0 1 3 3v15l-7.5-3.5L3 21V6a3 3 0 0 1 3-3z" />
-        </svg>
-      </span>
-      <span className="text-[1.2rem] font-medium tracking-tight" style={{ fontFamily: "'Outfit', system-ui, sans-serif" }}>
-        openshelves
-      </span>
+      <img src="/brand/logo-mark.png" alt="" width={33} height={40} className="h-10 w-auto flex-none" />
+      <img src="/brand/wordmark.png" alt="OpenShelves" width={91} height={16} className="h-4 w-auto" />
       <span className="hidden sm:inline-flex">
         <span className="adm-badge !px-2.5 !py-0.5 !text-[0.62rem] uppercase !tracking-wider">admin</span>
       </span>

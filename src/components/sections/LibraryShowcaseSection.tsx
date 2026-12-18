@@ -141,7 +141,7 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
     <section
       id="library"
       ref={sectionRef}
-      className="relative min-h-[100svh] w-full bg-[#f5f5f7] py-20 lg:py-28 px-4 sm:px-8 lg:px-16 overflow-hidden border-t border-[#1d1d1f]/10"
+      className="relative min-h-[100svh] w-full bg-[#f5f5f7] py-20 lg:py-28 px-4 sm:px-8 lg:px-16 overflow-hidden border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
         {/* Left: angled book wall that assembles on scroll */}
@@ -163,7 +163,7 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
                 className="group relative aspect-[3/4] text-left cursor-pointer will-change-transform"
                 style={{ opacity: 0 }}
               >
-                <div className="absolute inset-0 rounded-[10px] overflow-hidden bg-white border border-[#1d1d1f]/10 shadow-[0_12px_30px_rgba(29,29,31,0.08)] transition-shadow duration-300 group-hover:shadow-[0_24px_50px_rgba(29,29,31,0.2)]">
+                <div className="absolute inset-0 rounded-[10px] overflow-hidden bg-white border border-[#1c4238]/10 shadow-[0_12px_30px_rgba(28,66,56,0.08)] transition-shadow duration-300 group-hover:shadow-[0_24px_50px_rgba(28,66,56,0.2)]">
                   <img
                     src={book.coverImage}
                     alt={book.title}
@@ -182,9 +182,9 @@ export const LibraryShowcaseSection: React.FC<LibraryShowcaseSectionProps> = ({
 
         {/* Right: statement and actions, sliding in after the wall */}
         <div className="lg:col-span-5 flex flex-col justify-between space-y-10 lg:pl-6">
-          <h2 className="premotio-h1 text-[#1d1d1f]"><ScrollWords text={t('title')} /></h2>
+          <h2 className="premotio-h1 text-[#1c4238]"><ScrollWords text={t('title')} /></h2>
 
-          <div ref={copyRef} className="space-y-4 text-[15px] sm:text-base font-semibold leading-[1.2] text-[#1d1d1f]">
+          <div ref={copyRef} className="space-y-4 text-[15px] sm:text-base font-semibold leading-[1.2] text-[#1c4238]">
             <p className="max-w-xs">
               {t('body1')}
             </p>

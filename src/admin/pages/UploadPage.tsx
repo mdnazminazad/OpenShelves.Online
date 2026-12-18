@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { ApiError, api, assetUrl, get, post, uploadFile, type DocumentItem, type DocumentList, type DocumentStatus } from '../api';
 import { Link, navigate, useQueryState } from '../router';
 import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, cx, formatDateTime, useToast } from '../ui';
+import { BatchProgress, useBatch } from '../BatchProgress';
+import { FolderImport } from './FolderImport';
 
 /** What each stage is called on screen, and how far along it is */
 export const STATUS_LABEL: Record<DocumentStatus | 'uploading', string> = {
@@ -51,6 +53,7 @@ export function UploadPage() {
   const localRef = useRef(local);
   localRef.current = local;
   const lastStatus = useRef<Record<string, string>>({});
+  const { batch, added, arrived, dropped, reset } = useBatch();
 
   const limits = list?.limits ?? { maxMb: 100, maxPages: 1000, maxFiles: 20 };
 
@@ -96,6 +99,7 @@ export function UploadPage() {
       up.promise
         .then((res) => {
           setLocal((ls) => ls.filter((l) => l.key !== item.key));
+          arrived(item.file);
           if (res.duplicate) toast(`“${item.file.name}” looks like a file you already uploaded (“${res.duplicate.name}”). Check the warning before creating a book.`, 'error');
           void refresh();
         })
@@ -104,7 +108,7 @@ export function UploadPage() {
           setLocal((ls) => ls.map((l) => (l.key === item.key ? { ...l, phase: 'error', error: err instanceof ApiError ? err.message : 'The upload failed.' } : l)));
         });
     }
-  }, [local, refresh, toast]);
+  }, [local, refresh, toast, arrived]);
 
   function addFiles(files: FileList | File[]) {
     const all = [...files];
@@ -119,9 +123,19 @@ export function UploadPage() {
       else accepted.push({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, progress: 0, phase: 'waiting' });
     }
     if (all.length > limits.maxFiles) rejected.push(`Only ${limits.maxFiles} files can be added at a time; the rest were skipped.`);
-    if (accepted.length) setLocal((ls) => [...ls, ...accepted]);
+    if (accepted.length) {
+      added(accepted.map((a) => a.file), localRef.current.length === 0);
+      setLocal((ls) => [...ls, ...accepted]);
+    }
     if (rejected.length) toast(rejected.join(' · '), 'error');
   }
+
+  /** books ticked in the folder panel: already checked there, and not held to the per-drop file count */
+  const queue = (files: File[]) => {
+    if (files.length === 0) return;
+    added(files, localRef.current.length === 0);
+    setLocal((ls) => [...ls, ...files.map((file): Local => ({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, progress: 0, phase: 'waiting' }))]);
+  };
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -187,6 +201,10 @@ export function UploadPage() {
         </label>
       </div>
 
+      <FolderImport maxMb={limits.maxMb} onUpload={queue} />
+
+      <BatchProgress noun="book" batch={batch} queue={local} onDismiss={reset} afterwards="Every PDF is safely uploaded. They are being read in the background: watch their progress in the list below, then review each one." />
+
       {local.length > 0 && (
         <ul className="mb-6 space-y-2" aria-label="Files being uploaded">
           {local.map((l) => (
@@ -203,12 +221,12 @@ export function UploadPage() {
                       <Button variant="secondary" className="px-3 py-1" onClick={() => setLocal((ls) => ls.map((x) => (x.key === l.key ? { ...x, phase: 'waiting', progress: 0, error: undefined } : x)))}>
                         Retry
                       </Button>
-                      <Button variant="ghost" className="px-3 py-1 text-[var(--a-bad)]" onClick={() => setLocal((ls) => ls.filter((x) => x.key !== l.key))}>
+                      <Button variant="ghost" className="px-3 py-1 text-[var(--a-bad)]" onClick={() => (dropped(l.file), setLocal((ls) => ls.filter((x) => x.key !== l.key)))}>
                         Remove
                       </Button>
                     </>
                   ) : (
-                    <Button variant="ghost" className="px-3 py-1" onClick={() => (l.abort?.(), setLocal((ls) => ls.filter((x) => x.key !== l.key)))}>
+                    <Button variant="ghost" className="px-3 py-1" onClick={() => (l.abort?.(), dropped(l.file), setLocal((ls) => ls.filter((x) => x.key !== l.key)))}>
                       Cancel
                     </Button>
                   )}

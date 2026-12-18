@@ -55,7 +55,7 @@ export const AppRuler: React.FC<AppRulerProps> = ({
       const alpha = 0.22 + eased * 0.78;
       const strokeColor = dark
         ? `rgba(245, 245, 247, ${alpha})`
-        : `rgba(29, 29, 31, ${alpha})`;
+        : `rgba(28, 66, 56, ${alpha})`;
 
       ctx.fillStyle = strokeColor;
 

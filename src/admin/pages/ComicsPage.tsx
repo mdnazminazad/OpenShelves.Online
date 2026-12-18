@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, api, assetUrl, get, post } from '../api';
 import { UPLOAD_LABEL, uploadBusy, type ComicList, type ComicRow } from '../comicApi';
 import { useAuth } from '../auth';
+import { DeleteAll } from '../DeleteAll';
 import { Link, navigate, useQueryState } from '../router';
 import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, Pager, PageHeader, SelectInput, TextInput, cx, formatDate, useDebounced, useLoad, useToast } from '../ui';
 
@@ -69,9 +70,10 @@ export function ComicsPage() {
         title="Comics"
         description="Upload comics as PDF, CBZ, CBR or a ZIP of page images. Each starts as a draft that visitors cannot see until you review and publish it."
         actions={
-          can('comics:create') && (
-            <Button onClick={() => navigate('/admin/comics/upload')}>Upload comics</Button>
-          )
+          <>
+            {can('comics:delete') && data && (tab === 'trash' ? data.counts.trash : data.counts.all) > 0 && <DeleteAll noun="comic" path="/comics/delete-all" scope={tab === 'trash' ? 'trash' : 'library'} onDone={reload} />}
+            {can('comics:create') && <Button onClick={() => navigate('/admin/comics/upload')}>Upload comics</Button>}
+          </>
         }
       />
 

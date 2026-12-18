@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { ApiError, api, del, get, post, put, type Book, type Category, type Paged } from '../api';
+import { ApiError, api, del, get, post, put, type Book, categoryLabel, type Category, type Paged } from '../api';
 import { useAuth } from '../auth';
 import { DEFAULT_PROMO, SECTIONS, SECTION_BY_ID, type FieldDef } from '../../homepage/registry';
 import { SAFE_LINK, resolveContent } from '../../homepage/resolve';
@@ -535,7 +535,7 @@ function FeaturedPanel({ value, resolved, onChange }: { value: FeaturedConfig; r
             <option value="">Choose…</option>
             {categories.data?.items.map((c) => (
               <option key={c.id} value={c.slug}>
-                {c.name}
+                {categoryLabel(c, categories.data!.items)}
               </option>
             ))}
           </SelectInput>

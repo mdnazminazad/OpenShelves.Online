@@ -9,7 +9,7 @@ export interface PublicBook {
   shortDescription: string | null;
   description: string | null;
   authors: Array<{ name: string; slug: string | null }>;
-  category: { name: string; slug: string } | null;
+  category: { name: string; slug: string; parent?: { name: string; slug: string } | null } | null;
   tags: Array<{ name: string; slug: string }>;
   language: string;
   publisher: string | null;

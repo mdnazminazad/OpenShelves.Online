@@ -1,5 +1,4 @@
-import { useSyncExternalStore } from 'react';
-import { API_ORIGIN } from '../lib/apiOrigin';
+import { call, ApiFail, loadAccount, register, signIn, signOut, useReader, type ReaderUser } from '../lib/readerAccount';
 import type { PageInfo } from './readerState';
 
 export type CreditRole = 'writer' | 'artist' | 'penciler' | 'inker' | 'colorist' | 'letterer' | 'cover_artist';
@@ -71,6 +70,7 @@ export interface Listing {
 }
 
 export interface Filters {
+  languages?: string[];
   series: Array<{ name: string; slug: string; count: number }>;
   writers: Array<Person & { count: number }>;
   artists: Array<Person & { count: number }>;
@@ -103,97 +103,8 @@ export interface Manifest {
 }
 export const toPageInfo = (m: Manifest): PageInfo[] => m.pages.map((p) => ({ n: p.n, w: p.w, h: p.h, spread: p.spread }));
 
-export class ApiFail extends Error {
-  status: number;
-  code: string;
-  fields: Record<string, string>;
-  constructor(status: number, code: string, message: string, fields: Record<string, string> = {}) {
-    super(message);
-    this.status = status;
-    this.code = code;
-    this.fields = fields;
-  }
-}
-
-// ───────────── the visitor's account ─────────────
-
-export interface ReaderUser {
-  id: string;
-  email: string;
-  name: string;
-}
-interface AccountState {
-  ready: boolean;
-  user: ReaderUser | null;
-}
-let account: AccountState = { ready: false, user: null };
-let csrf: string | null = null;
-const listeners = new Set<() => void>();
-const setAccount = (next: AccountState) => {
-  account = next;
-  listeners.forEach((l) => l());
-};
-
-async function raw(method: string, path: string, body?: unknown, token?: string | null): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (method !== 'GET' && token) headers['X-CSRF-Token'] = token;
-  try {
-    return await fetch(`${API_ORIGIN}/api/v1${path}`, { method, headers, credentials: 'include', body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch {
-    throw new ApiFail(0, 'network', 'We could not reach the site. Check your connection and try again.');
-  }
-}
-
-/** who is signed in, and the token that state-changing requests must send back */
-export async function loadAccount(): Promise<AccountState> {
-  const res = await raw('GET', '/account/me');
-  const data = (await res.json().catch(() => ({}))) as { user?: ReaderUser | null; csrfToken?: string };
-  csrf = data.csrfToken ?? csrf;
-  setAccount({ ready: true, user: data.user ?? null });
-  return account;
-}
-
-export async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, query: Record<string, string | number | undefined> = {}, retried = false): Promise<T> {
-  const qs = Object.entries(query)
-    .filter(([, v]) => v !== undefined && v !== '')
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-    .join('&');
-  if (method !== 'GET' && !csrf) await loadAccount();
-  const res = await raw(method, `${path}${qs ? `?${qs}` : ''}`, body, csrf);
-  const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string; fields?: Record<string, string>; csrfToken?: string };
-  if (!res.ok) {
-    if (res.status === 403 && data.error === 'invalid_csrf' && !retried) {
-      await loadAccount();
-      return call<T>(method, path, body, query, true);
-    }
-    throw new ApiFail(res.status, data.error ?? 'error', data.message ?? 'Something went wrong. Please try again.', data.fields);
-  }
-  return data as T;
-}
-
-export const useReader = () => {
-  const state = useSyncExternalStore(
-    (cb) => (listeners.add(cb), () => listeners.delete(cb)),
-    () => account,
-  );
-  return state;
-};
-
-async function authenticate(path: '/account/login' | '/account/register', body: unknown) {
-  const data = await call<{ user: ReaderUser; csrfToken: string }>('POST', path, body);
-  csrf = data.csrfToken;
-  setAccount({ ready: true, user: data.user });
-  return data.user;
-}
-export const signIn = (email: string, password: string) => authenticate('/account/login', { email, password });
-export const register = (name: string, email: string, password: string) => authenticate('/account/register', { name, email, password });
-export async function signOut() {
-  await call('POST', '/account/logout', {});
-  csrf = null;
-  setAccount({ ready: true, user: null });
-  await loadAccount();
-}
+export { ApiFail, call, loadAccount, register, signIn, signOut, useReader, type ReaderUser };
+import { API_ORIGIN } from '../lib/apiOrigin';
 
 // ───────────── comics ─────────────
 

@@ -8,7 +8,9 @@ import { sitemapXml } from '../lib/sitemap.js';
 import { HttpError, pageSchema, parse } from '../lib/http.js';
 import { likeEscape } from '../lib/slug.js';
 import { liveVisuals } from '../lib/visualStore.js';
+import { inCategory } from '../lib/categories.js';
 import { storage } from '../storage/index.js';
+import { recordSearch, recordView } from '../lib/analytics.js';
 
 const { books, authors, bookAuthors, categories, tags, bookTags, bookFiles } = schema;
 
@@ -20,7 +22,12 @@ const listQuery = pageSchema.extend({
   category: z.string().regex(/^[a-z0-9-]{1,120}$/).optional(),
   tag: z.string().regex(/^[a-z0-9-]{1,120}$/).optional(),
   author: z.string().regex(/^[a-z0-9-]{1,200}$/).optional(),
-  sort: z.enum(['newest', 'title', 'popular', 'author']).default('newest'),
+  format: z.enum(['physical', 'ebook', 'audiobook']).optional(),
+  level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+  language: z.string().trim().max(40).optional(),
+  minPages: z.coerce.number().int().min(0).max(100000).optional(),
+  maxPages: z.coerce.number().int().min(0).max(100000).optional(),
+  sort: z.enum(['newest', 'title', 'popular', 'author', 'relevance']).default('newest'),
 });
 
 // one view per visitor per book per half hour
@@ -51,7 +58,7 @@ export async function publicRoutes(app: FastifyInstance) {
     if (q.category) {
       const [c] = await db.select().from(categories).where(eq(categories.slug, q.category)).limit(1);
       if (!c) return reply.code(404).send({ error: 'not_found', message: 'Category not found.' });
-      conds.push(eq(books.categoryId, c.id));
+      conds.push(inCategory(c.id));
       context = { type: 'category', name: c.name, slug: c.slug, description: c.description };
     }
     if (q.tag) {
@@ -80,8 +87,16 @@ export async function publicRoutes(app: FastifyInstance) {
         )!,
       );
     }
+    if (q.format) conds.push(sql`JSON_CONTAINS(${books.formats}, JSON_QUOTE(${q.format}))`);
+    if (q.level) conds.push(eq(books.readingLevel, q.level));
+    if (q.language) conds.push(eq(books.language, q.language));
+    if (q.minPages !== undefined) conds.push(sql`${books.pages} >= ${q.minPages}`);
+    if (q.maxPages !== undefined) conds.push(sql`${books.pages} <= ${q.maxPages}`);
     const where = and(...conds);
     const order = {
+      relevance: q.q
+        ? [desc(sql`(${books.title} LIKE ${`${likeEscape(q.q)}%`})`), desc(sql`(${books.title} LIKE ${`%${likeEscape(q.q)}%`})`), desc(books.viewCount), asc(books.id)]
+        : [desc(books.createdAt), asc(books.id)],
       newest: [desc(books.createdAt), asc(books.id)],
       title: [asc(books.title), asc(books.id)],
       popular: [desc(books.viewCount), desc(books.createdAt)],
@@ -96,6 +111,7 @@ export async function publicRoutes(app: FastifyInstance) {
       .limit(q.pageSize)
       .offset((q.page - 1) * q.pageSize);
     const items = (await loadBooks(rows.map((r) => r.id))).map((b) => ({ ...toPublic(b), description: null })); // cards don't need the long text
+    if (q.q && q.page === 1) await recordSearch('books', req.ip, q.q, total);
     return { items, total, page: q.page, pageSize: q.pageSize, pages: Math.max(1, Math.ceil(total / q.pageSize)), context };
   });
 
@@ -114,20 +130,34 @@ export async function publicRoutes(app: FastifyInstance) {
     const [row] = await db.select({ id: books.id }).from(books).where(and(publicWhere(), eq(books.slug, slug))).limit(1);
     if (!row) return reply.code(404).send({ error: 'not_found', message: 'Book not found.' });
     const [book] = await loadBooks([row.id]);
-    if (countView(req.ip, row.id)) await db.update(books).set({ viewCount: sql`${books.viewCount} + 1`, updatedAt: sql`${books.updatedAt}` }).where(eq(books.id, row.id));
+    if (countView(req.ip, row.id)) {
+      await db.update(books).set({ viewCount: sql`${books.viewCount} + 1`, updatedAt: sql`${books.updatedAt}` }).where(eq(books.id, row.id));
+      await recordView('book', row.id);
+    }
     const related = await loadBooks(await relatedBookIds(book!));
     return { book: toPublic(book!), related: related.map((b) => ({ ...toPublic(b), description: null })) };
   });
 
   // ---- browse by taxonomy ----
-  app.get('/categories', async () => {
+  app.get('/categories', async (req) => {
+    // the home page lists every top-level category, even one with no books yet (?all=1); browsing lists only the stocked ones
+    const all = (req.query as { all?: string }).all === '1';
     const rows = await db
-      .select({ name: categories.name, slug: categories.slug, description: categories.description, books: sql<number>`count(${books.id})`.mapWith(Number) })
+      .select({ id: categories.id, parentId: categories.parentId, name: categories.name, slug: categories.slug, description: categories.description, books: sql<number>`count(${books.id})`.mapWith(Number) })
       .from(categories)
       .leftJoin(books, and(eq(books.categoryId, categories.id), publicWhere()))
       .groupBy(categories.id)
       .orderBy(asc(categories.name));
-    return { items: rows.filter((r) => r.books > 0) };
+    // a parent counts its sub-categories' books too, and is followed by the ones that have any
+    const items = rows
+      .filter((r) => !r.parentId)
+      .flatMap(({ id, parentId: _, ...top }) => {
+        const children = rows.filter((r) => r.parentId === id && r.books > 0);
+        const books = top.books + children.reduce((n, c) => n + c.books, 0);
+        const parent = { name: top.name, slug: top.slug };
+        return books || all ? [{ ...top, books, parent: null }, ...children.map(({ id: _id, parentId: _p, ...c }) => ({ ...c, parent }))] : [];
+      });
+    return { items };
   });
 
   app.get('/tags', async () => {

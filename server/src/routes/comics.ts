@@ -19,8 +19,9 @@ import { scanUpload } from '../lib/scan.js';
 import { requirePermission } from '../plugins/auth.js';
 import { can } from '../rbac.js';
 import { storage } from '../storage/index.js';
+import { notifyIssueLive } from '../lib/waitlist.js';
 
-const { comics, comicUploads: ups, comicPages, comicReads, comicSeries } = schema;
+const { comics, comicUploads: ups, comicPages, comicReads, comicSeries, categories } = schema;
 
 const idParam = z.object({ id: idSchema });
 const nullableText = (max: number) => z.string().trim().max(max).nullable().transform((v) => (v ? v : null));
@@ -38,6 +39,7 @@ const updateBody = z
     publishedYear: year,
     publishedMonth: z.number().int().min(1).max(12).nullable(),
     genre: nullableText(100),
+    categoryId: idSchema.nullable(),
     language: z.string().trim().min(1).max(40),
     ageRating: nullableText(40),
     synopsis: nullableText(8000),
@@ -145,6 +147,7 @@ async function detailOf(id: string) {
     publishedYear: c.publishedYear,
     publishedMonth: c.publishedMonth,
     genre: c.genre,
+    categoryId: c.categoryId,
     tags: d.tags.map((t) => t.name),
     language: c.language,
     ageRating: c.ageRating,
@@ -179,6 +182,13 @@ async function detailOf(id: string) {
     extraction: (src.get(id)?.result ?? null) as { warnings?: string[]; sources?: string[]; cover?: { source: string; reason: string } } | null,
     stats: await statsOf(id, c.viewCount, c.pageCount),
   };
+}
+
+/** the category (or sub-category) a comic is shelved under; the id must exist */
+async function categoryOf(id: string) {
+  const [c] = await db.select({ id: categories.id, name: categories.name, parentId: categories.parentId }).from(categories).where(eq(categories.id, id)).limit(1);
+  if (!c) throw new HttpError(400, 'invalid_input', 'That category no longer exists.', { categoryId: 'Not found.' });
+  return c;
 }
 
 async function readImage(req: FastifyRequest, label: string) {
@@ -247,6 +257,8 @@ export async function comicAdminRoutes(app: FastifyInstance) {
     const format = formatOf(file.filename, sniffContainer(buffer));
     if (!format) throw new HttpError(400, 'invalid_file', `That is not a PDF, CBZ, CBR or ZIP of page images (supported: ${ALLOWED_EXTENSIONS.join(', ')}).`, { file: 'Unsupported file.' });
     await scanUpload(buffer, req.log);
+    const wanted = parse(z.object({ categoryId: idSchema.optional() }), req.query).categoryId;
+    const shelf = wanted ? await categoryOf(wanted) : null;
 
     const sha256 = createHash('sha256').update(buffer).digest('hex');
     const [earlier] = await db.select({ id: ups.id, comicId: ups.comicId, name: ups.originalName }).from(ups).where(eq(ups.sha256, sha256)).orderBy(asc(ups.createdAt)).limit(1);
@@ -257,7 +269,7 @@ export async function comicAdminRoutes(app: FastifyInstance) {
     const uploadId = randomUUID();
     const storageKey = `comic-src/${uploadId}${extOf(originalName)}`;
     await storage.put(storageKey, buffer, 'application/octet-stream'); // private: never served
-    await db.insert(comics).values({ id: comicId, title: title.slice(0, 255), slug: await uniqueComicSlug(title), status: 'draft', access: 'private', createdBy: req.admin!.id, updatedBy: req.admin!.id });
+    await db.insert(comics).values({ id: comicId, title: title.slice(0, 255), slug: await uniqueComicSlug(title), status: 'draft', access: 'private', categoryId: shelf?.id ?? null, genre: shelf ? shelf.name.slice(0, 100) : null, createdBy: req.admin!.id, updatedBy: req.admin!.id });
     await db.insert(ups).values({ id: uploadId, comicId, format, originalName, bytes: buffer.length, sha256, storageKey, createdBy: req.admin!.id });
     await audit(req, { action: 'comic_uploaded', summary: `Uploaded “${originalName.slice(0, 80)}” as a draft comic`, entityType: 'comic', entityId: comicId });
     const [row] = await db.select().from(ups).where(eq(ups.id, uploadId)).limit(1);
@@ -296,6 +308,8 @@ export async function comicAdminRoutes(app: FastifyInstance) {
     }
 
     const set: Partial<typeof comics.$inferInsert> = { updatedBy: admin.id };
+    const picked = body.categoryId ? await categoryOf(body.categoryId) : null;
+    if (picked && body.genre === undefined && !current.genre) set.genre = picked.name.slice(0, 100); // a shelf is also the genre, until someone writes one
     const confirmed = new Set<string>();
     const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
     const field = <K extends keyof typeof comics.$inferInsert>(key: K, meta?: string) => {
@@ -306,7 +320,7 @@ export async function comicAdminRoutes(app: FastifyInstance) {
         confirmed.add(meta ?? (key as string));
       }
     };
-    for (const k of ['title', 'issueNumber', 'volume', 'storyArc', 'publisher', 'publishedYear', 'publishedMonth', 'genre', 'language', 'ageRating', 'synopsis', 'characters', 'readingDirection'] as const) field(k);
+    for (const k of ['title', 'issueNumber', 'volume', 'storyArc', 'publisher', 'publishedYear', 'publishedMonth', 'genre', 'categoryId', 'language', 'ageRating', 'synopsis', 'characters', 'readingDirection'] as const) field(k);
     for (const k of ['status', 'featured', 'readingMode', 'access', 'watermark', 'allowDownload', 'copyrightHolder', 'licenseType', 'licenseNotes', 'licenseExpires', 'rightsConfirmed', 'metaTitle', 'metaDescription'] as const) field(k);
     if (body.issueNumber !== undefined) set.issueSort = issueSortOf(body.issueNumber);
     if (body.seriesName !== undefined) {
@@ -335,6 +349,7 @@ export async function comicAdminRoutes(app: FastifyInstance) {
     set.fieldMeta = meta;
     await db.update(comics).set(set).where(eq(comics.id, id));
     await refreshNeedsReview(id);
+    if (body.status === 'published' && current.status !== 'published') void notifyIssueLive(id, req.log);
     const verb = body.status && body.status !== current.status ? (body.status === 'published' ? 'comic_published' : 'comic_status_changed') : 'comic_updated';
     await audit(req, { action: verb, summary: `${body.status && body.status !== current.status ? `Set “${next.title}” to ${body.status}` : `Edited comic “${next.title}”`}`, entityType: 'comic', entityId: id });
     return detailOf(id);
@@ -442,7 +457,35 @@ export async function comicAdminRoutes(app: FastifyInstance) {
     return detailOf(id);
   });
 
+  /** erases a comic for good: its row, pages, cover and the original file */
+  async function purgeComic(c: typeof comics.$inferSelect) {
+    const pages = await db.select().from(comicPages).where(eq(comicPages.comicId, c.id));
+    const sources = await db.select().from(ups).where(eq(ups.comicId, c.id));
+    await db.delete(ups).where(eq(ups.comicId, c.id));
+    await db.delete(comics).where(eq(comics.id, c.id));
+    await Promise.all([...pages.flatMap((p) => [storage.remove(p.thumbKey), storage.remove(p.stdKey), storage.remove(p.zoomKey)]), ...sources.filter((s) => s.storageKey).map((s) => storage.remove(s.storageKey!))]).catch(() => undefined);
+    if (c.coverMediaId) await removeMediaIfUnused(c.coverMediaId);
+  }
+
   // ───────────── trash ─────────────
+  /** "Delete all": the library goes to the trash (it can still be restored); everything already in the trash is erased for good */
+  app.post('/delete-all', { preHandler: remove }, async (req) => {
+    const { scope } = parse(z.object({ scope: z.enum(['library', 'trash']) }), req.body);
+    let affected = 0;
+    if (scope === 'library') {
+      const live = await db.select({ id: comics.id }).from(comics).where(isNull(comics.deletedAt));
+      if (live.length) await db.update(comics).set({ deletedAt: new Date(), deletedBy: req.admin!.id, featured: false }).where(isNull(comics.deletedAt));
+      affected = live.length;
+    } else {
+      for (const c of await db.select().from(comics).where(isNotNull(comics.deletedAt))) {
+        await purgeComic(c);
+        affected++;
+      }
+    }
+    await audit(req, { action: scope === 'library' ? 'comics_deleted_all' : 'comics_purged_all', summary: scope === 'library' ? `Moved all ${affected} comics to the trash` : `Permanently deleted ${affected} comics from the trash`, entityType: 'comic' });
+    return { affected };
+  });
+
   app.delete('/:id', { preHandler: remove }, async (req) => {
     const { id } = parse(idParam, req.params);
     const c = await mustFind(id);
@@ -464,12 +507,7 @@ export async function comicAdminRoutes(app: FastifyInstance) {
     const { id } = parse(idParam, req.params);
     const c = await mustFind(id);
     if (!c.deletedAt) throw new HttpError(409, 'not_in_trash', 'Move the comic to the trash first.');
-    const pages = await db.select().from(comicPages).where(eq(comicPages.comicId, id));
-    const sources = await db.select().from(ups).where(eq(ups.comicId, id));
-    await db.delete(ups).where(eq(ups.comicId, id));
-    await db.delete(comics).where(eq(comics.id, id));
-    await Promise.all([...pages.flatMap((p) => [storage.remove(p.thumbKey), storage.remove(p.stdKey), storage.remove(p.zoomKey)]), ...sources.filter((s) => s.storageKey).map((s) => storage.remove(s.storageKey!))]).catch(() => undefined);
-    if (c.coverMediaId) await removeMediaIfUnused(c.coverMediaId);
+    await purgeComic(c);
     await audit(req, { action: 'comic_purged', summary: `Permanently deleted comic “${c.title}”`, entityType: 'comic', entityId: id });
     return { ok: true };
   });

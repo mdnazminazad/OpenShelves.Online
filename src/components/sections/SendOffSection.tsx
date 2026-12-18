@@ -300,28 +300,28 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
   }, []);
 
   return (
-    <section ref={trackRef} id="contact" className="relative h-[420vh] w-full bg-[#f5f5f7] border-t border-[#1d1d1f]/10">
+    <section ref={trackRef} id="contact" className="relative h-[420vh] w-full bg-[#f5f5f7] border-t border-[#1c4238]/10">
       <div data-sendoff-stage className="sticky top-0 h-screen w-full overflow-hidden bg-[#f5f5f7] isolate">
         {/* left copy with plan chips */}
         <div
           ref={leftRef}
           className="absolute left-[6vw] right-[6vw] lg:right-auto top-[14vh] lg:top-1/2 lg:-translate-y-1/2 z-[1200] max-w-[44rem]"
         >
-          <h2 className="premotio-h1 text-[#1d1d1f]">
+          <h2 className="premotio-h1 text-[#1c4238]">
             {t('leftTitle1')}
             <br />
             {t('leftTitle2')}
           </h2>
           <div className="mt-8 lg:mt-12 flex flex-col gap-4">
             {CHIPS.map((row, r) => (
-              <div key={r} className="inline-flex w-fit items-center gap-1 rounded-full bg-white p-1.5 shadow-[0_10px_30px_rgba(29,29,31,0.08)]">
+              <div key={r} className="inline-flex w-fit items-center gap-1 rounded-full bg-white p-1.5 shadow-[0_10px_30px_rgba(28,66,56,0.08)]">
                 {row.map((label, c) => (
                   <button
                     key={label}
                     type="button"
                     onClick={() => setPicked((p) => (r === 0 ? [c, p[1]] : [p[0], c]))}
                     className={`px-4 py-2 rounded-full text-[15px] font-medium transition-colors cursor-pointer ${
-                      picked[r] === c ? 'bg-[#1d1d1f] text-white' : 'text-[#6e6e73] hover:text-[#1d1d1f]'
+                      picked[r] === c ? 'bg-[#1c4238] text-white' : 'text-[#6e6e73] hover:text-[#1c4238]'
                     }`}
                   >
                     {label}
@@ -330,15 +330,15 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
               </div>
             ))}
           </div>
-          <div className="mt-10 lg:mt-14 grid grid-cols-1 sm:grid-cols-2 gap-6 text-[15px] sm:text-base font-semibold leading-[1.2] text-[#1d1d1f] max-w-xl">
+          <div className="mt-10 lg:mt-14 grid grid-cols-1 sm:grid-cols-2 gap-6 text-[15px] sm:text-base font-semibold leading-[1.2] text-[#1c4238] max-w-xl">
             <p>{t('note1')}</p>
             <p>{t('note2')}</p>
           </div>
         </div>
 
         {/* dashed frame and the black box */}
-        <div ref={frameRef} className="absolute rounded-[24px] border border-dashed border-[#1d1d1f]/20 pointer-events-none" />
-        <div ref={boxRef} className="absolute rounded-[26px] bg-black shadow-[0_40px_90px_rgba(0,0,0,0.25)] pointer-events-none" />
+        <div ref={frameRef} className="absolute rounded-[24px] border border-dashed border-[#1c4238]/20 pointer-events-none" />
+        <div ref={boxRef} className="absolute rounded-[26px] bg-[#12302a] shadow-[0_40px_90px_rgba(0,0,0,0.25)] pointer-events-none" />
 
         {/* covers */}
         <div className="absolute inset-0 pointer-events-none" style={{ perspective: '1600px' }} aria-hidden="true">
@@ -385,7 +385,7 @@ export const SendOffSection: React.FC<SendOffSectionProps> = ({ onStartSubscript
           className="absolute left-1/2 top-[60%] z-[3000] w-[min(92vw,40rem)] text-center"
           style={{ opacity: 0, transform: 'translate3d(-50%,0,0)' }}
         >
-          <p className=" text-base sm:text-lg text-[#1d1d1f] font-semibold max-w-md mx-auto">
+          <p className=" text-base sm:text-lg text-[#1c4238] font-semibold max-w-md mx-auto">
             {t('closeText')}
           </p>
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-3">

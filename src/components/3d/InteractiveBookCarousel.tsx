@@ -32,8 +32,8 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
           onClick={handlePrev}
           className={`absolute left-2 sm:left-4 z-30 w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             darkStage
-              ? 'bg-white/12 text-white hover:bg-white hover:text-[#1d1d1f] backdrop-blur-md'
-              : 'glass-capsule text-[#1d1d1f] hover:bg-white'
+              ? 'bg-white/12 text-white hover:bg-white hover:text-[#1c4238] backdrop-blur-md'
+              : 'glass-capsule text-[#1c4238] hover:bg-white'
           }`}
           aria-label="Previous book"
         >
@@ -44,8 +44,8 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
           onClick={handleNext}
           className={`absolute right-2 sm:right-4 z-30 w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             darkStage
-              ? 'bg-white/12 text-white hover:bg-white hover:text-[#1d1d1f] backdrop-blur-md'
-              : 'glass-capsule text-[#1d1d1f] hover:bg-white'
+              ? 'bg-white/12 text-white hover:bg-white hover:text-[#1c4238] backdrop-blur-md'
+              : 'glass-capsule text-[#1c4238] hover:bg-white'
           }`}
           aria-label="Next book"
         >
@@ -75,8 +75,8 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
                 onClick={() => setActiveIndex(index)}
                 className={`absolute cursor-pointer w-[205px] sm:w-[230px] h-[310px] rounded-[14px] overflow-hidden border shadow-[0_18px_40px_rgba(0,0,0,0.22)] flex flex-col justify-between p-3 group bg-white ${
                   index === activeIndex
-                    ? 'border-[#1d1d1f] ring-1 ring-[#1d1d1f] z-20'
-                    : 'border-[#1d1d1f]/12 z-10'
+                    ? 'border-[#1c4238] ring-1 ring-[#1c4238] z-20'
+                    : 'border-[#1c4238]/12 z-10'
                 }`}
               >
                 <div className="relative w-full h-[76%] rounded-[10px] overflow-hidden bg-[#f0f0f2]">
@@ -86,12 +86,12 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   {book.badge && (
-                    <span className="absolute top-2.5 left-2.5 bg-white/95 text-[#1d1d1f] font-heading font-medium text-[10px] px-2.5 py-0.5 rounded-full">
+                    <span className="absolute top-2.5 left-2.5 bg-white/95 text-[#1c4238] font-heading font-medium text-[10px] px-2.5 py-0.5 rounded-full">
                       {book.badge}
                     </span>
                   )}
                   {book.rating !== null && (
-                    <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#1d1d1f]/80 backdrop-blur-sm px-2 py-0.5 rounded-full text-[11px] text-white">
+                    <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#1c4238]/80 backdrop-blur-sm px-2 py-0.5 rounded-full text-[11px] text-white">
                       <Star className="w-3 h-3 fill-white" />
                       <span>{book.rating}</span>
                     </div>
@@ -100,7 +100,7 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
 
                 <div className="flex items-center justify-between pt-2">
                   <div className="overflow-hidden pr-2">
-                    <h4 className="font-heading font-semibold text-[#1d1d1f] text-sm truncate">
+                    <h4 className="font-heading font-semibold text-[#1c4238] text-sm truncate">
                       {book.title}
                     </h4>
                     <p className="text-[11px] text-[#6e6e73] truncate">{book.author}</p>
@@ -114,8 +114,8 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
                       }}
                       className={`w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer ${
                         isSelected
-                          ? 'bg-[#1d1d1f] text-white'
-                          : 'bg-[#f0f0f2] text-[#1d1d1f] hover:bg-[#1d1d1f] hover:text-white'
+                          ? 'bg-[#1c4238] text-white'
+                          : 'bg-[#f0f0f2] text-[#1c4238] hover:bg-[#1c4238] hover:text-white'
                       }`}
                       title={isSelected ? 'Selected for box' : 'Add to monthly box'}
                     >
@@ -146,7 +146,7 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
           </span>
           <p
             className={`text-xs mt-1 line-clamp-2 ${
-              darkStage ? 'text-[#f5f5f7]/80' : 'text-[#1d1d1f]/80'
+              darkStage ? 'text-[#f5f5f7]/80' : 'text-[#1c4238]/80'
             }`}
           >
             "{HOME_BOOKS[activeIndex].blurb}"
@@ -163,10 +163,10 @@ export const InteractiveBookCarousel: React.FC<InteractiveBookCarouselProps> = (
               idx === activeIndex
                 ? darkStage
                   ? 'w-6 bg-white'
-                  : 'w-6 bg-[#1d1d1f]'
+                  : 'w-6 bg-[#1c4238]'
                 : darkStage
                 ? 'w-1.5 bg-white/25 hover:bg-white/45'
-                : 'w-1.5 bg-[#1d1d1f]/20 hover:bg-[#1d1d1f]/40'
+                : 'w-1.5 bg-[#1c4238]/20 hover:bg-[#1c4238]/40'
             }`}
             aria-label={`Go to book ${idx + 1}`}
           />

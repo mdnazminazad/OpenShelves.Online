@@ -338,7 +338,7 @@ export const ShelfStory: React.FC<ShelfStoryProps> = ({ onInspectBook }) => {
               type="button"
               onClick={() => onInspectBook(book)}
               aria-label={`Inspect ${book.title}`}
-              className="absolute left-0 top-0 aspect-[3/4] rounded-[12px] overflow-hidden bg-white border border-black/10 shadow-[0_24px_50px_rgba(29,29,31,0.22)] cursor-pointer will-change-transform origin-center"
+              className="absolute left-0 top-0 aspect-[3/4] rounded-[12px] overflow-hidden bg-white border border-black/10 shadow-[0_24px_50px_rgba(28,66,56,0.22)] cursor-pointer will-change-transform origin-center"
               style={{ opacity: 0, width: 200 }}
             >
               <img src={book.coverImage} alt="" className="w-full h-full object-cover" draggable={false} />
@@ -364,10 +364,10 @@ export const ShelfStory: React.FC<ShelfStoryProps> = ({ onInspectBook }) => {
           <ol ref={stepsListRef} className="will-change-transform">
             {STEPS.map((step, i) => (
               <li key={step.title} className="py-6 lg:py-9 max-w-md">
-                <span className="inline-flex items-center justify-center text-[11px] font-medium text-[#1d1d1f] border border-[#1d1d1f]/25 rounded-full px-2 py-0.5 mb-3">
+                <span className="inline-flex items-center justify-center text-[11px] font-medium text-[#1c4238] border border-[#1c4238]/25 rounded-full px-2 py-0.5 mb-3">
                   0{i + 1}
                 </span>
-                <h3 className="font-heading font-medium tracking-[-0.03em] text-[#1d1d1f] text-[clamp(1.8rem,3vw,2.8rem)] leading-[1]">
+                <h3 className="font-heading font-medium tracking-[-0.03em] text-[#1c4238] text-[clamp(1.8rem,3vw,2.8rem)] leading-[1]">
                   {step.title}
                 </h3>
                 <p className="mt-3 text-[15px] leading-snug text-[#6e6e73] max-w-xs">{step.body}</p>
@@ -383,7 +383,7 @@ export const ShelfStory: React.FC<ShelfStoryProps> = ({ onInspectBook }) => {
                           setWrapIdx(wi);
                         }}
                         className={`w-7 h-7 rounded-full border transition-transform cursor-pointer ${
-                          wi === wrapIdx ? 'ring-2 ring-offset-2 ring-[#1d1d1f] scale-110' : 'border-black/15 hover:scale-110'
+                          wi === wrapIdx ? 'ring-2 ring-offset-2 ring-[#1c4238] scale-110' : 'border-black/15 hover:scale-110'
                         }`}
                         style={{ background: w.color }}
                       />
@@ -398,7 +398,7 @@ export const ShelfStory: React.FC<ShelfStoryProps> = ({ onInspectBook }) => {
         {/* closing line */}
         <div
           ref={closeRef}
-          className="absolute right-[6vw] left-[8vw] lg:left-[58vw] top-[60vh] lg:top-1/2 lg:-translate-y-1/2 text-[#1d1d1f] font-heading font-medium tracking-[-0.03em] leading-[1.02] text-[clamp(2rem,3.6vw,3.6rem)] pointer-events-none"
+          className="absolute right-[6vw] left-[8vw] lg:left-[58vw] top-[60vh] lg:top-1/2 lg:-translate-y-1/2 text-[#1c4238] font-heading font-medium tracking-[-0.03em] leading-[1.02] text-[clamp(2rem,3.6vw,3.6rem)] pointer-events-none"
           style={{ opacity: 0 }}
         >
           <p className="flex items-baseline gap-3">

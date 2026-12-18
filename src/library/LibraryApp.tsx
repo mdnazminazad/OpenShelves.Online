@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, navigate, useLocation } from '../lib/router';
+import { fetchBookFacets, type BookFacets } from '../lib/engageApi';
+import { CollectionPage, CollectionsIndexPage, MyCollectionsPage } from './CollectionsPages';
+import { SuggestBox } from './engage';
 import { fetchBook, fetchBooks, fetchCategories, fetchFeatured, fetchTags, NotFoundError } from './api';
 import { BookDetailView } from './BookDetailView';
-import { BookGrid, Breadcrumbs, LibraryLayout, Pagination } from './components';
+import { BookGrid, Breadcrumbs, FORMAT_LABEL, LEVEL_LABEL, LibraryLayout, Pagination } from './components';
 import { breadcrumbJsonLd, bookJsonLd, clip, useSeo } from './seo';
 import type { Facet, Listing, PublicBook } from './types';
 
@@ -28,14 +31,16 @@ export default function LibraryApp() {
   const { path } = useLocation();
   const book = path.match(/^\/books\/([a-z0-9-]+)$/);
   const taxonomy = path.match(/^\/library\/(category|author|tag)\/([a-z0-9-]+)$/);
+  const collection = path.match(/^\/collections\/([a-z0-9-]+)$/);
   return (
     <LibraryLayout>
-      {book ? <BookPage key={book[1]} slug={book[1]!} /> : taxonomy ? <LibraryPage key={path} kind={taxonomy[1] as 'category' | 'author' | 'tag'} slug={taxonomy[2]} /> : <LibraryPage key={path} />}
+      {path === '/collections' ? <CollectionsIndexPage /> : path === '/collections/mine' ? <MyCollectionsPage /> : collection ? <CollectionPage key={collection[1]} slug={collection[1]!} /> : book ? <BookPage key={book[1]} slug={book[1]!} /> : taxonomy ? <LibraryPage key={path} kind={taxonomy[1] as 'category' | 'author' | 'tag'} slug={taxonomy[2]} /> : <LibraryPage key={path} />}
     </LibraryLayout>
   );
 }
 
 const SORTS: Array<[string, string]> = [
+  ['relevance', 'Best match'],
   ['newest', 'Newest'],
   ['popular', 'Most popular'],
   ['title', 'Title A–Z'],
@@ -45,12 +50,19 @@ const SORTS: Array<[string, string]> = [
 function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slug?: string }) {
   const { path, search } = useLocation();
   const q = search.get('q') ?? '';
-  const sort = search.get('sort') ?? 'newest';
+  const sort = search.get('sort') ?? (q ? 'relevance' : 'newest');
   const page = Math.max(1, Number(search.get('page') ?? '1') || 1);
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
+  const format = search.get('format') ?? '';
+  const level = search.get('level') ?? '';
+  const language = search.get('language') ?? '';
+  const pagesBand = search.get('pages') ?? '';
+  const [minPages, maxPages] = pagesBand ? (pagesBand.split('-').map((n) => (n === '' ? undefined : Number(n))) as [number | undefined, number | undefined]) : [undefined, undefined];
+  const filtered = Boolean(format || level || language || pagesBand);
+  const facets = useData<BookFacets>(() => fetchBookFacets(), []);
 
-  const listing = useData<Listing>(() => fetchBooks({ q, sort, page, pageSize: 20, ...(kind ? { [kind]: slug } : {}) }), [q, sort, page, kind, slug]);
+  const listing = useData<Listing>(() => fetchBooks({ q, sort, page, pageSize: 20, format, level, language, minPages, maxPages, ...(kind ? { [kind]: slug } : {}) }), [q, sort, page, kind, slug, format, level, language, pagesBand]);
   const categories = useData(() => fetchCategories(), []);
   const tags = useData(() => fetchTags(), []);
   const featured = useData(() => fetchFeatured(), []);
@@ -62,7 +74,8 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
   const href = (p: number) => {
     const next = new URLSearchParams();
     if (q) next.set('q', q);
-    if (sort !== 'newest') next.set('sort', sort);
+    if (sort !== (q ? 'relevance' : 'newest')) next.set('sort', sort);
+    for (const [k, v] of [['format', format], ['level', level], ['language', language], ['pages', pagesBand]]) if (v) next.set(k, v);
     if (p > 1) next.set('page', String(p));
     return `${path}${next.size ? `?${next}` : ''}`;
   };
@@ -71,7 +84,7 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
     title: q ? `Search: ${q} · OpenShelves library` : ctx ? `${ctx.type === 'author' ? `Books by ${ctx.name}` : ctx.type === 'tag' ? `#${ctx.name} books` : `${ctx.name} books`}${page > 1 ? ` (page ${page})` : ''} · OpenShelves` : `Browse the library${page > 1 ? ` (page ${page})` : ''} · OpenShelves`,
     description: clip(intro ?? 'Search and browse the OpenShelves library of curated books.'),
     path: `${base}${page > 1 ? `?page=${page}` : ''}`,
-    noindex: Boolean(q) || sort !== 'newest',
+    noindex: Boolean(q) || filtered || sort !== 'newest',
     jsonLd: ctx ? breadcrumbJsonLd([{ name: 'Library', path: '/library' }, { name: ctx.name, path }]) : null,
   });
 
@@ -79,18 +92,31 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
     e.preventDefault();
     const next = new URLSearchParams();
     if (draft.trim()) next.set('q', draft.trim());
-    if (sort !== 'newest') next.set('sort', sort);
+    if (sort !== 'newest' && sort !== 'relevance') next.set('sort', sort);
+    for (const [k, v] of [['format', format], ['level', level], ['language', language], ['pages', pagesBand]]) if (v) next.set(k, v);
     navigate(`${path.startsWith('/library') && !kind ? path : '/library'}${next.size ? `?${next}` : ''}`);
   };
   const setSort = (value: string) => {
     const next = new URLSearchParams(search);
-    if (value === 'newest') next.delete('sort');
+    if (value === (q ? 'relevance' : 'newest')) next.delete('sort');
     else next.set('sort', value);
     next.delete('page');
     navigate(`${path}${next.size ? `?${next}` : ''}`, { replace: true });
   };
 
-  const showFeatured = !kind && !q && page === 1 && featured.status === 'ready' && featured.data.items.length > 0;
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(search);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    next.delete('page');
+    navigate(`${path}${next.size ? `?${next}` : ''}`, { replace: true });
+  };
+  const clearFilters = () => {
+    const next = new URLSearchParams(search);
+    for (const k of ['format', 'level', 'language', 'pages', 'page']) next.delete(k);
+    navigate(`${path}${next.size ? `?${next}` : ''}`, { replace: true });
+  };
+  const showFeatured = !kind && !q && !filtered && page === 1 && featured.status === 'ready' && featured.data.items.length > 0;
 
   return (
     <>
@@ -102,12 +128,9 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
 
       <form role="search" onSubmit={submit} className="mb-6 flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">
-          <label htmlFor="lib-search" className="sr-only">
-            Search the library
-          </label>
-          <input id="lib-search" type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search by title, author, ISBN, category or tag" className="w-full rounded-full border border-[#d2d2d7] bg-white px-5 py-3 text-[15px] focus-visible:outline-2 focus-visible:outline-[#0a58ca]" />
+          <SuggestBox id="lib-search" scope="books" label="Search the library" value={draft} onChange={setDraft} placeholder="Search by title, author, ISBN, category or tag" />
         </div>
-        <button type="submit" className="rounded-full bg-[#1d1d1f] px-6 py-3 text-[15px] font-medium text-white hover:bg-black">
+        <button type="submit" className="rounded-full bg-[#1c4238] px-6 py-3 text-[15px] font-medium text-white hover:bg-[#12302a]">
           Search
         </button>
         <div>
@@ -115,7 +138,7 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
             Sort by
           </label>
           <select id="lib-sort" value={sort} onChange={(e) => setSort(e.target.value)} className="w-full rounded-full border border-[#d2d2d7] bg-white px-4 py-3 text-[15px]">
-            {SORTS.map(([v, l]) => (
+            {SORTS.filter(([v]) => v !== 'relevance' || q).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
@@ -124,11 +147,41 @@ function LibraryPage({ kind, slug }: { kind?: 'category' | 'author' | 'tag'; slu
         </div>
       </form>
 
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Filters">
+        {([
+          ['lib-f-format', 'Any format', 'format', format, (facets.status === 'ready' ? facets.data.formats : []).map((f) => [f, FORMAT_LABEL[f]] as [string, string])],
+          ['lib-f-level', 'Any reading level', 'level', level, (facets.status === 'ready' ? facets.data.levels : []).map((l) => [l, LEVEL_LABEL[l]] as [string, string])],
+          ['lib-f-lang', 'Any language', 'language', language, (facets.status === 'ready' ? facets.data.languages : []).map((l) => [l, l] as [string, string])],
+          ['lib-f-pages', 'Any length', 'pages', pagesBand, [['-200', 'Short: up to 200 pages'], ['200-400', 'Medium: 200 to 400'], ['400-', 'Long: 400+ pages']] as Array<[string, string]>],
+        ] as const).map(([id, label, key, val, options]) => (
+          <div key={id}>
+            <label htmlFor={id} className="sr-only">
+              {label}
+            </label>
+            <select id={id} value={val} onChange={(e) => setFilter(key, e.target.value)} className="w-full rounded-full border border-[#d2d2d7] bg-white px-4 py-2.5 text-sm">
+              <option value="">{label}</option>
+              {options.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+      {filtered && (
+        <p className="-mt-3 mb-6 text-sm">
+          <button type="button" className="cursor-pointer text-[#0a58ca] underline" onClick={() => clearFilters()}>
+            Clear filters
+          </button>
+        </p>
+      )}
+
       {categories.status === 'ready' && categories.data.items.length > 0 && !kind && (
         <nav aria-label="Categories" className="mb-8 flex flex-wrap gap-2">
-          {categories.data.items.map((c: Facet) => (
-            <Link key={c.slug} to={`/library/category/${c.slug}`} className="rounded-full border border-[#d2d2d7] bg-white px-4 py-2 text-sm font-medium hover:bg-[#1d1d1f] hover:text-white">
-              {c.name} <span className="text-[#6e6e73]">{c.books}</span>
+          {categories.data.items.map((c: Facet & { parent?: { name: string } | null }) => (
+            <Link key={c.slug} to={`/library/category/${c.slug}`} className="rounded-full border border-[#d2d2d7] bg-white px-4 py-2 text-sm font-medium hover:bg-[#1c4238] hover:text-white">
+              {c.parent ? `${c.parent.name} › ${c.name}` : c.name} <span className="text-[#6e6e73]">{c.books}</span>
             </Link>
           ))}
         </nav>
@@ -233,7 +286,7 @@ function BookPage({ slug }: { slug: string }) {
         <h1 className="text-3xl font-medium tracking-tight">This book isn’t available</h1>
         <p className="mt-3 text-[#6e6e73]">It may have been moved or removed.</p>
         <p className="mt-6">
-          <Link to="/library" className="rounded-full bg-[#1d1d1f] px-6 py-3 text-[15px] font-medium text-white">
+          <Link to="/library" className="rounded-full bg-[#1c4238] px-6 py-3 text-[15px] font-medium text-white">
             Browse the library
           </Link>
         </p>

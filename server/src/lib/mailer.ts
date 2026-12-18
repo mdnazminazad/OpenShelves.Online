@@ -22,3 +22,14 @@ export async function sendPasswordReset(to: string, name: string, link: string, 
   }
   await transport.sendMail({ from: config.MAIL_FROM, to, subject, text, html });
 }
+
+/** one email to one person; with no mail server set up it is only written to the log */
+export async function sendMail(to: string, subject: string, text: string, html: string, log: { info: (msg: string) => void }) {
+  if (!transport) {
+    log.info(`[mail disabled] To ${to}: ${subject}`);
+    return;
+  }
+  await transport.sendMail({ from: config.MAIL_FROM, to, subject, text, html });
+}
+
+export { escapeHtml };

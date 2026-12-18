@@ -220,6 +220,12 @@ async function uploadToServer({ host, port, user, pass, dir }) {
   let uploaded = 0;
   for (const file of files) {
     const rel = path.relative(DIST_DIR, file).replaceAll('\\', '/');
+    // The hosting's own .htaccess is never replaced: cPanel's Node.js app manager writes the lines that connect the domain to the
+    // API and admin into it, and overwriting it takes them down. Pass --with-htaccess to upload ours on purpose.
+    if (rel === '.htaccess' && !process.argv.includes('--with-htaccess')) {
+      console.log('Skipping .htaccess (the one on the server is kept; use --with-htaccess to replace it).');
+      continue;
+    }
     const { rawData } = await openDataSocket(client, host, tlsCtrl);
 
     const storPre = await client.cmd(`STOR ${remote(rel)}`);

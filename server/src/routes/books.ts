@@ -12,9 +12,11 @@ import { scanUpload } from '../lib/scan.js';
 import { HttpError, idSchema, pageSchema, parse } from '../lib/http.js';
 import { likeEscape, slugify } from '../lib/slug.js';
 import { softDeleteEnabled } from '../lib/settings.js';
+import { notifyBookLive } from '../lib/waitlist.js';
 import { requirePermission } from '../plugins/auth.js';
 import { can, type Permission } from '../rbac.js';
 import { storage } from '../storage/index.js';
+import { inCategory } from '../lib/categories.js';
 
 const { books, authors, bookAuthors, categories, media, tags, bookTags, bookLinks, bookFiles, bookDocuments } = schema;
 
@@ -237,7 +239,7 @@ export async function bookRoutes(app: FastifyInstance) {
     }
     if (q.fromPdf) conds.push(sql`${q.fromPdf === 'true' ? sql`EXISTS` : sql`NOT EXISTS`} (SELECT 1 FROM ${bookDocuments} bd WHERE bd.book_id = ${books.id})`);
     if (q.status) conds.push(eq(books.status, q.status));
-    if (q.categoryId) conds.push(eq(books.categoryId, q.categoryId));
+    if (q.categoryId) conds.push(inCategory(q.categoryId));
     if (q.featured) conds.push(eq(books.featured, q.featured === 'true'));
     if (q.authorId) conds.push(sql`EXISTS (SELECT 1 FROM ${bookAuthors} ba WHERE ba.book_id = ${books.id} AND ba.author_id = ${q.authorId})`);
     if (q.tagId) conds.push(sql`EXISTS (SELECT 1 FROM ${bookTags} bt WHERE bt.book_id = ${books.id} AND bt.tag_id = ${q.tagId})`);
@@ -310,6 +312,7 @@ export async function bookRoutes(app: FastifyInstance) {
         const status = body.action === 'publish' ? 'published' : body.action === 'archive' ? 'archived' : 'draft';
         const target = live.filter((r) => r.status !== status).map((r) => r.id);
         if (target.length) await db.update(books).set({ status, updatedBy: req.admin!.id }).where(inArray(books.id, target));
+        if (status === 'published') for (const bookId of target) void notifyBookLive(bookId, req.log);
         affected = target.length;
         break;
       }
@@ -345,6 +348,33 @@ export async function bookRoutes(app: FastifyInstance) {
     }
     await audit(req, { action: `bulk_${body.action}`, summary: `Bulk ${body.action}: ${affected} of ${ids.length} books`, entityType: 'book' });
     return { affected, requested: ids.length };
+  });
+
+  /** "Delete all": the library goes to the trash when soft delete is on (otherwise it is erased); everything already in the trash is erased for good */
+  app.post('/delete-all', { preHandler: requirePermission('books:delete') }, async (req) => {
+    const { scope } = parse(z.object({ scope: z.enum(['library', 'trash']) }), req.body);
+    let affected = 0;
+    let trashed = false;
+    if (scope === 'library') {
+      trashed = await softDeleteEnabled();
+      const live = await db.select({ id: books.id }).from(books).where(isNull(books.deletedAt));
+      if (trashed) {
+        if (live.length) await db.update(books).set({ deletedAt: new Date(), deletedBy: req.admin!.id, featured: false, featuredPosition: null }).where(isNull(books.deletedAt));
+        affected = live.length;
+      } else {
+        for (const r of live) {
+          await purgeBook(r.id, req.log);
+          affected++;
+        }
+      }
+    } else {
+      for (const r of await db.select({ id: books.id }).from(books).where(isNotNull(books.deletedAt))) {
+        await purgeBook(r.id, req.log);
+        affected++;
+      }
+    }
+    await audit(req, { action: 'books_deleted_all', summary: scope === 'library' && trashed ? `Moved all ${affected} books to the trash` : `Permanently deleted ${affected} books`, entityType: 'book' });
+    return { affected, trashed };
   });
 
   app.get('/:id', { preHandler: requirePermission('books:read') }, async (req, reply) => {
@@ -411,6 +441,9 @@ export async function bookRoutes(app: FastifyInstance) {
     if (!Object.keys(values).length && (authorIds || tagIds || links)) await db.update(books).set({ updatedBy: req.admin!.id }).where(eq(books.id, id));
     await audit(req, { action: 'book_updated', summary: `Edited “${body.title ?? current.title}” (${keys.join(', ') || 'nothing'})`, entityType: 'book', entityId: id });
     const [book] = await loadBooks([id]);
+    // a book that was not on sale yet is now live: tell the people who asked to hear about it (after the answer, so saving is not slowed)
+    const wasWaiting = current.status !== 'published' || current.availability === 'coming_soon' || current.availability === 'preorder';
+    if (book && wasWaiting && book.status === 'published' && book.availability !== 'coming_soon' && book.availability !== 'preorder') void notifyBookLive(id, req.log);
     return book;
   });
 

@@ -20,6 +20,8 @@ import { comicPublicRoutes } from './routes/comicsPublic.js';
 import { readerRoutes } from './routes/readers.js';
 import { homepageAdminRoutes, publicHomepageRoutes } from './routes/homepage.js';
 import { publicRoutes } from './routes/public.js';
+import { engageRoutes } from './routes/engage.js';
+import { engageAdminRoutes } from './routes/engageAdmin.js';
 import { settingsRoutes } from './routes/settings.js';
 import { systemRoutes } from './routes/system.js';
 import { taxonomyRoutes } from './routes/taxonomy.js';
@@ -112,6 +114,7 @@ export async function buildApp() {
   await app.register(mediaPublicRoutes, { prefix: '/api/v1/media' });
   await app.register(readerRoutes, { prefix: '/api/v1/account' });
   await app.register(comicPublicRoutes, { prefix: '/api/v1/comics' });
+  await app.register(engageRoutes, { prefix: '/api/v1' });
   await app.register(publicRoutes, { prefix: '/api/v1' });
   await app.register(publicHomepageRoutes, { prefix: '/api/v1' });
   await app.register(
@@ -122,6 +125,7 @@ export async function buildApp() {
       await admin.register(documentRoutes, { prefix: '/documents' });
       await admin.register(comicAdminRoutes, { prefix: '/comics' });
       await admin.register(taxonomyRoutes);
+      await admin.register(engageAdminRoutes);
       await admin.register(mediaAdminRoutes, { prefix: '/media' });
       await admin.register(userRoutes, { prefix: '/users' });
       await admin.register(visualRoutes, { prefix: '/visuals' });

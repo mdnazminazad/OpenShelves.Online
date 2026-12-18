@@ -56,13 +56,13 @@ for (const [i, f] of covers.entries()) {
 }
 
 // the mark and the words
-const mark = await loadImage(await sharp(favicon, { density: 300 }).resize(84, 84).png().toBuffer());
-ctx.drawImage(mark, 72, 72, 84, 84);
-ctx.fillStyle = '#1d1d1f';
-ctx.font = '700 46px OSBrand-bold';
-ctx.fillText('openshelves', 176, 130);
+const mark = await loadImage(path.join(pub, 'brand', 'logo-mark.png'));
+ctx.drawImage(mark, 72, 58, (mark.width / mark.height) * 112, 112);
+const word = await loadImage(path.join(pub, 'brand', 'wordmark.png'));
+ctx.drawImage(word, 180, 94, (word.width / word.height) * 46, 46);
 
 const lines = ['Stories curated,', 'delivered in motion.'];
+ctx.fillStyle = '#1c4238';
 ctx.font = '700 66px OSBrand-bold';
 lines.forEach((l, i) => ctx.fillText(l, 72, 300 + i * 82));
 ctx.fillStyle = '#5b5b61';

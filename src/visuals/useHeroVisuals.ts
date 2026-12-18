@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { API_ORIGIN } from '../lib/apiOrigin';
 import { heroCardsFor, type HeroCardConfig } from '../data/heroCards';
 import { toHeroCards } from './heroConfig';
-import { loadHomeLibrary, withUploadedCovers, type HomeLibrary } from './homeLibrary';
+import { categoryHref, loadHomeLibrary, loadShelfCovers, withUploadedCovers, type HomeLibrary, type ShelfItem } from './homeLibrary';
 import type { VisualConfig } from './types';
 
 const CACHE_KEY = 'openshelves.visuals.v1';
@@ -50,6 +50,7 @@ export function useHeroVisuals() {
   // uploaded books: their covers swirl instead of the demo ones (the editor's own preview keeps showing exactly what is being edited)
   const [library, setLibrary] = useState<HomeLibrary | null>(null);
   const [libraryReady, setLibraryReady] = useState(preview);
+  const [shelves, setShelves] = useState<Array<ShelfItem[] | null>>();
   const width = useRef(typeof window === 'undefined' ? 1440 : window.innerWidth);
 
   useEffect(() => {
@@ -119,11 +120,23 @@ export function useHeroVisuals() {
     };
   }, [preview]);
 
+  // each category's own books (and comics), fetched once the names are up
+  useEffect(() => {
+    if (!library?.categories.length) return;
+    let live = true;
+    // with nothing real anywhere, the demo pictures keep swirling rather than every name saying "coming soon"
+    loadShelfCovers(library.categories).then((s) => live && (library.covers.length || s.some((x) => x?.length)) && setShelves(s));
+    return () => {
+      live = false;
+    };
+  }, [library]);
+
   const cards: HeroCardConfig[] | undefined = useMemo(() => {
     const base = config ? toHeroCards(config, width.current) : ready ? heroCardsFor(width.current) : undefined;
     return base && library && !preview ? withUploadedCovers(base, library.covers) : base;
   }, [config, ready, library, preview]);
   // names for the scene's formations: the library's own categories, when it has any
-  const labels = library && !preview && library.categories.length ? library.categories : undefined;
-  return { ready: ready && libraryReady, preview: preview || pagePreview, version, cards, labels };
+  const labels = useMemo(() => (library && !preview && library.categories.length ? library.categories.map((c) => c.name) : undefined), [library, preview]);
+  const labelLinks = useMemo(() => (labels ? library!.categories.map(categoryHref) : undefined), [library, labels]);
+  return { labelLinks, coverLinks: preview ? undefined : library?.links, ready: ready && libraryReady, preview: preview || pagePreview, version, cards, labels, shelves: preview ? undefined : shelves };
 }

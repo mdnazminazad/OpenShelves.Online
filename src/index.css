@@ -2,12 +2,12 @@
 
 @theme {
   --color-canvas: #f5f5f7;
-  --color-ink: #1d1d1f;
+  --color-ink: #1c4238;
   --color-muted: #6e6e73;
   --color-field: #f0f0f2;
   --color-track: #ededf0;
   --color-hairline: #e5e5ea;
-  --color-inverse-bg: #000000;
+  --color-inverse-bg: #12302a;
   --color-inverse-fg: #f5f5f7;
   --color-inverse-muted: #98989d;
 
@@ -17,8 +17,8 @@
 
 :root {
   --bg: #f5f5f7;
-  --fg: #1d1d1f;
-  --fg-secondary: rgba(29, 29, 31, 0.8);
+  --fg: #1c4238;
+  --fg-secondary: rgba(28, 66, 56, 0.8);
   --fg-muted: #6e6e73;
   --on-fg: #ffffff;
   --on-media: #f5f5f7;
@@ -26,16 +26,16 @@
   --track: #ededf0;
   --glass: rgba(255, 255, 255, 0.55);
   --border: #e5e5ea;
-  --hairline: rgba(29, 29, 31, 0.1);
+  --hairline: rgba(28, 66, 56, 0.1);
   --tick: #d9d9d9;
   --scrim: rgba(0, 0, 0, 0.2);
 
-  --inverse-bg: #000000;
+  --inverse-bg: #12302a;
   --inverse-fg: #f5f5f7;
   --inverse-muted: #98989d;
-  --inverse-border: #2c2c2e;
+  --inverse-border: #2b4f44;
 
-  --shadow-caption: 0 0.5rem 1.5rem rgba(29, 29, 31, 0.12);
+  --shadow-caption: 0 0.5rem 1.5rem rgba(28, 66, 56, 0.12);
   --shadow-s: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.08);
   --shadow-card-glow: 0 0.375rem 0.875rem -0.5rem rgba(255, 255, 255, 0.35);
 }
@@ -56,8 +56,8 @@ body {
 }
 
 ::selection {
-  color: #f5f5f7;
-  background: #1d1d1f;
+  color: #e8d3a2;
+  background: #1c4238;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -84,11 +84,11 @@ html.has-ruler body::-webkit-scrollbar {
   background: #f5f5f7;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(29, 29, 31, 0.2);
+  background: rgba(28, 66, 56, 0.2);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #1d1d1f;
+  background: #1c4238;
 }
 
 @layer components {
@@ -101,7 +101,7 @@ html.has-ruler body::-webkit-scrollbar {
 }
 
 .glass-dark-capsule {
-  background: rgba(29, 29, 31, 0.78);
+  background: rgba(28, 66, 56, 0.78);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -188,7 +188,7 @@ html.has-ruler body::-webkit-scrollbar {
 
   /* covers in motion: a soft red / cyan fringe, like premotio's motion-blurred posters */
   .cover-card {
-    box-shadow: 0 18px 40px -18px rgba(29, 29, 31, 0.45);
+    box-shadow: 0 18px 40px -18px rgba(28, 66, 56, 0.45);
     filter: drop-shadow(2.5px 0 0 rgba(255, 45, 85, 0.22)) drop-shadow(-2.5px 0 0 rgba(40, 170, 255, 0.22));
   }
 }

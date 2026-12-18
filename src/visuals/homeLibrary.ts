@@ -4,18 +4,35 @@ import type { HeroCardConfig } from '../data/heroCards';
 import type { PublicBook } from '../library/types';
 
 /**
- * What the home page's opening scene takes from the library: the covers of the books that have been uploaded, and the names of the
- * categories that have books. The scene swirls these instead of the built-in demo covers, and lists these categories beside its
- * formations. When the library has no books with covers (or cannot be reached in time) nothing here is used, and the built-in
- * demo content shows as before.
+ * What the home page's opening scene takes from the library: the covers of the books that have been uploaded, and the top-level
+ * categories. The scene swirls these covers instead of the built-in demo ones, lists the categories beside its formations, and as
+ * each category comes up it swirls that category's own books. With no books with covers the demo pictures swirl as before (the
+ * category names still show); when the library cannot be reached in time, everything is the built-in demo.
  */
 export interface HomeLibrary {
   /** absolute cover addresses, one per book */
   covers: string[];
-  /** category names, the ones with most books first */
-  categories: string[];
+  /** where each uploaded cover leads when clicked: cover address → that book's page */
+  links: Record<string, string>;
+  /** every top-level category, in the order the admin lists them */
+  categories: HomeCategory[];
   /** the books for the rest of the home page (featured first, a shelf's worth) */
   books: Book[];
+}
+
+/** a swirling cover and the page it opens */
+export interface ShelfItem {
+  src: string;
+  href: string;
+}
+
+/** the page behind a category's name: comics have their own section of the site */
+export const categoryHref = (c: HomeCategory) => (c.slug === 'comics' && !c.books ? '/comics' : `/library/category/${c.slug}`);
+
+export interface HomeCategory {
+  name: string;
+  slug: string;
+  books: number;
 }
 
 /** how many books the home page's wall, catalog and stages are laid out for */
@@ -26,7 +43,8 @@ export function toHomeBook(b: PublicBook): Book {
     id: b.id,
     title: b.title,
     author: b.authors.map((a) => a.name).join(', ') || 'Unknown author',
-    genre: b.category?.name ?? 'Books',
+    // a sub-category's book sits on its parent's shelf
+    genre: b.category?.parent?.name ?? b.category?.name ?? 'Books',
     blurb: (b.shortDescription ?? '').trim(),
     coverImage: `${API_ORIGIN}${b.coverUrl}`,
     rating: b.rating,
@@ -36,8 +54,6 @@ export function toHomeBook(b: PublicBook): Book {
   };
 }
 
-/** the scene has six formations, each with a name beside it */
-export const MAX_LABELS = 6;
 const WAIT_MS = 1500;
 
 let pending: Promise<HomeLibrary | null> | null = null;
@@ -59,24 +75,49 @@ export function loadHomeLibrary(): Promise<HomeLibrary | null> {
     try {
       const [books, cats] = await Promise.all([
         get<{ items: PublicBook[] }>('/books?pageSize=30', ctrl.signal),
-        get<{ items: Array<{ name: string; books: number }> }>('/categories', ctrl.signal),
+        get<{ items: Array<HomeCategory & { parent?: { slug: string } | null }> }>('/categories?all=1', ctrl.signal),
       ]);
       const withCover = (books?.items ?? []).filter((b) => b.coverUrl);
-      if (!withCover.length) return null;
       const covers = [...new Set(withCover.map((b) => `${API_ORIGIN}${b.coverUrl}`))];
+      const links = Object.fromEntries(withCover.map((b) => [`${API_ORIGIN}${b.coverUrl}`, `/books/${b.slug}`]));
       const categories = (cats?.items ?? [])
-        .filter((c) => c.books > 0)
-        .sort((a, b) => b.books - a.books || a.name.localeCompare(b.name))
-        .slice(0, MAX_LABELS)
-        .map((c) => c.name);
+        .filter((c) => !c.parent)
+        .map(({ name, slug, books }) => ({ name, slug, books }));
+      if (!withCover.length && !categories.length) return null;
       // featured books first, then as the library lists them (newest first)
       const ordered = [...withCover].sort((a, b) => Number(b.featured) - Number(a.featured));
-      return { covers, categories, books: ordered.slice(0, SHELF_SIZE).map(toHomeBook) };
+      return { covers, links, categories, books: ordered.slice(0, SHELF_SIZE).map(toHomeBook) };
     } finally {
       window.clearTimeout(timer);
     }
   })();
   return pending;
+}
+
+type ShelfAnswer = { slug: string; coverUrl: string | null };
+
+/**
+ * Each category's own covers (a parent's include its sub-categories'), in the categories' order. Comics are kept apart from books
+ * in the library, so the "Comics" category also takes the published comics' covers. An empty list is a category with nothing in
+ * it yet; `null` is one whose answer did not arrive, so the scene keeps what it is showing.
+ */
+export function loadShelfCovers(categories: HomeCategory[]): Promise<Array<ShelfItem[] | null>> {
+  return Promise.all(
+    categories.map(async (c) => {
+      const isComics = c.slug === 'comics';
+      if (!c.books && !isComics) return [];
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 8000);
+      const [books, comics] = await Promise.all([
+        c.books ? get<{ items: ShelfAnswer[] }>(`/books?category=${encodeURIComponent(c.slug)}&pageSize=30`, ctrl.signal) : { items: [] },
+        isComics ? get<{ items: ShelfAnswer[] }>('/comics?pageSize=48', ctrl.signal) : { items: [] },
+      ]);
+      window.clearTimeout(timer);
+      if (!books || !comics) return null;
+      const items = (list: ShelfAnswer[], base: string) => list.flatMap((x) => (x.coverUrl ? [{ src: `${API_ORIGIN}${x.coverUrl}`, href: `/${base}/${x.slug}` }] : []));
+      return [...items(comics.items, 'comics'), ...items(books.items, 'books')];
+    }),
+  );
 }
 
 const DEMO_COVER = /^\/covers\/(?:book|poster)_\d+\.svg$/;

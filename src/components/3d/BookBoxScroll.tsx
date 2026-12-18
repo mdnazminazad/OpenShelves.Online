@@ -114,7 +114,7 @@ export const BookBoxScroll: React.FC<BookBoxScrollProps> = ({ onScrollProgress }
 
     // Box materials: matte obsidian outer, crisp white interior, brushed silver ribbon
     const boxOuterMat = new THREE.MeshStandardMaterial({
-      color: 0x1d1d1f,
+      color: 0x1c4238,
       roughness: 0.35,
       metalness: 0.18,
     });
@@ -164,7 +164,7 @@ export const BookBoxScroll: React.FC<BookBoxScrollProps> = ({ onScrollProgress }
     boxGroup.add(booksGroup);
 
     const coverPalette = [0xdc2626, 0x2563eb, 0xd97706];
-    const spinePalette = [0x1d1d1f, 0xffffff, 0x1d1d1f];
+    const spinePalette = [0x1c4238, 0xffffff, 0x1c4238];
 
     for (let i = 0; i < 3; i++) {
       const bookSingle = new THREE.Group();
@@ -205,7 +205,7 @@ export const BookBoxScroll: React.FC<BookBoxScrollProps> = ({ onScrollProgress }
     particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
 
     const particleMat = new THREE.PointsMaterial({
-      color: 0x1d1d1f,
+      color: 0x1c4238,
       size: 0.055,
       transparent: true,
       opacity: 0.22,
@@ -357,14 +357,14 @@ export const BookBoxScroll: React.FC<BookBoxScrollProps> = ({ onScrollProgress }
     <div ref={containerRef} className="relative h-[125vh] w-full bg-[#f5f5f7]">
       <div className="sticky top-0 h-screen w-full flex items-center justify-center overflow-hidden z-0">
         {isLoading && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#f5f5f7] text-[#1d1d1f]">
-            <Sparkles className="w-6 h-6 text-[#1d1d1f] mb-3 animate-pulse" />
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#f5f5f7] text-[#1c4238]">
+            <Sparkles className="w-6 h-6 text-[#1c4238] mb-3 animate-pulse" />
             <p className="font-heading text-sm font-medium tracking-tight">
               Loading box motion ({loadingProgress}%)
             </p>
             <div className="w-40 h-1 bg-[#e5e5ea] rounded-full mt-3 overflow-hidden">
               <div
-                className="h-full bg-[#1d1d1f] transition-all duration-300"
+                className="h-full bg-[#1c4238] transition-all duration-300"
                 style={{ width: `${loadingProgress}%` }}
               />
             </div>
@@ -393,7 +393,7 @@ export const BookBoxScroll: React.FC<BookBoxScrollProps> = ({ onScrollProgress }
         {/* Frosted-glass Mode Switcher Pill */}
         <button
           onClick={() => setUseProcedural(!useProcedural)}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 h-9 px-4 rounded-full glass-capsule text-[12px] font-heading font-medium text-[#1d1d1f] hover:bg-white transition-all flex items-center gap-2 pointer-events-auto shadow-[0_4px_14px_rgba(0,0,0,0.06)] cursor-pointer"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 h-9 px-4 rounded-full glass-capsule text-[12px] font-heading font-medium text-[#1c4238] hover:bg-white transition-all flex items-center gap-2 pointer-events-auto shadow-[0_4px_14px_rgba(0,0,0,0.06)] cursor-pointer"
           title="Switch between 3D WebGL Box and 2D Frame Sequence"
         >
           <Box className="w-3.5 h-3.5" />

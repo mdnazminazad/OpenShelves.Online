@@ -1,10 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { config } from '../config.js';
 import { db, schema } from '../db/client.js';
 import { publicWhere } from './books.js';
 import { publicComicWhere } from './comics.js';
 
-const { books, authors, bookAuthors, categories, tags, bookTags, comics, comicSeries, comicCredits, creators } = schema;
+const { books, authors, bookAuthors, categories, tags, bookTags, comics, comicSeries, comicCredits, creators, collections } = schema;
 
 export interface SitemapEntry {
   loc: string;
@@ -38,7 +38,12 @@ export async function loadSitemapEntries(): Promise<SitemapEntry[]> {
   const cover = (mediaId: string | null, title: string) => (sameOrigin && mediaId ? [{ loc: `${base}/api/v1/media/${mediaId}/full`, title: `Cover of ${title}` }] : []);
 
   const bookRows = await db.select({ slug: books.slug, title: books.title, updatedAt: books.updatedAt, media: books.coverMediaId }).from(books).where(publicWhere());
-  const cats = await db.selectDistinct({ slug: categories.slug }).from(categories).innerJoin(books, eq(books.categoryId, categories.id)).where(publicWhere());
+  // a parent's page lists its sub-categories' books, so it counts as having something on it
+  const cats = await db
+    .selectDistinct({ slug: categories.slug })
+    .from(categories)
+    .innerJoin(books, sql`${books.categoryId} = ${categories.id} OR ${books.categoryId} IN (SELECT c.id FROM ${categories} c WHERE c.parent_id = ${categories.id})`)
+    .where(publicWhere());
   const tagRows = await db.selectDistinct({ slug: tags.slug }).from(tags).innerJoin(bookTags, eq(bookTags.tagId, tags.id)).innerJoin(books, eq(books.id, bookTags.bookId)).where(publicWhere());
   const authorRows = await db.selectDistinct({ slug: authors.slug }).from(authors).innerJoin(bookAuthors, eq(bookAuthors.authorId, authors.id)).innerJoin(books, eq(books.id, bookAuthors.bookId)).where(publicWhere());
 
@@ -46,6 +51,11 @@ export async function loadSitemapEntries(): Promise<SitemapEntry[]> {
   const comicRows = await db.select({ slug: comics.slug, title: comics.title, updatedAt: comics.updatedAt, media: comics.coverMediaId }).from(comics).where(comicWhere);
   const seriesRows = await db.selectDistinct({ slug: comicSeries.slug }).from(comics).innerJoin(comicSeries, eq(comicSeries.id, comics.seriesId)).where(comicWhere);
   const creatorRows = await db.selectDistinct({ slug: creators.slug }).from(comicCredits).innerJoin(comics, eq(comics.id, comicCredits.comicId)).innerJoin(creators, eq(creators.id, comicCredits.creatorId)).where(comicWhere);
+
+  const shelves = await db
+    .select({ slug: collections.slug, updatedAt: collections.updatedAt })
+    .from(collections)
+    .where(sql`${collections.status} = 'published' AND EXISTS (SELECT 1 FROM collection_items ci WHERE ci.collection_id = ${collections.id})`);
 
   const newest = [...bookRows.map((b) => b.updatedAt), ...comicRows.map((c) => c.updatedAt)].sort((a, b) => b.getTime() - a.getTime())[0];
   const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -58,6 +68,8 @@ export async function loadSitemapEntries(): Promise<SitemapEntry[]> {
     ...cats.map((c) => ({ loc: `${base}/library/category/${c.slug}` })),
     ...tagRows.map((t) => ({ loc: `${base}/library/tag/${t.slug}` })),
     ...authorRows.filter((a) => a.slug).map((a) => ({ loc: `${base}/library/author/${a.slug}` })),
+    ...(shelves.length ? [{ loc: `${base}/collections` }] : []),
+    ...shelves.map((c) => ({ loc: `${base}/collections/${c.slug}`, lastmod: day(c.updatedAt) })),
     ...comicRows.map((c) => ({ loc: `${base}/comics/${c.slug}`, lastmod: day(c.updatedAt), images: cover(c.media, c.title) })),
     ...seriesRows.map((s) => ({ loc: `${base}/comics/series/${s.slug}` })),
     ...creatorRows.map((s) => ({ loc: `${base}/comics/creator/${s.slug}` })),

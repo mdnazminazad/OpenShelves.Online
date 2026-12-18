@@ -17,7 +17,7 @@ const wallSlotOf = (book: Book) => HOME_BOOKS.findIndex((b) => b.id === book.id)
 
 // one class list for the stage covers and their in-flight copies, so the two look identical
 const STAGE_COVER =
-  'absolute left-1/2 top-1/2 w-[96px] sm:w-[118px] aspect-[3/4] -ml-[48px] sm:-ml-[59px] -mt-[64px] sm:-mt-[79px] rounded-[8px] overflow-hidden border border-black/10 bg-white shadow-[0_14px_30px_rgba(29,29,31,0.18)]';
+  'absolute left-1/2 top-1/2 w-[96px] sm:w-[118px] aspect-[3/4] -ml-[48px] sm:-ml-[59px] -mt-[64px] sm:-mt-[79px] rounded-[8px] overflow-hidden border border-black/10 bg-white shadow-[0_14px_30px_rgba(28,66,56,0.18)]';
 
 interface GenreFormationsSectionProps {
   onInspectBook: (book: Book) => void;
@@ -380,7 +380,7 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
     <section
       id="formations"
       ref={sectionRef}
-      className="relative lg:h-[340vh] w-full bg-[#f5f5f7] border-t border-[#1d1d1f]/10"
+      className="relative lg:h-[340vh] w-full bg-[#f5f5f7] border-t border-[#1c4238]/10"
     >
       <div className="lg:sticky lg:top-0 lg:h-screen w-full flex items-center py-20 lg:py-0 px-4 sm:px-8 lg:px-16 overflow-hidden">
         <div className="max-w-[90rem] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -404,7 +404,7 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
                       window.setTimeout(() => setManualOverride(false), 1800);
                     }}
                     className={`text-left font-heading font-medium tracking-[-0.03em] leading-[0.95] transition-all duration-300 flex items-center gap-3 cursor-pointer text-[clamp(2.25rem,4.7vw,5rem)] ${
-                      isActive ? 'text-[#1d1d1f]' : 'text-[#1d1d1f]/20 hover:text-[#1d1d1f]/50'
+                      isActive ? 'text-[#1c4238]' : 'text-[#1c4238]/20 hover:text-[#1c4238]/50'
                     }`}
                   >
                     {isActive && <ArrowRight className="w-7 h-7 sm:w-10 sm:h-10 shrink-0" />}
@@ -417,17 +417,17 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
 
           {/* Right: Live 3D Morphing Book Formation Stage */}
           <div className="lg:col-span-6">
-            <div className="relative rounded-[20px] bg-white border border-[#1d1d1f]/10 p-6 sm:p-8 min-h-[430px] flex flex-col justify-between shadow-[0_16px_40px_rgba(29,29,31,0.06)] overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[#1d1d1f]/10 pb-4">
+            <div className="relative rounded-[20px] bg-white border border-[#1c4238]/10 p-6 sm:p-8 min-h-[430px] flex flex-col justify-between shadow-[0_16px_40px_rgba(28,66,56,0.06)] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[#1c4238]/10 pb-4">
                 <div>
                   <span className="text-[12px] font-medium text-[#6e6e73] block">
                     Formation · {activeConfig.formation}
                   </span>
-                  <h3 className="text-lg font-medium text-[#1d1d1f] tracking-tight">
+                  <h3 className="text-lg font-medium text-[#1c4238] tracking-tight">
                     {activeConfig.tagline}
                   </h3>
                 </div>
-                <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#f0f0f2] text-[#1d1d1f]">
+                <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#f0f0f2] text-[#1c4238]">
                   {activeIdx + 1} / {FORMATION_GENRES.length}
                 </span>
               </div>
@@ -466,10 +466,10 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
                   return (
                     <div
                       key={book.id}
-                      className="flex items-center justify-between gap-2 rounded-[10px] bg-[#f5f5f7] border border-[#1d1d1f]/10 px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-[10px] bg-[#f5f5f7] border border-[#1c4238]/10 px-3 py-2"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#1d1d1f] truncate">{book.title}</p>
+                        <p className="text-xs font-semibold text-[#1c4238] truncate">{book.title}</p>
                         <p className="text-[11px] text-[#6e6e73] truncate">{book.author}</p>
                       </div>
                       <button
@@ -477,8 +477,8 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
                         onClick={() => onSelectBook(book)}
                         className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#1d1d1f] text-white'
-                            : 'bg-white text-[#1d1d1f] border border-[#1d1d1f]/15 hover:bg-[#1d1d1f] hover:text-white'
+                            ? 'bg-[#1c4238] text-white'
+                            : 'bg-white text-[#1c4238] border border-[#1c4238]/15 hover:bg-[#1c4238] hover:text-white'
                         }`}
                         title={isSelected ? 'Selected for box' : 'Add to monthly box'}
                       >
@@ -489,9 +489,9 @@ export const GenreFormationsSection: React.FC<GenreFormationsSectionProps> = ({
                 })}
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#6e6e73] pt-3 border-t border-[#1d1d1f]/10">
+              <div className="flex items-center justify-between text-xs text-[#6e6e73] pt-3 border-t border-[#1c4238]/10">
                 <span>{t('hint')}</span>
-                <a href={safeHref(t('linkUrl'), '#catalog')} className="font-medium text-[#1d1d1f] hover:underline">
+                <a href={safeHref(t('linkUrl'), '#catalog')} className="font-medium text-[#1c4238] hover:underline">
                   {t('linkLabel')}
                 </a>
               </div>

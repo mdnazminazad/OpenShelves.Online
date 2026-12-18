@@ -65,18 +65,18 @@ export const CommunitySection: React.FC = () => {
   return (
     <section
       id="community"
-      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1d1d1f]/10"
+      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto">
         {/* Press Strip */}
-        <div className="pb-14 mb-16 border-b border-[#1d1d1f]/10 flex flex-wrap items-center justify-between gap-8">
+        <div className="pb-14 mb-16 border-b border-[#1c4238]/10 flex flex-wrap items-center justify-between gap-8">
           <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">
             As featured in
           </span>
           <div className="flex flex-wrap items-center gap-8 sm:gap-12">
             {PRESS_LOGOS.map((press) => (
               <div key={press.name} className="group">
-                <span className="block font-heading font-semibold text-base sm:text-lg text-[#1d1d1f]/75 group-hover:text-[#1d1d1f] transition-colors">
+                <span className="block font-heading font-semibold text-base sm:text-lg text-[#1c4238]/75 group-hover:text-[#1c4238] transition-colors">
                   {press.name}
                 </span>
                 <span className="text-[11px] text-[#6e6e73]">{press.subtitle}</span>
@@ -90,7 +90,7 @@ export const CommunitySection: React.FC = () => {
             <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">
               {tx('eyebrow')}
             </span>
-            <h2 className="premotio-h2 text-[#1d1d1f] mt-2"><ScrollWords text={tx('title')} /></h2>
+            <h2 className="premotio-h2 text-[#1c4238] mt-2"><ScrollWords text={tx('title')} /></h2>
           </div>
           <p className="text-sm text-[#6e6e73] max-w-sm">
             {tx('subtitle')}
@@ -106,7 +106,7 @@ export const CommunitySection: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: idx * 0.08 }}
-              className="relative rounded-[20px] bg-white p-7 border border-[#1d1d1f]/10 flex flex-col justify-between"
+              className="relative rounded-[20px] bg-white p-7 border border-[#1c4238]/10 flex flex-col justify-between"
             >
               {/* The reader's month's box, peeking over the card's corner */}
               {boxes[t.id].length > 0 && (
@@ -140,17 +140,17 @@ export const CommunitySection: React.FC = () => {
               <div>
                 <div className="flex items-center gap-1 mb-5">
                   {[...Array(t.rating)].map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 text-[#1d1d1f] fill-[#1d1d1f]" />
+                    <Star key={i} className="w-3.5 h-3.5 text-[#1c4238] fill-[#1c4238]" />
                   ))}
                 </div>
-                <p className="text-base text-[#1d1d1f] font-medium leading-relaxed mb-6">
+                <p className="text-base text-[#1c4238] font-medium leading-relaxed mb-6">
                   "{t.quote}"
                 </p>
               </div>
 
-              <div className="flex items-center gap-3.5 pt-5 border-t border-[#1d1d1f]/10">
+              <div className="flex items-center gap-3.5 pt-5 border-t border-[#1c4238]/10">
                 <div
-                  className="w-10 h-10 rounded-full bg-[#1d1d1f] text-[#f5f5f7] flex items-center justify-center text-[13px] font-semibold tracking-tight"
+                  className="w-10 h-10 rounded-full bg-[#1c4238] text-[#f5f5f7] flex items-center justify-center text-[13px] font-semibold tracking-tight"
                   aria-hidden="true"
                 >
                   {t.name
@@ -160,7 +160,7 @@ export const CommunitySection: React.FC = () => {
                     .join('')}
                 </div>
                 <div>
-                  <h4 className="font-semibold text-sm text-[#1d1d1f]">{t.name}</h4>
+                  <h4 className="font-semibold text-sm text-[#1c4238]">{t.name}</h4>
                   <p className="text-xs text-[#6e6e73]">
                     {t.role} · {t.plan}
                   </p>
@@ -171,27 +171,27 @@ export const CommunitySection: React.FC = () => {
         </div>
 
         {/* Minimalist Metrics Strip */}
-        <div className="mt-10 rounded-[20px] bg-white border border-[#1d1d1f]/10 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#1d1d1f]/10">
+        <div className="mt-10 rounded-[20px] bg-white border border-[#1c4238]/10 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#1c4238]/10">
           <div className="p-6 sm:p-8">
-            <span className="text-3xl sm:text-4xl font-medium text-[#1d1d1f] tabular-nums">
+            <span className="text-3xl sm:text-4xl font-medium text-[#1c4238] tabular-nums">
               450k+
             </span>
             <p className="text-xs text-[#6e6e73] mt-1">Books delivered</p>
           </div>
           <div className="p-6 sm:p-8">
-            <span className="text-3xl sm:text-4xl font-medium text-[#1d1d1f] tabular-nums">
+            <span className="text-3xl sm:text-4xl font-medium text-[#1c4238] tabular-nums">
               98.4%
             </span>
             <p className="text-xs text-[#6e6e73] mt-1">Retention rate</p>
           </div>
           <div className="p-6 sm:p-8">
-            <span className="text-3xl sm:text-4xl font-medium text-[#1d1d1f] tabular-nums">
+            <span className="text-3xl sm:text-4xl font-medium text-[#1c4238] tabular-nums">
               45+
             </span>
             <p className="text-xs text-[#6e6e73] mt-1">Countries shipped</p>
           </div>
           <div className="p-6 sm:p-8">
-            <span className="text-3xl sm:text-4xl font-medium text-[#1d1d1f] tabular-nums">
+            <span className="text-3xl sm:text-4xl font-medium text-[#1c4238] tabular-nums">
               4.9/5
             </span>
             <p className="text-xs text-[#6e6e73] mt-1">Average rating</p>

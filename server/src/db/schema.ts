@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AnyMySqlColumn,
   bigint,
   boolean,
   datetime,
@@ -116,9 +117,11 @@ export const categories = mysqlTable(
     name: varchar('name', { length: 100 }).notNull(),
     slug: varchar('slug', { length: 120 }).notNull(),
     description: varchar('description', { length: 500 }),
+    /** set on a sub-category: the top-level category it sits under (one level only) */
+    parentId: varchar('parent_id', { length: 36 }).references((): AnyMySqlColumn => categories.id, { onDelete: 'restrict' }),
     createdAt: now('created_at'),
   },
-  (t) => [uniqueIndex('categories_name_uq').on(t.name), uniqueIndex('categories_slug_uq').on(t.slug)],
+  (t) => [uniqueIndex('categories_name_uq').on(t.name), uniqueIndex('categories_slug_uq').on(t.slug), index('categories_parent_idx').on(t.parentId)],
 );
 
 export const media = mysqlTable('media', {
@@ -450,6 +453,8 @@ export const comics = mysqlTable(
     publishedYear: int('published_year'),
     publishedMonth: int('published_month'),
     genre: varchar('genre', { length: 100 }),
+    /** the library category (or sub-category) it is shelved under, chosen at upload or on the edit page */
+    categoryId: varchar('category_id', { length: 36 }).references(() => categories.id, { onDelete: 'set null' }),
     language: varchar('language', { length: 40 }).notNull().default('English'),
     ageRating: varchar('age_rating', { length: 40 }),
     synopsis: text('synopsis'),
@@ -491,6 +496,7 @@ export const comics = mysqlTable(
     index('comics_deleted_idx').on(t.deletedAt),
     index('comics_created_idx').on(t.createdAt),
     index('comics_genre_idx').on(t.genre),
+    index('comics_category_idx').on(t.categoryId),
   ],
 );
 
@@ -599,4 +605,143 @@ export const readerBookmarks = mysqlTable(
     createdAt: now('created_at'),
   },
   (t) => [primaryKey({ columns: [t.readerId, t.comicId, t.page] })],
+);
+
+export const SHELF_STATUSES = ['want_to_read', 'reading', 'finished'] as const;
+export type ShelfStatus = (typeof SHELF_STATUSES)[number];
+export const SUBSCRIPTION_STATUSES = ['active', 'paused', 'cancelled'] as const;
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+/** Personal bookshelf entries saved by a signed-in reader */
+export const readerShelf = mysqlTable(
+  'reader_shelf',
+  {
+    readerId: varchar('reader_id', { length: 36 }).notNull().references(() => readers.id, { onDelete: 'cascade' }),
+    bookId: varchar('book_id', { length: 36 }).notNull().references(() => books.id, { onDelete: 'cascade' }),
+    status: mysqlEnum('status', SHELF_STATUSES).notNull().default('want_to_read'),
+    createdAt: now('created_at'),
+    updatedAt: datetime('updated_at', { mode: 'date' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+  },
+  (t) => [primaryKey({ columns: [t.readerId, t.bookId] }), index('reader_shelf_reader_idx').on(t.readerId)],
+);
+
+/** Box subscription & taste profile saved during onboarding for a signed-in reader */
+export const readerSubscriptions = mysqlTable(
+  'reader_subscriptions',
+  {
+    id: id(),
+    readerId: varchar('reader_id', { length: 36 }).notNull().references(() => readers.id, { onDelete: 'cascade' }),
+    planId: varchar('plan_id', { length: 40 }).notNull(),
+    billingCycle: mysqlEnum('billing_cycle', ['monthly', 'annual']).notNull().default('monthly'),
+    status: mysqlEnum('status', SUBSCRIPTION_STATUSES).notNull().default('active'),
+    genres: json('genres').$type<string[]>(),
+    readingGoal: varchar('reading_goal', { length: 60 }),
+    selectedBookIds: json('selected_book_ids').$type<string[]>(),
+    shippingName: varchar('shipping_name', { length: 160 }).notNull(),
+    shippingStreet: varchar('shipping_street', { length: 240 }).notNull(),
+    shippingCity: varchar('shipping_city', { length: 120 }).notNull(),
+    shippingCountry: varchar('shipping_country', { length: 120 }).notNull(),
+    shippingPostalCode: varchar('shipping_postal_code', { length: 40 }).notNull(),
+    nextShipmentDate: varchar('next_shipment_date', { length: 20 }).notNull(),
+    createdAt: now('created_at'),
+    updatedAt: datetime('updated_at', { mode: 'date' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+  },
+  (t) => [index('reader_subs_reader_idx').on(t.readerId, t.createdAt)],
+);
+
+// ───────────── engagement: collections, reviews, waitlist, analytics ─────────────
+export const COLLECTION_STATUSES = ['draft', 'published', 'hidden'] as const;
+export const REVIEW_STATUSES = ['published', 'hidden'] as const;
+export const WAITLIST_KINDS = ['book', 'series', 'newsletter'] as const;
+
+/** a themed shelf with an editorial intro: made by staff, or by a signed-in reader (who then owns it) */
+export const collections = mysqlTable(
+  'collections',
+  {
+    id: id(),
+    slug: varchar('slug', { length: 180 }).notNull(),
+    title: varchar('title', { length: 160 }).notNull(),
+    intro: text('intro'),
+    status: mysqlEnum('status', COLLECTION_STATUSES).notNull().default('draft'),
+    ownerReaderId: varchar('owner_reader_id', { length: 36 }).references(() => readers.id, { onDelete: 'cascade' }),
+    createdBy: varchar('created_by', { length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    createdAt: now('created_at'),
+    updatedAt: datetime('updated_at', { mode: 'date' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+  },
+  (t) => [uniqueIndex('collections_slug_uq').on(t.slug), index('collections_status_idx').on(t.status), index('collections_owner_idx').on(t.ownerReaderId)],
+);
+
+export const collectionItems = mysqlTable(
+  'collection_items',
+  {
+    id: id(),
+    collectionId: varchar('collection_id', { length: 36 }).notNull().references(() => collections.id, { onDelete: 'cascade' }),
+    bookId: varchar('book_id', { length: 36 }).references(() => books.id, { onDelete: 'cascade' }),
+    comicId: varchar('comic_id', { length: 36 }).references(() => comics.id, { onDelete: 'cascade' }),
+    note: varchar('note', { length: 300 }),
+    position: int('position').notNull().default(0),
+  },
+  (t) => [index('collection_items_idx').on(t.collectionId, t.position), uniqueIndex('collection_items_book_uq').on(t.collectionId, t.bookId), uniqueIndex('collection_items_comic_uq').on(t.collectionId, t.comicId)],
+);
+
+/** a star rating with an optional written review, for a book or a comic; one per reader */
+export const reviews = mysqlTable(
+  'reviews',
+  {
+    id: id(),
+    bookId: varchar('book_id', { length: 36 }).references(() => books.id, { onDelete: 'cascade' }),
+    comicId: varchar('comic_id', { length: 36 }).references(() => comics.id, { onDelete: 'cascade' }),
+    readerId: varchar('reader_id', { length: 36 }).notNull().references(() => readers.id, { onDelete: 'cascade' }),
+    rating: int('rating').notNull(),
+    title: varchar('title', { length: 120 }),
+    body: text('body'),
+    status: mysqlEnum('status', REVIEW_STATUSES).notNull().default('published'),
+    reports: int('reports').notNull().default(0),
+    createdAt: now('created_at'),
+    updatedAt: datetime('updated_at', { mode: 'date' }).notNull().$defaultFn(() => new Date()).$onUpdateFn(() => new Date()),
+  },
+  (t) => [uniqueIndex('reviews_reader_book_uq').on(t.readerId, t.bookId), uniqueIndex('reviews_reader_comic_uq').on(t.readerId, t.comicId), index('reviews_book_idx').on(t.bookId, t.status), index('reviews_comic_idx').on(t.comicId, t.status)],
+);
+
+/** "tell me when": a book going live, the next issue of a comic series, or the general newsletter */
+export const waitlist = mysqlTable(
+  'waitlist',
+  {
+    id: id(),
+    email: varchar('email', { length: 255 }).notNull(),
+    kind: mysqlEnum('kind', WAITLIST_KINDS).notNull(),
+    /** what is waited for: the book id, the series id, or "newsletter" (makes one signup per email and thing) */
+    scopeKey: varchar('scope_key', { length: 40 }).notNull(),
+    bookId: varchar('book_id', { length: 36 }).references(() => books.id, { onDelete: 'cascade' }),
+    seriesId: varchar('series_id', { length: 36 }).references(() => comicSeries.id, { onDelete: 'cascade' }),
+    token: varchar('token', { length: 64 }).notNull(),
+    notifiedAt: datetime('notified_at', { mode: 'date' }),
+    createdAt: now('created_at'),
+  },
+  (t) => [uniqueIndex('waitlist_email_scope_uq').on(t.email, t.scopeKey), uniqueIndex('waitlist_token_uq').on(t.token), index('waitlist_book_idx').on(t.bookId), index('waitlist_series_idx').on(t.seriesId)],
+);
+
+/** what readers typed in the search box, and how many results they got (zero results show what is missing) */
+export const searchQueries = mysqlTable(
+  'search_queries',
+  {
+    id: id(),
+    scope: mysqlEnum('scope', ['books', 'comics']).notNull(),
+    query: varchar('query', { length: 160 }).notNull(),
+    results: int('results').notNull(),
+    createdAt: now('created_at'),
+  },
+  (t) => [index('search_queries_created_idx').on(t.createdAt), index('search_queries_query_idx').on(t.query)],
+);
+
+/** page views per day, so "most viewed in the last 7 / 30 days" can be answered */
+export const dailyViews = mysqlTable(
+  'daily_views',
+  {
+    day: varchar('day', { length: 10 }).notNull(),
+    kind: mysqlEnum('kind', ['book', 'comic']).notNull(),
+    itemId: varchar('item_id', { length: 36 }).notNull(),
+    views: int('views').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.kind, t.itemId] })],
 );

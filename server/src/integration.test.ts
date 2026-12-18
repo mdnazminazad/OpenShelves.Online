@@ -146,6 +146,50 @@ describe.skipIf(!URL_)('admin API with a real database', () => {
     expect((await c.get('/users')).status).toBe(403);
   });
 
+  it('keeps sub-categories one level deep and counts their books under the parent', async () => {
+    const c = client(app, '10.0.3.7');
+    await c.login(librarian.email, PASS);
+    const names = (await c.get('/categories')).body.items.map((x: any) => x.name);
+    expect(names).toEqual(expect.arrayContaining(['Fiction', 'Non-fiction', 'Romance', 'Thriller', 'Sci-Fi', 'Fantasy', 'Self-Help']));
+
+    const parent = (await c.post('/categories', { name: `Parent ${suffix}` })).body;
+    const child = await c.post('/categories', { name: `Child ${suffix}`, parentId: parent.id });
+    expect(child.status).toBe(201);
+    expect(child.body.parentId).toBe(parent.id);
+    const other = (await c.post('/categories', { name: `Other ${suffix}` })).body;
+
+    // no third level, no self-parent, and a parent with children stays at the top
+    expect((await c.post('/categories', { name: `Deeper ${suffix}`, parentId: child.body.id })).status).toBe(400);
+    expect((await c.patch(`/categories/${other.id}`, { name: other.name, parentId: other.id })).status).toBe(400);
+    expect((await c.patch(`/categories/${parent.id}`, { name: parent.name, parentId: other.id })).status).toBe(400);
+    // an edit that does not mention the parent leaves it alone
+    expect((await c.patch(`/categories/${child.body.id}`, { name: `Child ${suffix}` })).status).toBe(200);
+
+    const book = await c.post('/books', { title: `Nested ${suffix}`, categoryId: child.body.id, status: 'published' });
+    expect(book.status).toBe(201);
+    const list = (await c.get('/categories')).body.items as Array<{ id: string; books: number; parentId: string | null }>;
+    expect(list.find((x) => x.id === parent.id)!.books).toBe(1);
+    expect(list.findIndex((x) => x.id === child.body.id)).toBe(list.findIndex((x) => x.id === parent.id) + 1);
+    expect((await c.get(`/books?categoryId=${parent.id}`)).body.total).toBe(1);
+
+    const pub = async (url: string) => (await app.inject({ method: 'GET', url: `/api/v1${url}` })).json();
+    expect((await pub(`/books?category=${parent.slug}`)).total).toBe(1);
+    expect((await pub(`/books?category=${parent.slug}`)).items[0].category).toMatchObject({ name: `Child ${suffix}`, parent: { slug: parent.slug } });
+    const facets = (await pub('/categories')).items as Array<{ slug: string; books: number; parent: { slug: string } | null }>;
+    expect(facets.find((f) => f.slug === parent.slug)).toMatchObject({ books: 1, parent: null });
+    expect(facets.find((f) => f.slug === child.body.slug)?.parent?.slug).toBe(parent.slug);
+
+    const stocked = (await pub('/categories')).items.map((f: any) => f.slug);
+    const every = (await pub('/categories?all=1')).items.map((f: any) => f.slug);
+    expect(stocked).not.toContain(other.slug);
+    expect(every).toContain(other.slug);
+
+    expect((await c.del(`/categories/${parent.id}`)).status).toBe(409);
+    // moving the child to the top level frees the old parent
+    expect((await c.patch(`/categories/${child.body.id}`, { name: `Child ${suffix}`, parentId: null })).status).toBe(200);
+    expect((await c.del(`/categories/${parent.id}`)).status).toBe(200);
+  });
+
   it('uploads, serves and removes a cover image safely', async () => {
     const c = client(app, '10.0.3.2');
     await c.login(librarian.email, PASS);

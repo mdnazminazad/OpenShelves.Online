@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, useState, type FormEvent, type ReactNode } f
 import { assetUrl } from '../lib/apiOrigin';
 import { Link, navigate, useLocation } from '../lib/router';
 import { Breadcrumbs, LibraryLayout, Pagination } from '../library/components';
+import { AddToCollection } from '../library/CollectionsPages';
+import { NotifyForm, ReviewsSection, SuggestBox } from '../library/engage';
 import {
   ApiFail,
   ROLE_LABEL,
@@ -89,7 +91,7 @@ const NotFound = () => (
   <div className="rounded-2xl bg-white p-12 text-center">
     <h1 className="text-3xl font-medium tracking-tight">That page isn’t here</h1>
     <p className="mt-6">
-      <Link to="/comics" className="rounded-full bg-[#1d1d1f] px-6 py-3 text-[15px] font-medium text-white">
+      <Link to="/comics" className="rounded-full bg-[#1c4238] px-6 py-3 text-[15px] font-medium text-white">
         Browse comics
       </Link>
     </p>
@@ -114,7 +116,7 @@ function ComicCover({ c, className = '' }: { c: Pick<ComicCard, 'title' | 'cover
   const src = assetUrl(c.coverThumbUrl ?? c.coverUrl);
   return (
     <div className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-[#e9e6df] shadow-[0_14px_30px_rgba(0,0,0,0.12)] ${className}`}>
-      {src ? <img src={src} alt={`Cover of ${c.title}`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center p-4 text-center text-lg font-semibold text-[#1d1d1f]/70">{c.title}</div>}
+      {src ? <img src={src} alt={`Cover of ${c.title}`} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center p-4 text-center text-lg font-semibold text-[#1c4238]/70">{c.title}</div>}
     </div>
   );
 }
@@ -126,11 +128,11 @@ function Card({ c }: { c: ComicCard }) {
         <div className="relative">
           <ComicCover c={c} className="transition-transform duration-300 group-hover:-translate-y-1" />
           <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {c.access === 'registered' && <span className="rounded-full bg-[#1d1d1f] px-2.5 py-1 text-[11px] font-medium text-white">Free account</span>}
-            {c.readingDirection === 'rtl' && <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm">Right to left</span>}
+            {c.access === 'registered' && <span className="rounded-full bg-[#1c4238] px-2.5 py-1 text-[11px] font-medium text-white">Free account</span>}
+            {c.readingDirection === 'rtl' && <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1c4238] shadow-sm">Right to left</span>}
           </span>
         </div>
-        <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">{c.title}</h3>
+        <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-[#1c4238]">{c.title}</h3>
       </Link>
       {(c.series || c.issueNumber) && (
         <p className="mt-0.5 text-[13px] text-[#3a3a3c]">
@@ -147,7 +149,7 @@ function Card({ c }: { c: ComicCard }) {
           {c.writers.map((w, i) => (
             <span key={w.slug}>
               {i > 0 && ', '}
-              <Link to={`/comics/creator/${w.slug}`} className="hover:text-[#1d1d1f] hover:underline">
+              <Link to={`/comics/creator/${w.slug}`} className="hover:text-[#1c4238] hover:underline">
                 {w.name}
               </Link>
             </span>
@@ -173,16 +175,17 @@ const Grid = ({ items }: { items: ComicCard[] }) => (
 
 const SORTS: Array<[string, string]> = [
   ['newest', 'Newest'],
+  ['relevance', 'Best match'],
   ['popular', 'Most read'],
   ['title', 'Title A–Z'],
   ['issue', 'Series and issue'],
 ];
-const FILTER_KEYS = ['series', 'writer', 'artist', 'publisher', 'genre', 'direction'] as const;
+const FILTER_KEYS = ['series', 'writer', 'artist', 'publisher', 'genre', 'direction', 'language', 'pages'] as const;
 
 function CatalogPage({ facet }: { facet?: { kind: 'genre' | 'tag'; slug: string } }) {
   const { path, search } = useLocation();
   const q = search.get('q') ?? '';
-  const sort = search.get('sort') ?? 'newest';
+  const sort = search.get('sort') ?? (q ? 'relevance' : 'newest');
   const page = Math.max(1, Number(search.get('page') ?? '1') || 1);
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
@@ -190,7 +193,11 @@ function CatalogPage({ facet }: { facet?: { kind: 'genre' | 'tag'; slug: string 
   const filtered = FILTER_KEYS.some((k) => filterValues[k]);
 
   const listing = useData<Listing>(
-    () => fetchListing({ q, sort, page, pageSize: 20, ...Object.fromEntries(FILTER_KEYS.map((k) => [k, filterValues[k] || undefined])), ...(facet ? { [facet.kind]: facet.slug } : {}) }),
+    () => {
+      const { pages, ...rest } = filterValues;
+      const [minPages, maxPages] = pages ? pages.split('-').map((n) => (n === '' ? undefined : Number(n))) : [undefined, undefined];
+      return fetchListing({ q, sort, page, pageSize: 20, ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v || undefined])), minPages, maxPages, ...(facet ? { [facet.kind]: facet.slug } : {}) });
+    },
     [q, sort, page, path, ...FILTER_KEYS.map((k) => filterValues[k])],
   );
   const filters = useData<Filters>(() => fetchFilters(), []);
@@ -205,7 +212,7 @@ function CatalogPage({ facet }: { facet?: { kind: 'genre' | 'tag'; slug: string 
       else next.delete(k);
     }
     if (!('page' in patch)) next.delete('page');
-    if (next.get('sort') === 'newest') next.delete('sort');
+    if (next.get('sort') === 'newest' || next.get('sort') === (next.get('q') ? 'relevance' : '')) next.delete('sort');
     navigate(`${path}${next.size ? `?${next}` : ''}`, { replace: true });
   };
   const href = (p: number) => {
@@ -255,28 +262,27 @@ function CatalogPage({ facet }: { facet?: { kind: 'genre' | 'tag'; slug: string 
 
       <form role="search" onSubmit={submit} className="mb-4 flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">
-          <label htmlFor="comic-search" className="sr-only">
-            Search comics
-          </label>
-          <input id="comic-search" type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search by title, series, writer, artist or publisher" className="w-full rounded-full border border-[#d2d2d7] bg-white px-5 py-3 text-[15px] focus-visible:outline-2 focus-visible:outline-[#0a58ca]" />
+          <SuggestBox id="comic-search" scope="comics" label="Search comics" value={draft} onChange={setDraft} placeholder="Search by title, series, writer, artist or publisher" />
         </div>
-        <button type="submit" className="rounded-full bg-[#1d1d1f] px-6 py-3 text-[15px] font-medium text-white hover:bg-black">
+        <button type="submit" className="rounded-full bg-[#1c4238] px-6 py-3 text-[15px] font-medium text-white hover:bg-[#12302a]">
           Search
         </button>
       </form>
-      <div className="mb-8 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7" aria-label="Filters">
+      <div className="mb-8 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Filters">
         {select('f-series', 'All series', 'series', f?.series.map((s) => [s.slug, `${s.name} (${s.count})`] as [string, string]) ?? [])}
         {select('f-writer', 'Any writer', 'writer', f?.writers.map((s) => [s.slug, s.name] as [string, string]) ?? [])}
         {select('f-artist', 'Any artist', 'artist', f?.artists.map((s) => [s.slug, s.name] as [string, string]) ?? [])}
         {select('f-publisher', 'Any publisher', 'publisher', f?.publishers.map((s) => [s.name, s.name] as [string, string]) ?? [])}
         {select('f-genre', 'Any genre', 'genre', f?.genres.map((s) => [s.slug, s.name] as [string, string]) ?? [])}
         {select('f-direction', 'Any direction', 'direction', [['ltr', 'Left to right'], ['rtl', 'Right to left (manga)']])}
+        {select('f-language', 'Any language', 'language', f?.languages?.map((l) => [l, l] as [string, string]) ?? [])}
+        {select('f-pages', 'Any length', 'pages', [['-24', 'Short: up to 24 pages'], ['25-60', 'Medium: 25 to 60'], ['61-', 'Long: 61+ pages']])}
         <div>
           <label htmlFor="comic-sort" className="sr-only">
             Sort by
           </label>
           <select id="comic-sort" value={sort} onChange={(e) => go({ sort: e.target.value })} className="w-full rounded-full border border-[#d2d2d7] bg-white px-4 py-2.5 text-sm">
-            {SORTS.map(([v, l]) => (
+            {SORTS.filter(([v]) => v !== 'relevance' || q).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
@@ -349,6 +355,9 @@ function SeriesPage({ slug }: { slug: string }) {
             <h1 className="text-4xl font-medium leading-[1.02] tracking-tight sm:text-5xl">{state.data.series.name}</h1>
             <p className="mt-3 max-w-2xl text-[17px] text-[#3a3a3c]">{state.data.series.description ?? `${state.data.series.issueCount} ${state.data.series.issueCount === 1 ? 'issue' : 'issues'}, in reading order.`}</p>
           </header>
+          <div className="mb-8 max-w-xl">
+            <NotifyForm target={{ seriesSlug: state.data.series.slug }} heading="Follow this series" blurb="We will email you once when a new issue is published." button="Follow" />
+          </div>
           <Grid items={state.data.items} />
         </>
       )}
@@ -377,7 +386,7 @@ function CreatorPage({ slug }: { slug: string }) {
             {state.data.items.map((c) => (
               <li key={c.id}>
                 <Card c={c} />
-                <p className="mt-1 text-[12px] font-medium text-[#1d1d1f]">{[...new Set(c.roles)].map((r: CreditRole) => ROLE_LABEL[r]).join(', ')}</p>
+                <p className="mt-1 text-[12px] font-medium text-[#1c4238]">{[...new Set(c.roles)].map((r: CreditRole) => ROLE_LABEL[r]).join(', ')}</p>
               </li>
             ))}
           </ul>
@@ -459,7 +468,7 @@ function Detail({ c }: { c: ComicDetail }) {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {c.canRead ? (
               <>
-                <Link to={readTo} className="rounded-full bg-[#1d1d1f] px-8 py-3.5 text-base font-medium text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a58ca]">
+                <Link to={readTo} className="rounded-full bg-[#1c4238] px-8 py-3.5 text-base font-medium text-white hover:bg-[#12302a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a58ca]">
                   Read now
                 </Link>
                 {resume && (
@@ -469,7 +478,7 @@ function Detail({ c }: { c: ComicDetail }) {
                 )}
               </>
             ) : c.requiresLogin ? (
-              <Link to={`/account/sign-in?next=${encodeURIComponent(readTo)}`} className="rounded-full bg-[#1d1d1f] px-8 py-3.5 text-base font-medium text-white hover:bg-black">
+              <Link to={`/account/sign-in?next=${encodeURIComponent(readTo)}`} className="rounded-full bg-[#1c4238] px-8 py-3.5 text-base font-medium text-white hover:bg-[#12302a]">
                 Sign in to read
               </Link>
             ) : (
@@ -477,6 +486,14 @@ function Detail({ c }: { c: ComicDetail }) {
             )}
           </div>
           {c.requiresLogin && !user && <p className="mt-2 text-sm text-[#6e6e73]">Reading this comic needs a free account.</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <AddToCollection comicId={c.id} />
+            {c.series && (
+              <Link to={`/comics/series/${c.series.slug}`} className="rounded-full border border-[#1c4238]/20 bg-white px-5 py-3 text-[15px] font-medium hover:bg-[#f5f5f7]">
+                Follow the series for new issues
+              </Link>
+            )}
+          </div>
 
           {c.synopsis && (
             <section aria-labelledby="synopsis" className="mt-8">
@@ -541,6 +558,8 @@ function Detail({ c }: { c: ComicDetail }) {
         </div>
       </div>
 
+      <ReviewsSection kind="comics" slug={c.slug} noun="comic" />
+
       {(c.siblings.previous || c.siblings.next) && (
         <nav aria-label="Other issues" className="mt-14 grid gap-4 sm:grid-cols-2">
           {c.siblings.previous ? (
@@ -603,7 +622,7 @@ function SignInPage() {
         <h1 className="text-2xl font-medium tracking-tight">You’re signed in</h1>
         <p className="mt-2 text-[#6e6e73]">{user.email}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link to={next} className="rounded-full bg-[#1d1d1f] px-6 py-3 text-[15px] font-medium text-white">
+          <Link to={next} className="rounded-full bg-[#1c4238] px-6 py-3 text-[15px] font-medium text-white">
             Continue
           </Link>
           <button type="button" onClick={() => void signOut()} className="cursor-pointer rounded-full border border-[#d2d2d7] px-6 py-3 text-[15px] font-medium hover:bg-[#f5f5f7]">
@@ -643,7 +662,7 @@ function SignInPage() {
           <input id="reader-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} required aria-invalid={Boolean(fields.password) || undefined} className={input} />
           {mode === 'up' && <p className="mt-1 text-xs text-[#6e6e73]">At least 12 characters.</p>}
         </div>
-        <button type="submit" disabled={busy} className="w-full cursor-pointer rounded-full bg-[#1d1d1f] px-6 py-3.5 text-[15px] font-medium text-white hover:bg-black disabled:opacity-60">
+        <button type="submit" disabled={busy} className="w-full cursor-pointer rounded-full bg-[#1c4238] px-6 py-3.5 text-[15px] font-medium text-white hover:bg-[#12302a] disabled:opacity-60">
           {busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}
         </button>
       </form>

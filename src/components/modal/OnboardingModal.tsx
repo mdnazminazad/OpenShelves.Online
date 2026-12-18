@@ -6,6 +6,7 @@ import type { Book } from '../../api/books';
 import { MOCK_PLANS } from '../../api/plans';
 import type { SubscriptionPlan } from '../../api/plans';
 import { createSubscription } from '../../api/subscription';
+import { ApiFail, loadAccount, register, useReader } from '../../lib/readerAccount';
 import { Sparkles, ArrowRight, ArrowLeft, CreditCard, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -42,12 +43,27 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     country: 'United States',
     postalCode: '97477',
   });
+  const { user } = useReader();
+  const [accountPassword, setAccountPassword] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // Sync external selections whenever modal opens
+  // Sync external selections and reader session whenever modal opens
   useEffect(() => {
     if (!isOpen) return;
+    setSubmitError('');
+    void loadAccount()
+      .then((acc) => {
+        if (acc.user) {
+          setShippingData((prev) => ({
+            ...prev,
+            fullName: acc.user!.name || prev.fullName,
+            email: acc.user!.email || prev.email,
+          }));
+        }
+      })
+      .catch(() => undefined);
     if (initialPlan) {
       setSelectedPlan(initialPlan);
     }
@@ -76,11 +92,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const handleCompleteOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError('');
 
     try {
+      if (!user && accountPassword.trim()) {
+        await register(shippingData.fullName, shippingData.email, accountPassword);
+      }
+
       await createSubscription({
         planId: selectedPlan.id,
         billingCycle,
+        genres: selectedGenres,
+        readingGoal,
         selectedBookIds: selectedBooks.map((b) => b.id),
         shippingAddress: {
           fullName: shippingData.fullName,
@@ -98,10 +121,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         particleCount: 90,
         spread: 65,
         origin: { y: 0.6 },
-        colors: ['#1d1d1f', '#6e6e73', '#dc2626', '#f5f5f7'],
+        colors: ['#1c4238', '#6e6e73', '#dc2626', '#f5f5f7'],
       });
     } catch (err) {
-      console.error(err);
+      setSubmitError(err instanceof ApiFail ? err.message : 'Could not complete your order. Please try again.');
       setIsSubmitting(false);
     }
   };
@@ -120,7 +143,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <div className="mb-6">
           <div className="flex items-center justify-between text-xs text-[#6e6e73] font-medium mb-2">
             <span>Step {step} of 4</span>
-            <span className="text-[#1d1d1f]">
+            <span className="text-[#1c4238]">
               {step === 1 && 'Taste Quiz'}
               {step === 2 && 'Choose Your Books'}
               {step === 3 && 'Select Membership Tier'}
@@ -129,7 +152,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           </div>
           <div className="w-full h-1 bg-[#ededf0] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#1d1d1f] transition-all duration-300"
+              className="h-full bg-[#1c4238] transition-all duration-300"
               style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
@@ -138,17 +161,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
       {isSuccess ? (
         <div className="text-center py-6 space-y-6">
-          <div className="w-16 h-16 bg-[#1d1d1f] text-white rounded-full flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 bg-[#1c4238] text-white rounded-full flex items-center justify-center mx-auto">
             <Sparkles className="w-7 h-7" />
           </div>
-          <h3 className="text-3xl font-heading font-semibold text-[#1d1d1f] tracking-tight">
+          <h3 className="text-3xl font-heading font-semibold text-[#1c4238] tracking-tight">
             Welcome to OpenShelves
           </h3>
           <p className="text-sm text-[#6e6e73] max-w-md mx-auto">
             Your inaugural monthly box has been configured. We are preparing your selected hardcover editions.
           </p>
 
-          <div className="bg-[#f5f5f7] p-4 rounded-[16px] border border-[#1d1d1f]/10 text-left max-w-md mx-auto text-xs space-y-2.5 text-[#1d1d1f]">
+          <div className="bg-[#f5f5f7] p-4 rounded-[16px] border border-[#1c4238]/10 text-left max-w-md mx-auto text-xs space-y-2.5 text-[#1c4238]">
             <div className="flex items-center justify-between font-semibold">
               <span>Selected plan</span>
               <span>
@@ -176,7 +199,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {step === 1 && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-xl font-heading font-semibold text-[#1d1d1f]">
+                <h3 className="text-xl font-heading font-semibold text-[#1c4238]">
                   What genres captivate you?
                 </h3>
                 <p className="text-xs text-[#6e6e73] mt-1">
@@ -194,8 +217,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       onClick={() => toggleGenre(g)}
                       className={`h-9 px-4 rounded-full text-xs font-medium transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#1d1d1f] text-white'
-                          : 'bg-[#f0f0f2] text-[#6e6e73] hover:text-[#1d1d1f]'
+                          ? 'bg-[#1c4238] text-white'
+                          : 'bg-[#f0f0f2] text-[#6e6e73] hover:text-[#1c4238]'
                       }`}
                     >
                       {active ? `✓ ${g}` : `+ ${g}`}
@@ -213,7 +236,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   name="readingGoal"
                   value={readingGoal}
                   onChange={(e) => setReadingGoal(e.target.value)}
-                  className="w-full bg-[#f0f0f2] border border-[#1d1d1f]/10 rounded-[12px] px-4 py-3 text-sm text-[#1d1d1f] focus:outline-none focus:border-[#1d1d1f]"
+                  className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[12px] px-4 py-3 text-sm text-[#1c4238] focus:outline-none focus:border-[#1c4238]"
                 >
                   <option value="1 book / month">1 Book / Month (Steady reader)</option>
                   <option value="2 books / month">2 Books / Month (Regular reader)</option>
@@ -237,14 +260,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-xl font-heading font-semibold text-[#1d1d1f]">
+                  <h3 className="text-xl font-heading font-semibold text-[#1c4238]">
                     Pick up to {selectedPlan.bookCount} {selectedPlan.bookCount === 1 ? 'book' : 'books'}
                   </h3>
                   <p className="text-xs text-[#6e6e73] mt-1">
                     Choose your inaugural hardcover titles below.
                   </p>
                 </div>
-                <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#f0f0f2] text-[#1d1d1f] tabular-nums shrink-0">
+                <span className="text-xs font-medium px-3 py-1 rounded-full bg-[#f0f0f2] text-[#1c4238] tabular-nums shrink-0">
                   {selectedBooks.length} / {selectedPlan.bookCount}
                 </span>
               </div>
@@ -258,8 +281,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       onClick={() => toggleSelectBook(book)}
                       className={`p-3 rounded-[14px] border cursor-pointer flex items-center gap-3 transition-all ${
                         isSelected
-                          ? 'border-[#1d1d1f] bg-[#f5f5f7]'
-                          : 'border-[#1d1d1f]/10 hover:border-[#1d1d1f]/30'
+                          ? 'border-[#1c4238] bg-[#f5f5f7]'
+                          : 'border-[#1c4238]/10 hover:border-[#1c4238]/30'
                       }`}
                     >
                       <img
@@ -268,7 +291,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         className="w-12 h-16 object-cover rounded-[8px] shrink-0"
                       />
                       <div className="overflow-hidden flex-1">
-                        <h4 className="font-semibold text-sm text-[#1d1d1f] truncate">
+                        <h4 className="font-semibold text-sm text-[#1c4238] truncate">
                           {book.title}
                         </h4>
                         <p className="text-xs text-[#6e6e73] truncate">{book.author}</p>
@@ -277,8 +300,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       <div
                         className={`w-6 h-6 rounded-full flex items-center justify-center border shrink-0 ${
                           isSelected
-                            ? 'bg-[#1d1d1f] text-white border-[#1d1d1f]'
-                            : 'border-[#1d1d1f]/20 text-transparent'
+                            ? 'bg-[#1c4238] text-white border-[#1c4238]'
+                            : 'border-[#1c4238]/20 text-transparent'
                         }`}
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -311,7 +334,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {step === 3 && (
             <div className="space-y-5">
               <div>
-                <h3 className="text-xl font-heading font-semibold text-[#1d1d1f]">
+                <h3 className="text-xl font-heading font-semibold text-[#1c4238]">
                   Select membership tier
                 </h3>
                 <p className="text-xs text-[#6e6e73] mt-1">
@@ -324,7 +347,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   type="button"
                   onClick={() => setBillingCycle('monthly')}
                   className={`flex-1 py-2 rounded-full font-medium transition-all cursor-pointer ${
-                    billingCycle === 'monthly' ? 'bg-[#1d1d1f] text-white' : 'text-[#6e6e73]'
+                    billingCycle === 'monthly' ? 'bg-[#1c4238] text-white' : 'text-[#6e6e73]'
                   }`}
                 >
                   Monthly
@@ -333,7 +356,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   type="button"
                   onClick={() => setBillingCycle('annual')}
                   className={`flex-1 py-2 rounded-full font-medium transition-all cursor-pointer ${
-                    billingCycle === 'annual' ? 'bg-[#1d1d1f] text-white' : 'text-[#6e6e73]'
+                    billingCycle === 'annual' ? 'bg-[#1c4238] text-white' : 'text-[#6e6e73]'
                   }`}
                 >
                   Annual (-15%)
@@ -352,27 +375,27 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       onClick={() => setSelectedPlan(plan)}
                       className={`p-4 rounded-[16px] border cursor-pointer flex items-center justify-between transition-all ${
                         active
-                          ? 'border-[#1d1d1f] bg-[#f5f5f7]'
-                          : 'border-[#1d1d1f]/10 hover:border-[#1d1d1f]/30'
+                          ? 'border-[#1c4238] bg-[#f5f5f7]'
+                          : 'border-[#1c4238]/10 hover:border-[#1c4238]/30'
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
                           className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                            active ? 'border-[#1d1d1f] bg-[#1d1d1f]' : 'border-[#1d1d1f]/25'
+                            active ? 'border-[#1c4238] bg-[#1c4238]' : 'border-[#1c4238]/25'
                           }`}
                         >
                           {active && <div className="w-2 h-2 rounded-full bg-white" />}
                         </div>
                         <div>
-                          <h4 className="font-semibold text-sm text-[#1d1d1f]">
+                          <h4 className="font-semibold text-sm text-[#1c4238]">
                             {plan.name} ({plan.bookCount} {plan.bookCount === 1 ? 'Book' : 'Books'}/mo)
                           </h4>
                           <p className="text-xs text-[#6e6e73]">{plan.shippingInfo}</p>
                         </div>
                       </div>
                       <div className="text-right tabular-nums">
-                        <span className="text-xl font-semibold text-[#1d1d1f]">${price}</span>
+                        <span className="text-xl font-semibold text-[#1c4238]">${price}</span>
                         <span className="text-xs text-[#6e6e73]">/mo</span>
                       </div>
                     </div>
@@ -402,7 +425,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {step === 4 && (
             <form onSubmit={handleCompleteOrder} className="space-y-4">
               <div>
-                <h3 className="text-xl font-heading font-semibold text-[#1d1d1f]">
+                <h3 className="text-xl font-heading font-semibold text-[#1c4238]">
                   Shipping details & confirmation
                 </h3>
                 <p className="text-xs text-[#6e6e73] mt-1">
@@ -422,7 +445,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     required
                     value={shippingData.fullName}
                     onChange={(e) => setShippingData({ ...shippingData, fullName: e.target.value })}
-                    className="w-full bg-[#f0f0f2] border border-[#1d1d1f]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none"
+                    className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1c4238] focus:border-[#1c4238] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -436,7 +459,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     required
                     value={shippingData.email}
                     onChange={(e) => setShippingData({ ...shippingData, email: e.target.value })}
-                    className="w-full bg-[#f0f0f2] border border-[#1d1d1f]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none"
+                    className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1c4238] focus:border-[#1c4238] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -450,7 +473,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     required
                     value={shippingData.street}
                     onChange={(e) => setShippingData({ ...shippingData, street: e.target.value })}
-                    className="w-full bg-[#f0f0f2] border border-[#1d1d1f]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none"
+                    className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1c4238] focus:border-[#1c4238] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -464,7 +487,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     required
                     value={shippingData.city}
                     onChange={(e) => setShippingData({ ...shippingData, city: e.target.value })}
-                    className="w-full bg-[#f0f0f2] border border-[#1d1d1f]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none"
+                    className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1c4238] focus:border-[#1c4238] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -478,13 +501,35 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     required
                     value={shippingData.postalCode}
                     onChange={(e) => setShippingData({ ...shippingData, postalCode: e.target.value })}
-                    className="w-full bg-[#f0f0f2] border border-[#1d1d1f]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none"
+                    className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1c4238] focus:border-[#1c4238] focus:outline-none"
                   />
                 </div>
+                {!user && (
+                  <div className="sm:col-span-2">
+                    <label htmlFor="account-password" className="block text-[#6e6e73] mb-1 font-medium">
+                      Save to your OpenShelves account (optional, 12+ characters)
+                    </label>
+                    <input
+                      id="account-password"
+                      name="accountPassword"
+                      type="password"
+                      placeholder="Leave blank for guest, or set a password to save your shelf"
+                      value={accountPassword}
+                      onChange={(e) => setAccountPassword(e.target.value)}
+                      className="w-full bg-[#f0f0f2] border border-[#1c4238]/10 rounded-[10px] px-3 py-2.5 text-xs text-[#1c4238] focus:border-[#1c4238] focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="p-4 rounded-[14px] bg-[#f5f5f7] border border-[#1d1d1f]/10 text-xs space-y-1.5">
-                <div className="flex justify-between font-semibold text-[#1d1d1f]">
+              {submitError && (
+                <p role="alert" className="rounded-xl bg-[#fdf0ef] px-3 py-2 text-xs text-[#8c1d18]">
+                  {submitError}
+                </p>
+              )}
+
+              <div className="p-4 rounded-[14px] bg-[#f5f5f7] border border-[#1c4238]/10 text-xs space-y-1.5">
+                <div className="flex justify-between font-semibold text-[#1c4238]">
                   <span>
                     {selectedPlan.name} ({billingCycle})
                   </span>
@@ -498,7 +543,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 </div>
                 <div className="flex justify-between text-[#6e6e73]">
                   <span>Tracked express shipping</span>
-                  <span className="text-[#1d1d1f] font-medium">Free</span>
+                  <span className="text-[#1c4238] font-medium">Free</span>
                 </div>
               </div>
 

@@ -1,7 +1,9 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { db, schema } from '../db/client.js';
 
 const { books, authors, bookAuthors, categories, users, tags, bookTags, bookLinks, bookFiles, bookDocuments } = schema;
+const parents = alias(categories, 'parent_category');
 
 export const mediaUrl = (id: string | null, variant: 'full' | 'thumb' = 'full') => (id ? `/api/v1/media/${id}/${variant}` : null);
 export const fileUrl = (id: string) => `/api/v1/files/${id}`;
@@ -15,9 +17,10 @@ export type BookDto = Awaited<ReturnType<typeof loadBooks>>[number];
 export async function loadBooks(ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await db
-    .select({ book: books, category: { id: categories.id, name: categories.name, slug: categories.slug }, updater: { name: users.name } })
+    .select({ book: books, category: { id: categories.id, name: categories.name, slug: categories.slug }, parent: { name: parents.name, slug: parents.slug }, updater: { name: users.name } })
     .from(books)
     .leftJoin(categories, eq(categories.id, books.categoryId))
+    .leftJoin(parents, eq(parents.id, categories.parentId))
     .leftJoin(users, eq(users.id, books.updatedBy))
     .where(inArray(books.id, ids));
   const [authorLinks, tagLinks, links, files, sources] = await Promise.all([
@@ -45,7 +48,7 @@ export async function loadBooks(ids: string[]) {
       {
         ...r.book,
         formats: r.book.formats ?? [],
-        category: r.category?.id ? r.category : null,
+        category: r.category?.id ? { ...r.category, parent: r.parent?.slug ? { name: r.parent.name!, slug: r.parent.slug } : null } : null,
         authors: authorLinks.filter((l) => l.bookId === id).map((l) => ({ id: l.id, name: l.name, slug: l.slug })),
         tags: tagLinks.filter((l) => l.bookId === id).map((l) => ({ id: l.id, name: l.name, slug: l.slug })),
         links: links.filter((l) => l.bookId === id).map((l) => ({ id: l.id, kind: l.kind, label: l.label, url: l.url })),
@@ -73,7 +76,7 @@ export function toPublic(b: BookDto) {
     shortDescription: b.shortDescription,
     description: b.description,
     authors: b.authors.map((a) => ({ name: a.name, slug: a.slug })),
-    category: b.category ? { name: b.category.name, slug: b.category.slug } : null,
+    category: b.category ? { name: b.category.name, slug: b.category.slug, parent: b.category.parent } : null,
     tags: b.tags.map((t) => ({ name: t.name, slug: t.slug })),
     language: b.language,
     publisher: b.publisher,

@@ -67,7 +67,7 @@ export function BookPreviewPage({ id }: { id: string }) {
       >
         <LibraryLayout>
           <Breadcrumbs items={[{ name: 'Library', to: '/library' }, ...(data.book.category ? [{ name: data.book.category.name, to: `/library/category/${data.book.category.slug}` }] : []), { name: data.book.title }]} />
-          <BookDetailView book={data.book} related={data.related} />
+          <BookDetailView book={data.book} related={data.related} preview />
         </LibraryLayout>
       </div>
     </div>

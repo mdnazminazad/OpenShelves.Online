@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ApiError, assetUrl, del, get, patch, post, type Author, type Book, type BookStatus, type Category, type DocumentList, type Paged, type Tag } from '../api';
+import { ApiError, assetUrl, del, get, patch, post, type Author, type Book, type BookStatus, categoryLabel, type Category, type DocumentList, type Paged, type Tag } from '../api';
 import { STATUS_LABEL as DOC_STATUS } from './UploadPage';
 import { useAuth } from '../auth';
+import { DeleteAll } from '../DeleteAll';
 import { Link, navigate, useQueryState } from '../router';
 import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, Pager, SelectInput, TextInput, formatDate, useDebounced, useLoad, useToast } from '../ui';
 
@@ -146,6 +147,7 @@ export function BooksPage() {
         description={trash ? 'Deleted books. They are hidden from the public site; restore them, or delete them for good.' : 'Search, filter and manage every title in the library.'}
         actions={
           <>
+            {can('books:delete') && list.data && (list.data.total > 0 || params.toString() !== '' ) && <DeleteAll noun="book" path="/books/delete-all" scope={trash ? 'trash' : 'library'} toTrash={soft} onDone={() => (setSelected(new Set()), list.reload())} />}
             {can('books:feature') && !trash && (
               <Button variant="secondary" onClick={() => navigate('/admin/featured')}>
                 Featured order
@@ -241,7 +243,7 @@ export function BooksPage() {
           <option value="">All categories</option>
           {categories.data?.items.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {categoryLabel(c, categories.data!.items)}
             </option>
           ))}
         </SelectInput>

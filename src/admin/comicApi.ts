@@ -108,6 +108,7 @@ export interface ComicDetail {
   publishedYear: number | null;
   publishedMonth: number | null;
   genre: string | null;
+  categoryId: string | null;
   tags: string[];
   language: string;
   ageRating: string | null;

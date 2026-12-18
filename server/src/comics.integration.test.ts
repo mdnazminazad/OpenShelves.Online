@@ -586,4 +586,95 @@ describe.skipIf(!URL_)('comics', () => {
     expect((await r.send('POST', '/account/logout')).statusCode).toBe(200);
     expect((await r.send('GET', '/account/me')).json().user).toBeNull();
   });
+
+  // ───────────────────────── category at upload, and "Delete all" (last: it empties the library) ─────────────────────────
+  it('files a comic under the category chosen at upload, and "Delete all" trashes the library, then erases the trash', async () => {
+    const lib = await login('librarian');
+    const top = (await lib.post('/categories', { name: `Shelf ${sfx}` })).body;
+    const sub = (await lib.post('/categories', { name: `Sub shelf ${sfx}`, parentId: top.id })).body;
+    expect(sub.id).toBeTruthy();
+    expect((await lib.call('POST', '/comics/upload?categoryId=00000000-0000-4000-8000-000000000000', undefined, multipart('gone.cbz', await makeCbz({ pages: 3, salt: 'cat0' })))).status).toBe(400); // no such category
+    const up = await lib.call('POST', `/comics/upload?categoryId=${sub.id}`, undefined, multipart('shelved.cbz', await makeCbz({ pages: 3, salt: 'cat1' })));
+    expect(up.status, JSON.stringify(up.body)).toBe(201);
+    const shelved = (await lib.get(`/comics/${up.body.comicId}`)).body;
+    expect(shelved.categoryId).toBe(sub.id);
+    expect(shelved.genre).toBe(`Sub shelf ${sfx}`);
+    expect((await lib.patch(`/comics/${up.body.comicId}`, { categoryId: top.id })).body.categoryId).toBe(top.id);
+
+    const ed = await login('editor');
+    expect((await ed.call('POST', '/comics/delete-all', { scope: 'library' })).status).toBe(403);
+    const before = (await lib.get('/comics?status=all&pageSize=1')).body.counts.all as number;
+    expect(before).toBeGreaterThan(0);
+    const trashed = await lib.post('/comics/delete-all', { scope: 'library' });
+    expect(trashed.body.affected).toBe(before);
+    expect((await lib.get('/comics?status=all')).body.counts.all).toBe(0);
+    const inTrash = (await lib.get('/comics?status=trash')).body.counts.trash as number;
+    expect(inTrash).toBeGreaterThanOrEqual(before);
+    expect((await lib.post('/comics/delete-all', { scope: 'trash' })).body.affected).toBe(inTrash);
+    expect((await lib.get('/comics?status=trash')).body.counts.trash).toBe(0);
+    expect((await lib.post('/comics/delete-all', { scope: 'nonsense' })).status).toBe(400);
+  });
+
+  // ───────────────────────── search, collections, reviews, waitlist, analytics ─────────────────────────
+  it('suggests as you type, filters the library, and logs searches (including ones with no results)', async () => {
+    const lib = await login('librarian');
+    const word = `zzqx${sfx}`;
+    expect((await pub('GET', `/books?q=${word}`)).statusCode).toBe(200);
+    expect((await pub('GET', '/books?format=ebook&level=beginner&minPages=1&maxPages=9999')).statusCode).toBe(200);
+    expect((await pub('GET', '/books?format=nonsense')).statusCode).toBe(400);
+    expect((await pub('GET', '/search/suggest?q=a')).statusCode).toBe(400); // too short
+    expect((await pub('GET', '/search/suggest?q=night&scope=comics')).json().groups).toBeInstanceOf(Array);
+    expect((await pub('GET', '/books/facets')).json().languages).toBeInstanceOf(Array);
+    const a = (await lib.get('/analytics?days=7')).body;
+    expect(a.zeroResults.map((z: { query: string }) => z.query)).toContain(word);
+    expect((await lib.get('/analytics?days=3')).status).toBe(400);
+  });
+
+  it('lets a reader rate once, edit, report, and lets staff hide a review; collections and the waitlist work', async () => {
+    const lib = await login('librarian');
+    const up = await lib.call('POST', '/comics/upload', undefined, multipart('shelf-me.cbz', await makeCbz({ pages: 3, salt: 'eng1' })));
+    const id = up.body.comicId as string;
+    await drain();
+    const detail = (await lib.get(`/comics/${id}`)).body;
+    expect((await lib.patch(`/comics/${id}`, { status: 'published', access: 'public', licenseType: 'owned', rightsConfirmed: true })).status).toBe(200);
+    const reader = await newReader('eng');
+    const url = `/comics/${detail.slug}/reviews`;
+    expect((await pub('PUT', `${url}/mine`, { payload: { rating: 5 } })).statusCode).toBe(403); // no token
+    expect((await reader.send('PUT', `${url}/mine`, { rating: 9 })).statusCode).toBe(400);
+    expect((await reader.send('PUT', `${url}/mine`, { rating: 4, title: 'Great', body: 'Loved it' })).statusCode).toBe(200);
+    expect((await reader.send('PUT', `${url}/mine`, { rating: 5, title: 'Great', body: 'Loved it twice' })).statusCode).toBe(200); // edits, not a second review
+    const shown = (await reader.send('GET', url)).json();
+    expect(shown.summary.count).toBe(1);
+    expect(shown.summary.average).toBe(5);
+    const reviewId = shown.items[0].id as string;
+    expect((await reader.send('POST', `/reviews/${reviewId}/report`)).statusCode).toBe(200);
+    const queue = (await lib.get('/reviews?status=reported')).body.items as Array<{ id: string }>;
+    expect(queue.map((r) => r.id)).toContain(reviewId);
+    expect((await lib.patch(`/reviews/${reviewId}`, { status: 'hidden' })).status).toBe(200);
+    expect((await reader.send('GET', url)).json().summary.count).toBe(0);
+
+    // a staff collection is public only once published, and holds the comic
+    const made = await lib.post('/collections', { title: `Rainy ${sfx}`, intro: 'Cosy ones.', status: 'draft', items: [{ comicId: id, note: 'Start here' }] });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    expect((await pub('GET', `/collections/${made.body.slug}`)).statusCode).toBe(404);
+    expect((await lib.patch(`/collections/${made.body.id}`, { title: `Rainy ${sfx}`, intro: 'Cosy ones.', status: 'published', items: [{ comicId: id, note: 'Start here' }] })).status).toBe(200);
+    const open = (await pub('GET', `/collections/${made.body.slug}`)).json();
+    expect(open.items).toHaveLength(1);
+    // a reader's own collection starts private
+    const mine = await reader.send('POST', '/account/collections', { title: `Mine ${sfx}` });
+    expect(mine.statusCode).toBe(201);
+    expect((await reader.send('PUT', `/account/collections/${mine.json().id}/items`, { comicId: id })).statusCode).toBe(200);
+
+    // the waitlist: one sign-up per email and thing, the same answer either way, and unsubscribing works
+    const email = `wait-${sfx}@example.com`;
+    const tokenReader = await newReader('wait');
+    expect((await tokenReader.send('POST', '/notify', { email, newsletter: true })).statusCode).toBe(201);
+    expect((await tokenReader.send('POST', '/notify', { email, newsletter: true })).statusCode).toBe(201);
+    expect((await tokenReader.send('POST', '/notify', { email: 'not-an-email', newsletter: true })).statusCode).toBe(400);
+    const rows = (await lib.get('/waitlist?kind=newsletter')).body.items as Array<{ email: string }>;
+    expect(rows.filter((r) => r.email === email)).toHaveLength(1);
+    const [row] = await dbm.db.select().from(dbm.schema.waitlist).where((await import('drizzle-orm')).eq(dbm.schema.waitlist.email, email));
+    expect((await pub('GET', `/notify/unsubscribe?token=${row!.token}`)).statusCode).toBe(200);
+    expect(((await lib.get('/waitlist?kind=newsletter')).body.items as Array<{ email: string }>).some((r) => r.email === email)).toBe(false);
+  });
 });

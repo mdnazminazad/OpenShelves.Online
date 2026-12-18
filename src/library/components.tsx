@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { assetUrl } from '../lib/apiOrigin';
 import { Link } from '../lib/router';
+import { NotifyForm } from './engage';
+import { AudioSampleProvider } from './samples';
 import type { PublicBook } from './types';
 
 export const money = (price: number | null, currency: string) => {
@@ -30,7 +32,7 @@ export function Cover({ book, className = '', priority = false }: { book: Pick<P
       {src ? (
         <img src={src} alt={`Cover of ${book.title}`} loading={priority ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-cover" />
       ) : (
-        <div className="grid h-full w-full place-items-center p-4 text-center text-lg font-semibold text-[#1d1d1f]/70">{book.title}</div>
+        <div className="grid h-full w-full place-items-center p-4 text-center text-lg font-semibold text-[#1c4238]/70">{book.title}</div>
       )}
     </div>
   );
@@ -43,17 +45,17 @@ export function BookCard({ book }: { book: PublicBook }) {
       <Link to={`/books/${book.slug}`} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0a58ca]">
         <div className="relative">
           <Cover book={book} className="transition-transform duration-300 group-hover:-translate-y-1" />
-          {book.status === 'coming_soon' && <span className="absolute left-3 top-3 rounded-full bg-[#1d1d1f] px-2.5 py-1 text-[11px] font-medium text-white">Coming soon</span>}
-          {book.featured && book.status !== 'coming_soon' && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1d1d1f] shadow-sm">Featured</span>}
+          {book.status === 'coming_soon' && <span className="absolute left-3 top-3 rounded-full bg-[#1c4238] px-2.5 py-1 text-[11px] font-medium text-white">Coming soon</span>}
+          {book.featured && book.status !== 'coming_soon' && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1c4238] shadow-sm">Featured</span>}
         </div>
-        <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">{book.title}</h3>
+        <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-[#1c4238]">{book.title}</h3>
       </Link>
       <p className="mt-0.5 text-[13px] text-[#6e6e73]">
         {book.authors.map((a, i) => (
           <span key={a.name}>
             {i > 0 && ', '}
             {a.slug ? (
-              <Link to={`/library/author/${a.slug}`} className="hover:text-[#1d1d1f] hover:underline">
+              <Link to={`/library/author/${a.slug}`} className="hover:text-[#1c4238] hover:underline">
                 {a.name}
               </Link>
             ) : (
@@ -65,11 +67,11 @@ export function BookCard({ book }: { book: PublicBook }) {
       {book.shortDescription && <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-[#3a3a3c]">{book.shortDescription}</p>}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12px] text-[#6e6e73]">
         {book.category && (
-          <Link to={`/library/category/${book.category.slug}`} className="hover:text-[#1d1d1f] hover:underline">
+          <Link to={`/library/category/${book.category.slug}`} className="hover:text-[#1c4238] hover:underline">
             {book.category.name}
           </Link>
         )}
-        {price && <span className="font-medium text-[#1d1d1f]">{price}</span>}
+        {price && <span className="font-medium text-[#1c4238]">{price}</span>}
       </p>
     </article>
   );
@@ -102,7 +104,7 @@ export function Pagination({ page, pages, href }: { page: number; pages: number;
       {nums.map((n, i) => (
         <span key={n} className="contents">
           {i > 0 && n - nums[i - 1]! > 1 && <span aria-hidden="true">…</span>}
-          <Link to={href(n)} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`} className={`${item} ${n === page ? 'bg-[#1d1d1f] text-white' : 'border border-[#d2d2d7] bg-white hover:bg-[#f5f5f7]'}`}>
+          <Link to={href(n)} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`} className={`${item} ${n === page ? 'bg-[#1c4238] text-white' : 'border border-[#d2d2d7] bg-white hover:bg-[#f5f5f7]'}`}>
             {n}
           </Link>
         </span>
@@ -118,19 +120,16 @@ export function Pagination({ page, pages, href }: { page: number; pages: number;
 
 export function LibraryLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f]">
+    <AudioSampleProvider>
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1c4238]">
       <a href="#library-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-[#1d1d1f]/10 bg-[#f5f5f7]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-[#1c4238]/10 bg-[#f5f5f7]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[90rem] items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:px-16">
           <a href="/" className="flex items-center gap-2.5" aria-label="OpenShelves home">
-            <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#1d1d1f] text-white">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-                <path d="M6 3h9a3 3 0 0 1 3 3v15l-7.5-3.5L3 21V6a3 3 0 0 1 3-3z" />
-              </svg>
-            </span>
-            <span className="text-base font-semibold tracking-tight">openshelves</span>
+            <img src="/brand/logo-mark.png" alt="" width={33} height={40} className="h-10 w-auto" />
+            <img src="/brand/wordmark.png" alt="" width={103} height={18} className="h-[18px] w-auto" />
           </a>
           <nav aria-label="Main" className="flex items-center gap-5 text-[15px] font-medium">
             <a href="/" className="hidden hover:text-[#6e6e73] sm:block">
@@ -142,7 +141,13 @@ export function LibraryLayout({ children }: { children: ReactNode }) {
             <Link to="/comics" className="hover:text-[#6e6e73]">
               Comics
             </Link>
-            <a href="/#pricing" className="rounded-full bg-[#1d1d1f] px-4 py-2 text-sm text-white hover:bg-black">
+            <Link to="/collections" className="hover:text-[#6e6e73]">
+              Collections
+            </Link>
+            <Link to="/shelf" className="hover:text-[#6e6e73]">
+              My Shelf
+            </Link>
+            <a href="/#pricing" className="rounded-full bg-[#1c4238] px-4 py-2 text-sm text-white hover:bg-[#12302a]">
               Start your box
             </a>
           </nav>
@@ -151,7 +156,10 @@ export function LibraryLayout({ children }: { children: ReactNode }) {
       <main id="library-main" tabIndex={-1} className="mx-auto max-w-[90rem] px-4 pb-24 pt-8 outline-none sm:px-8 lg:px-16">
         {children}
       </main>
-      <footer className="border-t border-[#1d1d1f]/10 bg-white/50 py-10 text-center text-sm text-[#6e6e73]">
+      <footer className="border-t border-[#1c4238]/10 bg-white/50 py-10 text-center text-sm text-[#6e6e73]">
+        <div className="mx-auto mb-8 max-w-xl px-4 text-left">
+          <NotifyForm target={{ newsletter: true }} heading="Get OpenShelves news" blurb="New arrivals and comic drops, only when there is something worth telling." button="Subscribe" />
+        </div>
         <p>
           © {new Date().getFullYear()} OpenShelves ·{' '}
           <a href="/" className="underline">
@@ -160,6 +168,7 @@ export function LibraryLayout({ children }: { children: ReactNode }) {
         </p>
       </footer>
     </div>
+    </AudioSampleProvider>
   );
 }
 
@@ -171,11 +180,11 @@ export function Breadcrumbs({ items }: { items: Array<{ name: string; to?: strin
           <li key={it.name} className="flex items-center gap-1.5">
             {i > 0 && <span aria-hidden="true">/</span>}
             {it.to ? (
-              <Link to={it.to} className="hover:text-[#1d1d1f] hover:underline">
+              <Link to={it.to} className="hover:text-[#1c4238] hover:underline">
                 {it.name}
               </Link>
             ) : (
-              <span aria-current="page" className="text-[#1d1d1f]">
+              <span aria-current="page" className="text-[#1c4238]">
                 {it.name}
               </span>
             )}

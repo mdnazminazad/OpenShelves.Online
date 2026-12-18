@@ -11,7 +11,7 @@ import { requirePermission } from '../plugins/auth.js';
 const { authors, categories, bookAuthors, books, tags, bookTags } = schema;
 
 const authorBody = z.object({ name: z.string().trim().min(1, 'Name is required.').max(160), bio: z.string().trim().max(2000).nullable().optional() });
-const categoryBody = z.object({ name: z.string().trim().min(1, 'Name is required.').max(100), description: z.string().trim().max(500).nullable().optional() });
+const categoryBody = z.object({ name: z.string().trim().min(1, 'Name is required.').max(100), description: z.string().trim().max(500).nullable().optional(), parentId: idSchema.nullable().optional() });
 const idParam = z.object({ id: idSchema });
 const listQuery = z.object({ q: z.string().trim().max(120).optional() });
 
@@ -20,6 +20,18 @@ const isDuplicate = (err: unknown): boolean => {
   const e = err as { code?: string; errno?: number; cause?: unknown } | null;
   return e?.code === 'ER_DUP_ENTRY' || e?.errno === 1062 || (e?.cause ? isDuplicate(e.cause) : false);
 };
+
+/** sub-categories go one level deep: the parent must be a top-level category, and a category that has its own cannot move under another */
+async function assertParent(parentId: string, selfId?: string) {
+  const refuse = (message: string) => new HttpError(400, 'invalid_input', message, { parentId: message });
+  if (parentId === selfId) throw refuse('A category cannot sit under itself.');
+  const [parent] = await db.select({ parentId: categories.parentId }).from(categories).where(eq(categories.id, parentId)).limit(1);
+  if (!parent) throw refuse('That parent category no longer exists.');
+  if (parent.parentId) throw refuse('That is already a sub-category. Choose a top-level category.');
+  if (selfId && (await db.select({ id: categories.id }).from(categories).where(eq(categories.parentId, selfId)).limit(1)).length) {
+    throw refuse('This category has sub-categories of its own, so it has to stay at the top level.');
+  }
+}
 
 export async function taxonomyRoutes(app: FastifyInstance) {
   // ---- authors ----
@@ -79,21 +91,29 @@ export async function taxonomyRoutes(app: FastifyInstance) {
   // ---- categories ----
   app.get('/categories', { preHandler: requirePermission('taxonomy:read') }, async () => {
     const rows = await db
-      .select({ id: categories.id, name: categories.name, slug: categories.slug, description: categories.description, books: sql<number>`count(${books.id})`.mapWith(Number) })
+      .select({ id: categories.id, name: categories.name, slug: categories.slug, description: categories.description, parentId: categories.parentId, books: sql<number>`count(${books.id})`.mapWith(Number) })
       .from(categories)
       .leftJoin(books, eq(books.categoryId, categories.id))
       .groupBy(categories.id)
       .orderBy(asc(categories.name));
-    return { items: rows };
+    // a parent's count includes its sub-categories', and each parent is followed by its own
+    const items = rows
+      .filter((r) => !r.parentId)
+      .flatMap((top) => {
+        const children = rows.filter((r) => r.parentId === top.id);
+        return [{ ...top, books: top.books + children.reduce((n, c) => n + c.books, 0) }, ...children];
+      });
+    return { items };
   });
 
   app.post('/categories', { preHandler: requirePermission('taxonomy:manage') }, async (req, reply) => {
     const body = parse(categoryBody, req.body);
     const slug = slugify(body.name);
+    if (body.parentId) await assertParent(body.parentId);
     try {
-      const [row] = await db.insert(categories).values({ name: body.name, slug, description: body.description ?? null }).$returningId();
+      const [row] = await db.insert(categories).values({ name: body.name, slug, description: body.description ?? null, parentId: body.parentId ?? null }).$returningId();
       await audit(req, { action: 'category_created', summary: `Added category ${body.name}`, entityType: 'category', entityId: row!.id });
-      return reply.code(201).send({ id: row!.id, name: body.name, slug, description: body.description ?? null, books: 0 });
+      return reply.code(201).send({ id: row!.id, name: body.name, slug, description: body.description ?? null, parentId: body.parentId ?? null, books: 0 });
     } catch (err) {
       if (isDuplicate(err)) throw new HttpError(409, 'duplicate', 'A category with that name already exists.', { name: 'Already exists.' });
       throw err;
@@ -105,8 +125,10 @@ export async function taxonomyRoutes(app: FastifyInstance) {
     const body = parse(categoryBody, req.body);
     const [existing] = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, id)).limit(1);
     if (!existing) return reply.code(404).send({ error: 'not_found', message: 'Category not found.' });
+    if (body.parentId) await assertParent(body.parentId, id);
     try {
-      await db.update(categories).set({ name: body.name, slug: slugify(body.name), description: body.description ?? null }).where(eq(categories.id, id));
+      // parentId left out means "leave it where it is"; null moves it to the top level
+      await db.update(categories).set({ name: body.name, slug: slugify(body.name), description: body.description ?? null, ...(body.parentId !== undefined ? { parentId: body.parentId } : {}) }).where(eq(categories.id, id));
     } catch (err) {
       if (isDuplicate(err)) throw new HttpError(409, 'duplicate', 'A category with that name already exists.', { name: 'Already exists.' });
       throw err;
@@ -121,6 +143,9 @@ export async function taxonomyRoutes(app: FastifyInstance) {
     if (!cat) return reply.code(404).send({ error: 'not_found', message: 'Category not found.' });
     const [{ n = 0 } = {}] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(books).where(eq(books.categoryId, id));
     if (n > 0) throw new HttpError(409, 'in_use', `${cat.name} has ${n} book${n === 1 ? '' : 's'}. Move them to another category first.`);
+    if ((await db.select({ id: categories.id }).from(categories).where(eq(categories.parentId, id)).limit(1)).length) {
+      throw new HttpError(409, 'in_use', `${cat.name} has sub-categories. Move or delete them first.`);
+    }
     await db.delete(categories).where(eq(categories.id, id));
     await audit(req, { action: 'category_deleted', summary: `Deleted category ${cat.name}`, entityType: 'category', entityId: id });
     return { ok: true };

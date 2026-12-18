@@ -28,11 +28,11 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const variantStyles = {
-    primary: 'bg-[#1d1d1f] text-white hover:bg-black shadow-[0_2px_8px_rgba(0,0,0,0.08)]',
-    secondary: 'bg-white text-[#1d1d1f] border border-[#1d1d1f]/12 hover:border-[#1d1d1f]/35 shadow-[0_2px_6px_rgba(0,0,0,0.04)]',
-    outline: 'bg-transparent text-[#1d1d1f] border border-[#1d1d1f]/20 hover:border-[#1d1d1f] hover:bg-white/60',
-    ghost: 'bg-transparent text-[#1d1d1f]/80 hover:text-[#1d1d1f] hover:bg-[#f0f0f2]',
-    inverse: 'bg-white text-[#1d1d1f] hover:bg-[#f5f5f7] shadow-[0_4px_14px_rgba(255,255,255,0.2)]',
+    primary: 'bg-[#1c4238] text-white hover:bg-[#12302a] shadow-[0_2px_8px_rgba(0,0,0,0.08)]',
+    secondary: 'bg-white text-[#1c4238] border border-[#1c4238]/12 hover:border-[#1c4238]/35 shadow-[0_2px_6px_rgba(0,0,0,0.04)]',
+    outline: 'bg-transparent text-[#1c4238] border border-[#1c4238]/20 hover:border-[#1c4238] hover:bg-white/60',
+    ghost: 'bg-transparent text-[#1c4238]/80 hover:text-[#1c4238] hover:bg-[#f0f0f2]',
+    inverse: 'bg-white text-[#1c4238] hover:bg-[#f5f5f7] shadow-[0_4px_14px_rgba(255,255,255,0.2)]',
   };
 
   return (

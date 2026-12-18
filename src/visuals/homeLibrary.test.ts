@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { heroCardsFor, type HeroCardConfig } from '../data/heroCards';
 import { DEMO_BOOKS, HOME_BOOKS, homeGenres, homeState, pickSampleGenres, setHomeBooks } from '../api/books';
 import type { PublicBook } from '../library/types';
-import { toHomeBook, withUploadedCovers } from './homeLibrary';
+import { loadShelfCovers, toHomeBook, withUploadedCovers } from './homeLibrary';
 
 const card = (image: string, extra: Partial<HeroCardConfig> = {}): HeroCardConfig => ({ image, shape: 'square', size: 1, path: 'burst', speed: 1, screens: 'all', ...extra });
 
@@ -50,6 +50,7 @@ describe('uploaded books on the rest of the home page', () => {
     expect(b).toMatchObject({ title: 'Lantern', author: 'Mira, Tom', genre: 'Cosy', blurb: 'A blurb.', rating: null, pages: null, publishYear: null, badge: 'Featured' });
     expect(b.coverImage).toContain('/api/v1/media/m1/full');
     expect(toHomeBook(pub({})).author).toBe('Unknown author');
+    expect(toHomeBook(pub({ category: { name: 'Mystery', slug: 'mystery', parent: { name: 'Fiction', slug: 'fiction' } } })).genre).toBe('Fiction');
     expect(toHomeBook(pub({ status: 'coming_soon' })).badge).toBe('Coming soon');
   });
 
@@ -66,5 +67,29 @@ describe('uploaded books on the rest of the home page', () => {
     expect(homeState.demo).toBe(false);
     expect(homeGenres()).toEqual(['Cosy', 'Odd']); // the biggest first
     expect(pickSampleGenres(['Fiction'])).toEqual(['Cosy', 'Odd']);
+  });
+});
+
+describe('covers for each category in the opening scene', () => {
+  it('gives Comics the published comics, and leaves other empty categories empty', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('window', { setTimeout, clearTimeout });
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return { ok: true, json: async () => ({ items: [url.includes('/comics') ? { slug: 'c1', coverUrl: '/api/v1/media/comic/full' } : { slug: 'b1', coverUrl: '/api/v1/media/book/full' }, { slug: 'x', coverUrl: null }] }) };
+    });
+    const out = await loadShelfCovers([
+      { name: 'Comics', slug: 'comics', books: 0 },
+      { name: 'Fiction', slug: 'fiction', books: 1 },
+      { name: 'Poetry', slug: 'poetry', books: 0 },
+    ]);
+    vi.unstubAllGlobals();
+    expect(out[0]).toHaveLength(1);
+    expect(out[0]![0]!.src).toContain('/media/comic/full');
+    expect(out[0]![0]!.href).toBe('/comics/c1');
+    expect(out[1]![0]!.src).toContain('/media/book/full');
+    expect(out[1]![0]!.href).toBe('/books/b1');
+    expect(out[2]).toEqual([]);
+    expect(asked).toHaveLength(2); // nothing is asked for the empty category
   });
 });

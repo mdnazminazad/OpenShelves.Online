@@ -98,7 +98,8 @@ export const HeroTypography: React.FC<{ cta?: React.ReactNode }> = ({ cta }) => 
   return (
   <>
     <h1 className="sr-only">{`${t('heading1')}. ${t('heading2a')} ${t('heading2b')}.`}</h1>
-    <div aria-hidden="true" className="w-full flex flex-col md:flex-row md:items-start justify-between gap-6 text-white">
+    {/* difference-blended over the page (CoverSwirl): this rose comes out as the logo green */}
+    <div aria-hidden="true" className="w-full flex flex-col md:flex-row md:items-start justify-between gap-6 text-[#d9b3bf]">
       <p className="premotio-h1 max-w-[7ch]">
         <RevealText text={t('heading1')} />
       </p>
@@ -111,7 +112,7 @@ export const HeroTypography: React.FC<{ cta?: React.ReactNode }> = ({ cta }) => 
     </div>
 
     <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-      <div className="hero-fade space-y-1.5 text-[15px] sm:text-base font-semibold tracking-tight leading-[1.2] text-white max-w-xl lg:ml-[22vw]">
+      <div className="hero-fade space-y-1.5 text-[15px] sm:text-base font-semibold tracking-tight leading-[1.2] text-[#d9b3bf] max-w-xl lg:ml-[22vw]">
         <p className="max-w-xs sm:max-w-sm">
           {t('line1')}
         </p>

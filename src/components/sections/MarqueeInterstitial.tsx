@@ -5,7 +5,7 @@ export const MarqueeInterstitial: React.FC = () => {
   const fannedBooks = HOME_BOOKS.slice(0, 5);
 
   return (
-    <section className="relative py-28 sm:py-36 w-full bg-[#f5f5f7] overflow-hidden border-t border-[#1d1d1f]/10">
+    <section className="relative py-28 sm:py-36 w-full bg-[#f5f5f7] overflow-hidden border-t border-[#1c4238]/10">
       {/* Centered Fanned Book Stack Behind Marquee */}
       <div className="relative max-w-4xl mx-auto h-[290px] sm:h-[340px] flex items-center justify-center">
         {fannedBooks.map((book, idx) => {
@@ -13,7 +13,7 @@ export const MarqueeInterstitial: React.FC = () => {
           return (
             <div
               key={book.id}
-              className="absolute w-[150px] sm:w-[190px] aspect-[3/4] rounded-[12px] overflow-hidden border border-[#1d1d1f]/15 shadow-[0_24px_48px_rgba(29,29,31,0.18)] bg-white transition-transform duration-500 hover:scale-105 hover:z-30"
+              className="absolute w-[150px] sm:w-[190px] aspect-[3/4] rounded-[12px] overflow-hidden border border-[#1c4238]/15 shadow-[0_24px_48px_rgba(28,66,56,0.18)] bg-white transition-transform duration-500 hover:scale-105 hover:z-30"
               style={{
                 transform: `translateX(${offset * 68}px) translateY(${Math.abs(offset) * 14}px) rotate(${offset * 8}deg)`,
                 zIndex: 10 - Math.abs(offset),

@@ -26,7 +26,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} maxWidth="lg" title={book.title}>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div className="sm:col-span-1">
-          <div className="relative aspect-[3/4] rounded-[12px] overflow-hidden border border-[#1d1d1f]/10 bg-[#f0f0f2]">
+          <div className="relative aspect-[3/4] rounded-[12px] overflow-hidden border border-[#1c4238]/10 bg-[#f0f0f2]">
             <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
             {book.badge && (
               <div className="absolute top-2.5 left-2.5">
@@ -43,36 +43,36 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 {book.genre}
               </span>
               {book.rating !== null && (
-                <div className="flex items-center gap-1 text-xs font-semibold text-[#1d1d1f] tabular-nums">
-                  <Star className="w-3.5 h-3.5 fill-[#1d1d1f]" />
+                <div className="flex items-center gap-1 text-xs font-semibold text-[#1c4238] tabular-nums">
+                  <Star className="w-3.5 h-3.5 fill-[#1c4238]" />
                   <span>{book.rating}</span>
                 </div>
               )}
             </div>
 
-            <h4 className="text-2xl font-heading font-semibold text-[#1d1d1f] leading-snug">
+            <h4 className="text-2xl font-heading font-semibold text-[#1c4238] leading-snug">
               {book.title}
             </h4>
             <p className="text-sm text-[#6e6e73] font-medium mb-4">By {book.author}</p>
 
             {book.blurb && (
-              <p className="text-sm text-[#1d1d1f]/85 leading-relaxed bg-[#f5f5f7] p-4 rounded-[12px] border border-[#1d1d1f]/8">
+              <p className="text-sm text-[#1c4238]/85 leading-relaxed bg-[#f5f5f7] p-4 rounded-[12px] border border-[#1c4238]/8">
                 "{book.blurb}"
               </p>
             )}
           </div>
 
-          <div className="space-y-4 pt-4 border-t border-[#1d1d1f]/10">
+          <div className="space-y-4 pt-4 border-t border-[#1c4238]/10">
             <div className="flex items-center gap-6 text-xs text-[#6e6e73] tabular-nums">
               {book.pages ? (
                 <div className="flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-[#1d1d1f]" />
+                  <BookOpen className="w-4 h-4 text-[#1c4238]" />
                   <span>{book.pages} pages</span>
                 </div>
               ) : null}
               {book.publishYear ? (
                 <div className="flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-[#1d1d1f]" />
+                  <Calendar className="w-4 h-4 text-[#1c4238]" />
                   <span>Published {book.publishYear}</span>
                 </div>
               ) : null}

@@ -207,10 +207,23 @@ export const CoverSwirl: React.FC<{
   cards?: HeroCardConfig[];
   /** names listed beside the formations (the library's categories); the built-in names when omitted */
   labels?: string[];
+  /** each name's own covers: they take over the formation while that name is up ([] = no books yet, null = unknown) */
+  shelves?: Array<Array<{ src: string; href: string }> | null>;
+  /** the page each name opens, in the same order as `labels` */
+  labelLinks?: string[];
+  /** the page each library cover opens (cover address → page); demo pictures open nothing */
+  coverLinks?: Record<string, string>;
   /** skip the loader and play a short intro: used by the admin's live preview */
   quick?: boolean;
-}> = ({ children, cards: cardList, labels, quick = false }) => {
-  const names = labels && labels.length ? labels.slice(0, 6) : FORM_LABELS;
+}> = ({ children, cards: cardList, labels, shelves, labelLinks, coverLinks, quick = false }) => {
+  const names = labels && labels.length ? labels : FORM_LABELS;
+  // one stop per name; a long list gets shorter stops so the scene doesn't go on for ever
+  const steps = Math.max(2, names.length);
+  const fstep = steps <= 6 ? 1.4 : Math.max(0.9, 7 / (steps - 1)); // screens of scrolling per stop
+  const stopsRef = useRef({ steps, fstep, shelves, coverLinks });
+  stopsRef.current = { steps, fstep, shelves, coverLinks };
+  const emptyRef = useRef<HTMLParagraphElement>(null);
+  const wordsRef = useRef<HTMLUListElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -341,9 +354,25 @@ export const CoverSwirl: React.FC<{
         hover: 0,
         shift: new THREE.Vector2(),
         wake: 0, // blur left behind by the cursor
+        own: textures.get(seed.src)!, // the picture it floats in with
+        vis: 1, // fades to 0 while a category with no books is up
+        href: undefined as string | undefined, // the page a click on it opens
         rr: [rand(), rand(), rand(), rand(), rand(), rand()],
       };
     });
+
+    /* ---------- each category's covers, loaded once their addresses arrive ---------- */
+    const shelfLoader = new THREE.TextureLoader(); // not the intro's: these must not hold up the loading counter
+    let asked: typeof shelves;
+    const preload = (list: NonNullable<typeof shelves>) => {
+      for (const { src } of list.flatMap((s) => s ?? [])) {
+        if (textures.has(src)) continue;
+        const tex = shelfLoader.load(src);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(8, maxAniso);
+        textures.set(src, tex);
+      }
+    };
 
     /* ---------- sizing ---------- */
     let vw = 0;
@@ -393,6 +422,30 @@ export const CoverSwirl: React.FC<{
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave);
+
+    /* ---------- clicking a cover opens its book or comic ---------- */
+    // the drawn plane is bigger than the cover (room for blur), so only the cover itself counts; faded-out covers don't
+    const cardAt = (px: number, py: number) => {
+      ndc.set((px / vw) * 2, -(py / vh) * 2);
+      raycaster.setFromCamera(ndc, camera);
+      for (const hit of raycaster.intersectObjects(cards.map((c) => c.mesh), false)) {
+        const uv = hit.uv;
+        if (!uv || Math.abs(uv.x - 0.5) > 0.5 / PAD || Math.abs(uv.y - 0.5) > 0.5 / PAD) continue;
+        const i = cards.findIndex((c) => c.mesh === hit.object);
+        if ((cards[i].material.uniforms.uAlpha.value as number) > 0.35) return i;
+      }
+      return -1;
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      // only clicks on the scene itself: not the navbar, a button, a link or a dialog
+      if (!trackRef.current?.contains(target) || target.closest('a, button, input, label')) return;
+      const r = stage.getBoundingClientRect();
+      const i = cardAt(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      const href = i >= 0 ? cards[i].href : undefined;
+      if (href) window.location.assign(href);
+    };
+    window.addEventListener('click', onClick);
 
     /* ---------- loop ---------- */
     let raf = 0;
@@ -547,7 +600,7 @@ export const CoverSwirl: React.FC<{
     };
     let sv = 0; // scroll, in viewport heights
     let wallSlide = 0; // 0: wall fills the screen, 1: wall on the left beside the text
-    let lastActive = -1;
+    let lastActive = '';
     const tickEls = Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-tick]') ?? []);
 
     const fp: FloatPose = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, alpha: 0, emerge: 0, streakX: 0, streakY: 0, lap: 0 };
@@ -621,11 +674,17 @@ export const CoverSwirl: React.FC<{
       wallSlide = clamp((sv - 2.6) / 0.6);
       const small = vw < 768;
 
-      // keep scrolling: the wall breaks up and the covers fly through the formations, one per screen
+      // keep scrolling: the wall breaks up and the covers fly through the formations, one per name
       const leave = clamp((sv - 3.6) / 1.0);
-      const FSTEP = 1.4; // screens of scrolling per formation
-      const f = clamp((sv - 4.6) / FSTEP, 0, FORMS - 1);
-      const fa = Math.min(FORMS - 2, Math.floor(f));
+      const stops = stopsRef.current;
+      const f = clamp((sv - 4.6) / stops.fstep, 0, stops.steps - 1);
+      const fa = Math.min(stops.steps - 2, Math.floor(f));
+      // the shapes take turns, and the last stop is always the stack that "Turn the page" sits on
+      const shape = (step: number) => (step === stops.steps - 1 ? FORMS - 1 : step % (FORMS - 1));
+      if (stops.shelves && stops.shelves !== asked) {
+        asked = stops.shelves;
+        preload(asked);
+      }
       const fe = clamp((f - fa - 0.2) / 0.7); // hold, move, hold
       const activeForm = fe > 0.5 ? fa + 1 : fa;
 
@@ -648,15 +707,9 @@ export const CoverSwirl: React.FC<{
       // hover: the cover under the cursor
       let hovered = -1;
       if (pointer.active && intro > 0.9 && !(clip > 0.5 && !small && pointer.px > 0)) {
-        ndc.set((pointer.px / vw) * 2, -(pointer.py / vh) * 2);
-        raycaster.setFromCamera(ndc, camera);
-        const hit = raycaster.intersectObjects(
-          cards.map((c) => c.mesh),
-          false,
-        )[0];
-        if (hit) hovered = cards.findIndex((c) => c.mesh === hit.object);
+        hovered = cardAt(pointer.px, pointer.py);
       }
-      stage.style.cursor = hovered >= 0 ? 'pointer' : '';
+      if (stage.parentElement) stage.parentElement.style.cursor = hovered >= 0 && cards[hovered].href ? 'pointer' : '';
 
       for (let i = 0; i < n; i++) {
         const c = cards[i];
@@ -748,16 +801,25 @@ export const CoverSwirl: React.FC<{
         // --- layouts: wall → formations; each cover sets off a little after the others and
         //     arcs toward the camera on the way, so the flights read as a swarm ---
         wallPose(i, poseW);
+        let stop = -1; // which name's books this cover shows: none until it has left the wall
         if (leave > 0) {
-          formation(fa, i, poseA);
-          formation(fa + 1, i, poseB);
+          formation(shape(fa), i, poseA);
+          formation(shape(fa + 1), i, poseB);
           const ei = easeInOut(clamp(fe * 1.3 - c.rr[4] * 0.3));
           lerpPose(poseA, poseB, ei);
           poseA.p.z += Math.sin(ei * Math.PI) * 110;
           const li = easeInOut(clamp(leave * 1.3 - c.rr[5] * 0.3));
           lerpPose(poseW, poseA, li);
           poseW.p.z += Math.sin(li * Math.PI) * 150;
+          if (li > 0.5) stop = ei > 0.5 ? fa + 1 : fa; // changes picture mid-flight
         }
+        const shelf = stop >= 0 ? stops.shelves?.[stop] : null;
+        const src = shelf?.length ? shelf[i % shelf.length] : undefined;
+        if (!shelf) c.material.uniforms.uMap.value = c.own;
+        else if (src && textures.get(src.src)?.image) c.material.uniforms.uMap.value = textures.get(src.src); // only once it has arrived
+        c.href = shelf ? src?.href : stops.coverLinks?.[s.src];
+        c.vis += ((shelf && !shelf.length ? 0 : 1) - c.vis) * ease(6);
+
         // ring → wall, staggered, arcing toward the camera on the way
         ringPose(i, poseR);
         const wi = easeInOut(clamp(wm * 1.3 - c.rr[3] * 0.3));
@@ -831,7 +893,7 @@ export const CoverSwirl: React.FC<{
         c.wake += (near * pointerSpeed - c.wake) * ease(c.wake < near * pointerSpeed ? 18 : 3.5);
         const blur = lerp(swirlBlur, layoutBlur, mix) * (1 - h) + c.wake * 0.035 + (s.cfg.blur ?? 0) * 0.06;
         u.uBlur.value = reduce ? 0 : blur;
-        u.uAlpha.value = ci * lerp(streamA, 1, mix) * lerp(1, poseR.a, mix) * (z < -camDist * 3 ? 0 : 1) * (s.cfg.opacity ?? 1);
+        u.uAlpha.value = ci * lerp(streamA, 1, mix) * lerp(1, poseR.a, mix) * (z < -camDist * 3 ? 0 : 1) * (s.cfg.opacity ?? 1) * c.vis;
       }
 
       // formations word list, ruler and the stack's line
@@ -840,15 +902,18 @@ export const CoverSwirl: React.FC<{
         listRef.current.style.opacity = show.toFixed(3);
         listRef.current.style.transform = `translate3d(0, ${((1 - show) * 45).toFixed(2)}vh, 0)`;
         listRef.current.style.visibility = show < 0.01 ? 'hidden' : 'visible';
-        if (lastActive !== activeForm) {
-          lastActive = activeForm;
-          // the six formations are shared out over however many names there are (usually six, fewer for a small library)
-          const shown = Math.min(names.length - 1, Math.floor((activeForm * names.length) / FORMS));
-          listRef.current.querySelectorAll('[data-form]').forEach((el, k) => {
-            el.setAttribute('data-active', String(k === shown));
-          });
+        const items = listRef.current.querySelectorAll<HTMLElement>('[data-form]');
+        const shown = Math.min(items.length - 1, activeForm);
+        const key = `${shown}/${items.length}/${vw}`;
+        if (lastActive !== key) {
+          lastActive = key;
+          items.forEach((el, k) => el.setAttribute('data-active', String(k === shown)));
+          // more names than fit on screen: the list itself scrolls, keeping the current one in the middle
+          const long = items.length > 6 && vw >= 768;
+          if (wordsRef.current) wordsRef.current.style.transform = long ? `translate3d(0, ${((items.length - 1) / 2 - shown) * (items[0]?.offsetHeight ?? 0)}px, 0)` : '';
+          listRef.current.style.maskImage = long ? 'linear-gradient(transparent 6%, #000 22%, #000 78%, transparent 94%)' : '';
         }
-        const pos = f / (FORMS - 1);
+        const pos = f / (stops.steps - 1);
         tickEls.forEach((el, k) => {
           const d = Math.abs(k / (tickEls.length - 1) - pos);
           el.style.transform = `scaleX(${(1 + Math.max(0, 1 - d * 7) * 1.6).toFixed(3)})`;
@@ -856,9 +921,14 @@ export const CoverSwirl: React.FC<{
         });
       }
       if (stackTextRef.current) {
-        const show = clamp((f - 4.5) / 0.35);
+        const show = clamp((f - (stops.steps - 1.5)) / 0.35);
         stackTextRef.current.style.opacity = show.toFixed(3);
         stackTextRef.current.style.transform = `translate3d(${((1 - show) * 60).toFixed(1)}px, 0, 0)`;
+      }
+
+      if (emptyRef.current) {
+        const none = leave > 0.6 && stops.shelves?.[activeForm]?.length === 0;
+        emptyRef.current.style.opacity = none ? '1' : '0';
       }
 
       if (overlayRef.current) {
@@ -883,6 +953,7 @@ export const CoverSwirl: React.FC<{
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      window.removeEventListener('click', onClick);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
       for (const c of cards) c.material.dispose();
@@ -898,7 +969,7 @@ export const CoverSwirl: React.FC<{
   }, [seeds, isSmall, quick]);
 
   return (
-    <div ref={trackRef} className="relative h-[1340vh] w-full" data-testid="cover-swirl">
+    <div ref={trackRef} className="relative w-full" style={{ height: `${Math.round((4.6 + fstep * (steps - 1) + 1.8) * 100)}vh` }} data-testid="cover-swirl">
       {/* Solid background here so the headline's difference blend has something to invert against */}
       <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#f5f5f7]">
         <div ref={stageRef} className="absolute inset-0" aria-hidden="true" />
@@ -917,18 +988,18 @@ export const CoverSwirl: React.FC<{
           className="absolute inset-x-0 bottom-0 flex h-[45%] flex-col justify-center px-6 md:inset-y-0 md:left-1/2 md:right-0 md:h-auto md:px-[6vw]"
           style={{ opacity: 0, visibility: 'hidden' }}
         >
-          <h2 className="max-w-[9ch] text-[clamp(2.6rem,7.4vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.045em] text-[#1d1d1f]">
+          <h2 className="max-w-[9ch] text-[clamp(2.6rem,7.4vw,7.5rem)] font-semibold leading-[0.9] tracking-[-0.045em] text-[#1c4238]">
             Skip to the good books
           </h2>
-          <p className="mt-6 max-w-[19rem] text-[15px] font-semibold leading-[1.2] tracking-tight text-[#1d1d1f] md:mt-12 md:text-[17px]">
+          <p className="mt-6 max-w-[19rem] text-[15px] font-semibold leading-[1.2] tracking-tight text-[#1c4238] md:mt-12 md:text-[17px]">
             Hundreds of hand-picked hardcovers, chosen by readers who read a lot.
           </p>
-          <p className="mt-3 max-w-[19rem] text-[15px] font-semibold leading-[1.2] tracking-tight text-[#1d1d1f] md:mt-6 md:ml-[30%] md:text-[17px]">
+          <p className="mt-3 max-w-[19rem] text-[15px] font-semibold leading-[1.2] tracking-tight text-[#1c4238] md:mt-6 md:ml-[30%] md:text-[17px]">
             Pick your genres. Choose up to three. We pack the box.
           </p>
           <a
             href="#library"
-            className="group mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[#1d1d1f] px-6 py-3 text-[15px] font-semibold text-white transition-transform duration-300 hover:scale-[1.03] md:mt-14 md:text-[17px]"
+            className="group mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[#1c4238] px-6 py-3 text-[15px] font-semibold text-white transition-transform duration-300 hover:scale-[1.03] md:mt-14 md:text-[17px]"
           >
             Browse the shelf
             <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
@@ -943,16 +1014,16 @@ export const CoverSwirl: React.FC<{
         >
           <div className="hidden flex-col justify-center gap-[7px] md:flex" aria-hidden="true">
             {Array.from({ length: 44 }, (_, k) => (
-              <span key={k} data-tick className="block h-px w-3 origin-left bg-[#1d1d1f]" style={{ opacity: 0.25 }} />
+              <span key={k} data-tick className="block h-px w-3 origin-left bg-[#1c4238]" style={{ opacity: 0.25 }} />
             ))}
           </div>
-          <ul className="flex flex-col">
-            {names.map((label) => (
+          <ul ref={wordsRef} className="flex flex-col transition-transform duration-700 ease-out">
+            {names.map((label, k) => (
               <li
                 key={label}
                 data-form
                 data-active="false"
-                className="group flex items-center text-[clamp(1.7rem,7vw,7.2rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#1d1d1f]/30 transition-colors duration-500 data-[active=true]:text-[#1d1d1f]"
+                className="group flex items-center text-[clamp(1.7rem,7vw,7.2rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-[#1c4238]/30 transition-colors duration-500 data-[active=true]:text-[#1c4238]"
               >
                 <span
                   aria-hidden="true"
@@ -960,11 +1031,22 @@ export const CoverSwirl: React.FC<{
                 >
                   →
                 </span>
-                {label}
+                <a href={labelLinks?.[k] ?? '/library'} className="pointer-events-auto transition-colors hover:text-[#1c4238]">
+                  {label}
+                </a>
               </li>
             ))}
           </ul>
         </div>
+
+        {/* a category with no books yet says so where its covers would be */}
+        <p
+          ref={emptyRef}
+          className="pointer-events-none absolute inset-x-0 bottom-[22%] text-center text-[15px] font-semibold text-[#6e6e73] transition-opacity duration-500 md:bottom-auto md:left-1/2 md:top-1/2"
+          style={{ opacity: 0 }}
+        >
+          New books coming soon
+        </p>
 
         {/* the last formation gets a line of its own, inverted over the pile of covers */}
         <div
@@ -973,7 +1055,7 @@ export const CoverSwirl: React.FC<{
           className="pointer-events-none absolute inset-x-0 bottom-[22%] flex justify-center mix-blend-difference md:bottom-auto md:left-[38%] md:top-1/2 md:-translate-y-1/2 md:justify-start"
           style={{ opacity: 0 }}
         >
-          <p className="whitespace-nowrap text-[clamp(2.4rem,7vw,7rem)] font-semibold tracking-[-0.045em] text-white">
+          <p className="whitespace-nowrap text-[clamp(2.4rem,7vw,7rem)] font-semibold tracking-[-0.045em] text-[#d9b3bf]">
             Turn the page
           </p>
         </div>
@@ -988,13 +1070,7 @@ export const CoverSwirl: React.FC<{
           role="status"
           aria-label="Loading"
         >
-          <div className="flex h-14 w-14 items-center justify-center rounded-[16px] bg-[#1d1d1f] loader-mark">
-            <svg width="28" height="28" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <rect x="3.5" y="4.5" width="5.5" height="9.5" rx="1.2" transform="rotate(-14 3.5 4.5)" fill="#fff" fillOpacity="0.45" />
-              <rect x="6.5" y="3.5" width="5.5" height="10" rx="1.2" fill="#fff" fillOpacity="0.75" />
-              <rect x="9.5" y="3.5" width="5.5" height="10" rx="1.2" transform="rotate(12 9.5 3.5)" fill="#fff" />
-            </svg>
-          </div>
+          <img src="/brand/logo-mark.png" alt="" width={66} height={80} className="loader-mark h-20 w-auto" />
           <span ref={counterRef} className="mt-3 text-[12px] font-medium tabular-nums text-[#6e6e73]">
             0
           </span>

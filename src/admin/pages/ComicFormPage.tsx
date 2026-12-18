@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, api, assetUrl, get, patch, post, type Confidence } from '../api';
+import { ApiError, api, assetUrl, categoryLabel, get, patch, post, type Category, type Confidence } from '../api';
 import {
   CREDIT_ROLES,
   FIELD_LABEL,
@@ -27,6 +27,7 @@ interface Form {
   publishedYear: string;
   publishedMonth: string;
   genre: string;
+  categoryId: string;
   language: string;
   ageRating: string;
   synopsis: string;
@@ -62,6 +63,7 @@ const toForm = (d: ComicDetail): Form => ({
   publishedYear: d.publishedYear?.toString() ?? '',
   publishedMonth: d.publishedMonth?.toString() ?? '',
   genre: d.genre ?? '',
+  categoryId: d.categoryId ?? '',
   language: d.language,
   ageRating: d.ageRating ?? '',
   synopsis: d.synopsis ?? '',
@@ -94,6 +96,7 @@ const toPayload = (f: Form, canPublish: boolean) => ({
   publishedYear: num(f.publishedYear),
   publishedMonth: num(f.publishedMonth),
   genre: f.genre.trim() || null,
+  categoryId: f.categoryId || null,
   language: f.language.trim() || 'English',
   ageRating: f.ageRating.trim() || null,
   synopsis: f.synopsis.trim() || null,
@@ -176,6 +179,12 @@ export function ComicFormPage({ id }: { id: string }) {
   const canEdit = can('comics:update');
   const canPublish = can('comics:publish');
   const [detail, setDetail] = useState<ComicDetail | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  useEffect(() => {
+    get<{ items: Category[] }>('/categories')
+      .then((r) => setCategories(r.items))
+      .catch(() => undefined);
+  }, []);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -454,6 +463,16 @@ export function ComicFormPage({ id }: { id: string }) {
                     ))}
                   </datalist>
                 </Fld>
+                {categories.length > 0 && (
+                  <SelectInput label="Category" value={f.categoryId} onChange={(e) => set('categoryId', e.target.value)} hint="The shelf this comic is filed on. Pick a sub-category to file it more precisely.">
+                    <option value="">No category</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {categoryLabel(c, categories)}
+                      </option>
+                    ))}
+                  </SelectInput>
+                )}
                 <Fld d={d} k="tags">
                   <TextInput label="Tags" value={f.tags} onChange={(e) => set('tags', e.target.value)} hint="Comma separated." />
                 </Fld>

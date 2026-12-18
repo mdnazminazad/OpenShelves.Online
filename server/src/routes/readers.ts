@@ -1,7 +1,9 @@
-import type { FastifyInstance } from 'fastify';
-import { eq } from 'drizzle-orm';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db/client.js';
+import { SHELF_STATUSES, SUBSCRIPTION_STATUSES } from '../db/schema.js';
+import { mediaUrl } from '../lib/books.js';
 import { randomToken } from '../lib/crypto.js';
 import { HttpError, emailSchema, parse } from '../lib/http.js';
 import { DUMMY_HASH, hashPassword, passwordProblem, verifyPassword } from '../lib/password.js';
@@ -13,8 +15,29 @@ const GENERIC_LOGIN_ERROR = 'Invalid email or password, or the account is tempor
 
 const registerBody = z.object({ name: z.string().trim().min(1, 'Enter your name.').max(120), email: emailSchema, password: z.string().min(1).max(256) });
 const loginBody = z.object({ email: emailSchema, password: z.string().min(1).max(256) });
+const shelfBody = z.object({ status: z.enum(SHELF_STATUSES) });
+const subscriptionBody = z.object({
+  planId: z.string().trim().min(1).max(40),
+  billingCycle: z.enum(['monthly', 'annual']),
+  genres: z.array(z.string().trim().min(1).max(60)).max(20).optional().default([]),
+  readingGoal: z.string().trim().max(60).optional().default(''),
+  selectedBookIds: z.array(z.string().trim().min(1).max(64)).max(20).optional().default([]),
+  shippingAddress: z.object({
+    fullName: z.string().trim().min(1).max(160),
+    street: z.string().trim().min(1).max(240),
+    city: z.string().trim().min(1).max(120),
+    country: z.string().trim().min(1).max(120),
+    postalCode: z.string().trim().min(1).max(40),
+  }),
+});
+const subPatchBody = z.object({ status: z.enum(SUBSCRIPTION_STATUSES) });
 
 const publicReader = (r: { id: string; email: string; name: string }) => ({ id: r.id, email: r.email, name: r.name });
+
+function requireReader(req: FastifyRequest) {
+  if (!req.reader) throw new HttpError(401, 'login_required', 'Sign in to manage your shelf.');
+  return req.reader;
+}
 
 /** Visitor accounts for the public site (reading comics that need an account, saved progress and bookmarks). Separate from staff. */
 export async function readerRoutes(app: FastifyInstance) {
@@ -67,5 +90,137 @@ export async function readerRoutes(app: FastifyInstance) {
   app.post('/logout', async (req, reply) => {
     await endReaderSession(req, reply);
     return { ok: true };
+  });
+
+  app.get('/shelf', async (req) => {
+    const reader = requireReader(req);
+    const rows = await db
+      .select({
+        bookId: schema.books.id,
+        slug: schema.books.slug,
+        title: schema.books.title,
+        status: schema.readerShelf.status,
+        updatedAt: schema.readerShelf.updatedAt,
+        coverMediaId: schema.books.coverMediaId,
+      })
+      .from(schema.readerShelf)
+      .innerJoin(schema.books, eq(schema.books.id, schema.readerShelf.bookId))
+      .where(and(eq(schema.readerShelf.readerId, reader.id), isNull(schema.books.deletedAt), inArray(schema.books.status, ['published', 'coming_soon'])))
+      .orderBy(desc(schema.readerShelf.updatedAt));
+
+    const bookIds = rows.map((r) => r.bookId);
+    const authorMap = new Map<string, string[]>();
+    if (bookIds.length > 0) {
+      const ba = await db
+        .select({ bookId: schema.bookAuthors.bookId, name: schema.authors.name })
+        .from(schema.bookAuthors)
+        .innerJoin(schema.authors, eq(schema.authors.id, schema.bookAuthors.authorId))
+        .where(inArray(schema.bookAuthors.bookId, bookIds));
+      for (const a of ba) {
+        if (!authorMap.has(a.bookId)) authorMap.set(a.bookId, []);
+        authorMap.get(a.bookId)!.push(a.name);
+      }
+    }
+
+    const [sub] = await db
+      .select()
+      .from(schema.readerSubscriptions)
+      .where(eq(schema.readerSubscriptions.readerId, reader.id))
+      .orderBy(desc(schema.readerSubscriptions.createdAt))
+      .limit(1);
+
+    return {
+      shelf: rows.map((r) => ({
+        bookId: r.bookId,
+        slug: r.slug,
+        title: r.title,
+        status: r.status,
+        updatedAt: r.updatedAt,
+        thumbUrl: mediaUrl(r.coverMediaId, 'thumb'),
+        authors: authorMap.get(r.bookId) ?? [],
+      })),
+      subscription: sub ?? null,
+    };
+  });
+
+  app.put('/shelf/:bookId', async (req) => {
+    const reader = requireReader(req);
+    const { bookId } = req.params as { bookId: string };
+    const body = parse(shelfBody, req.body);
+    const [book] = await db
+      .select({ id: schema.books.id })
+      .from(schema.books)
+      .where(and(eq(schema.books.id, bookId), isNull(schema.books.deletedAt), inArray(schema.books.status, ['published', 'coming_soon'])))
+      .limit(1);
+    if (!book) throw new HttpError(404, 'not_found', 'Book not found.');
+    await db
+      .insert(schema.readerShelf)
+      .values({ readerId: reader.id, bookId: book.id, status: body.status })
+      .onDuplicateKeyUpdate({ set: { status: body.status, updatedAt: new Date() } });
+    return { ok: true, bookId: book.id, status: body.status };
+  });
+
+  app.delete('/shelf/:bookId', async (req) => {
+    const reader = requireReader(req);
+    const { bookId } = req.params as { bookId: string };
+    await db.delete(schema.readerShelf).where(and(eq(schema.readerShelf.readerId, reader.id), eq(schema.readerShelf.bookId, bookId)));
+    return { ok: true };
+  });
+
+  app.post('/subscriptions', async (req, reply) => {
+    const reader = requireReader(req);
+    const body = parse(subscriptionBody, req.body);
+    const nextDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]!;
+    const id = crypto.randomUUID();
+    await db.insert(schema.readerSubscriptions).values({
+      id,
+      readerId: reader.id,
+      planId: body.planId,
+      billingCycle: body.billingCycle,
+      status: 'active',
+      genres: body.genres,
+      readingGoal: body.readingGoal || null,
+      selectedBookIds: body.selectedBookIds,
+      shippingName: body.shippingAddress.fullName,
+      shippingStreet: body.shippingAddress.street,
+      shippingCity: body.shippingAddress.city,
+      shippingCountry: body.shippingAddress.country,
+      shippingPostalCode: body.shippingAddress.postalCode,
+      nextShipmentDate: nextDate,
+    });
+
+    if (body.selectedBookIds.length > 0) {
+      const validBooks = await db
+        .select({ id: schema.books.id })
+        .from(schema.books)
+        .where(and(inArray(schema.books.id, body.selectedBookIds), isNull(schema.books.deletedAt), inArray(schema.books.status, ['published', 'coming_soon'])));
+      for (const b of validBooks) {
+        await db
+          .insert(schema.readerShelf)
+          .values({ readerId: reader.id, bookId: b.id, status: 'want_to_read' })
+          .onDuplicateKeyUpdate({ set: { updatedAt: new Date() } });
+      }
+    }
+
+    const [created] = await db.select().from(schema.readerSubscriptions).where(eq(schema.readerSubscriptions.id, id)).limit(1);
+    return reply.code(201).send({ subscription: created });
+  });
+
+  app.patch('/subscriptions/:id', async (req) => {
+    const reader = requireReader(req);
+    const { id } = req.params as { id: string };
+    const body = parse(subPatchBody, req.body);
+    const [existing] = await db
+      .select({ id: schema.readerSubscriptions.id })
+      .from(schema.readerSubscriptions)
+      .where(and(eq(schema.readerSubscriptions.id, id), eq(schema.readerSubscriptions.readerId, reader.id)))
+      .limit(1);
+    if (!existing) throw new HttpError(404, 'not_found', 'Subscription not found.');
+    await db
+      .update(schema.readerSubscriptions)
+      .set({ status: body.status, updatedAt: new Date() })
+      .where(and(eq(schema.readerSubscriptions.id, id), eq(schema.readerSubscriptions.readerId, reader.id)));
+    const [updated] = await db.select().from(schema.readerSubscriptions).where(eq(schema.readerSubscriptions.id, id)).limit(1);
+    return { subscription: updated };
   });
 }

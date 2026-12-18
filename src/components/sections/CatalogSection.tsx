@@ -40,7 +40,7 @@ interface CatalogSectionProps {
 
 // one badge for a card's cover and its copy in flight, so the two match exactly on landing
 const BADGE =
-  'absolute top-3 left-3 bg-white/95 text-[#1d1d1f] text-[11px] font-medium px-2.5 py-0.5 rounded-full shadow-sm';
+  'absolute top-3 left-3 bg-white/95 text-[#1c4238] text-[11px] font-medium px-2.5 py-0.5 rounded-full shadow-sm';
 
 // the navbar's lower edge on screen, and a little air: a cover lifting off the grid stays below it
 const CEILING = 76 + 12;
@@ -374,7 +374,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   return (
     <section
       id="catalog"
-      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1d1d1f]/10"
+      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
@@ -382,7 +382,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             <span className="text-xs font-medium text-[#6e6e73] uppercase tracking-wider">
               {t('eyebrow')}
             </span>
-            <h2 className="premotio-h2 text-[#1d1d1f] mt-2"><ScrollWords text={t('title')} /></h2>
+            <h2 className="premotio-h2 text-[#1c4238] mt-2"><ScrollWords text={t('title')} /></h2>
           </div>
           <p className="text-sm text-[#6e6e73] max-w-sm">
             {t('subtitle')}
@@ -400,8 +400,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                 onClick={() => setSelectedGenre(genre)}
                 className={`h-9 px-4 rounded-full text-[13px] font-medium transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#1d1d1f] text-white'
-                    : 'bg-white text-[#6e6e73] border border-[#1d1d1f]/10 hover:text-[#1d1d1f] hover:border-[#1d1d1f]/30'
+                    ? 'bg-[#1c4238] text-white'
+                    : 'bg-white text-[#6e6e73] border border-[#1c4238]/10 hover:text-[#1c4238] hover:border-[#1c4238]/30'
                 }`}
               >
                 {genre}
@@ -427,7 +427,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.3 }}
                   onClick={() => onInspectBook(book)}
-                  className="group relative cursor-pointer bg-white rounded-[16px] p-4 border border-[#1d1d1f]/10 hover:border-[#1d1d1f]/35 transition-all duration-300 hover:-translate-y-1 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col justify-between"
+                  className="group relative cursor-pointer bg-white rounded-[16px] p-4 border border-[#1c4238]/10 hover:border-[#1c4238]/35 transition-all duration-300 hover:-translate-y-1 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col justify-between"
                 >
                   <div>
                     <div
@@ -453,7 +453,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                             e.stopPropagation();
                             onInspectBook(book);
                           }}
-                          className="w-10 h-10 rounded-full bg-white text-[#1d1d1f] flex items-center justify-center shadow-md hover:scale-105 transition-transform cursor-pointer"
+                          className="w-10 h-10 rounded-full bg-white text-[#1c4238] flex items-center justify-center shadow-md hover:scale-105 transition-transform cursor-pointer"
                           title="Inspect book"
                         >
                           <Eye className="w-4 h-4" />
@@ -467,8 +467,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                             }}
                             className={`w-10 h-10 rounded-full flex items-center justify-center shadow-md hover:scale-105 transition-transform cursor-pointer ${
                               isSelected
-                                ? 'bg-[#1d1d1f] text-white'
-                                : 'bg-white text-[#1d1d1f]'
+                                ? 'bg-[#1c4238] text-white'
+                                : 'bg-white text-[#1c4238]'
                             }`}
                             title={isSelected ? 'Selected' : 'Add to box'}
                           >
@@ -481,23 +481,23 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                     <div className="flex items-center justify-between text-xs mb-1.5">
                       <span className="font-medium text-[#6e6e73]">{book.genre}</span>
                       {book.rating !== null && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#1d1d1f] tabular-nums">
-                          <Star className="w-3.5 h-3.5 fill-[#1d1d1f]" />
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#1c4238] tabular-nums">
+                          <Star className="w-3.5 h-3.5 fill-[#1c4238]" />
                           {book.rating}
                         </span>
                       )}
                     </div>
 
-                    <h3 className="font-heading font-semibold text-base text-[#1d1d1f] line-clamp-1">
+                    <h3 className="font-heading font-semibold text-base text-[#1c4238] line-clamp-1">
                       {book.title}
                     </h3>
                     <p className="text-xs text-[#6e6e73] mb-2">{book.author}</p>
-                    <p className="text-xs text-[#1d1d1f]/75 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-[#1c4238]/75 line-clamp-2 leading-relaxed">
                       {book.blurb}
                     </p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#1d1d1f]/10 flex items-center justify-between text-[11px] text-[#6e6e73] tabular-nums">
+                  <div className="mt-4 pt-3 border-t border-[#1c4238]/10 flex items-center justify-between text-[11px] text-[#6e6e73] tabular-nums">
                     <span>{book.pages ? `${book.pages} pages` : ''}</span>
                     <span>{book.publishYear}</span>
                   </div>

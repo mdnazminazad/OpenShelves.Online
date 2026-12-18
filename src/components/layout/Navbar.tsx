@@ -16,7 +16,7 @@ const RollNavLink: React.FC<{ label: string; href: string; onClick?: () => void 
   <a
     href={href}
     onClick={onClick}
-    className="roll-link text-[15px] font-medium text-[#1d1d1f] tracking-tight h-[1.15em]"
+    className="roll-link text-[15px] font-medium text-[#1c4238] tracking-tight h-[1.15em]"
   >
     <span className="roll-link__inner flex flex-col">
       <span>{label}</span>
@@ -59,36 +59,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
       }`}
     >
       <div className="relative h-14 w-full rounded-full glass-capsule px-2.5 sm:px-3.5 flex items-center justify-between shadow-[0_2px_14px_rgba(0,0,0,0.04)]">
-        {/* Left: Squircle Mark + Wordmark */}
-        <a href="#" className="flex items-center gap-2.5 pl-1 group">
-          <div className="w-9 h-9 rounded-[10px] bg-[#1d1d1f] flex items-center justify-center transition-transform duration-300 group-hover:scale-95">
-            {/* Fanning cards / pages icon mirroring Premotio's squircle emblem */}
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <rect
-                x="3.5"
-                y="4.5"
-                width="5.5"
-                height="9.5"
-                rx="1.2"
-                transform="rotate(-14 3.5 4.5)"
-                fill="#FFFFFF"
-                fillOpacity="0.45"
-              />
-              <rect x="6.5" y="3.5" width="5.5" height="10" rx="1.2" fill="#FFFFFF" fillOpacity="0.75" />
-              <rect
-                x="9.5"
-                y="3.5"
-                width="5.5"
-                height="10"
-                rx="1.2"
-                transform="rotate(12 9.5 3.5)"
-                fill="#FFFFFF"
-              />
-            </svg>
-          </div>
-          <span className="font-heading font-semibold text-[16px] tracking-tight text-[#000000]">
-            openshelves
-          </span>
+        {/* Left: logo mark + wordmark */}
+        <a href="#" className="flex items-center gap-2 pl-1 group" aria-label="OpenShelves">
+          <img src="/brand/logo-mark.png" alt="" width={33} height={40} className="h-10 w-auto transition-transform duration-300 group-hover:scale-95" />
+          <img src="/brand/wordmark.png" alt="" width={103} height={18} className="h-[18px] w-auto" />
         </a>
 
         {/* Center: Navigation Links */}
@@ -103,7 +77,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
           {selectedBookCount > 0 ? (
             <button
               onClick={onOpenOnboarding}
-              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#1d1d1f] hover:text-[#6e6e73] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#1c4238] hover:text-[#6e6e73] transition-colors cursor-pointer"
               title="View selected box reads"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -112,11 +86,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
           ) : content.sections.faq?.visible !== false ? (
             <a
               href="#faq"
-              className="text-[15px] font-medium text-[#1d1d1f] hover:text-[#6e6e73] transition-colors px-1"
+              className="text-[15px] font-medium text-[#1c4238] hover:text-[#6e6e73] transition-colors px-1"
             >
               FAQ
             </a>
           ) : null}
+
+          <a
+            href="/shelf"
+            className="text-[14px] font-medium text-[#1c4238] hover:text-[#6e6e73] transition-colors px-1"
+          >
+            My Shelf
+          </a>
 
           <Button
             variant="primary"
@@ -131,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
         {/* Mobile Hamburger */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="md:hidden w-10 h-10 rounded-full bg-white/80 border border-[#1d1d1f]/10 flex items-center justify-center text-[#1d1d1f]"
+          className="md:hidden w-10 h-10 rounded-full bg-white/80 border border-[#1c4238]/10 flex items-center justify-center text-[#1c4238]"
           aria-label="Toggle Navigation Menu"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -140,18 +121,26 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenOnboarding, selectedBookCo
 
       {/* Mobile Dropdown Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden mt-2 rounded-[20px] bg-white/95 backdrop-blur-xl border border-[#1d1d1f]/10 p-5 shadow-[0_12px_32px_rgba(0,0,0,0.1)] flex flex-col gap-3">
+        <div className="md:hidden mt-2 rounded-[20px] bg-white/95 backdrop-blur-xl border border-[#1c4238]/10 p-5 shadow-[0_12px_32px_rgba(0,0,0,0.1)] flex flex-col gap-3">
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onClick={() => setMobileMenuOpen(false)}
-              className="text-[15px] font-medium text-[#1d1d1f] py-2 border-b border-[#1d1d1f]/8 flex items-center justify-between"
+              className="text-[15px] font-medium text-[#1c4238] py-2 border-b border-[#1c4238]/8 flex items-center justify-between"
             >
               <span>{link.label}</span>
               <ArrowRight className="w-4 h-4 text-[#6e6e73]" />
             </a>
           ))}
+          <a
+            href="/shelf"
+            onClick={() => setMobileMenuOpen(false)}
+            className="text-[15px] font-medium text-[#1c4238] py-2 border-b border-[#1c4238]/8 flex items-center justify-between"
+          >
+            <span>My Shelf</span>
+            <ArrowRight className="w-4 h-4 text-[#6e6e73]" />
+          </a>
           <div className="pt-2">
             <Button
               variant="primary"

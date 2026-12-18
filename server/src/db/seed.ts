@@ -17,7 +17,7 @@ import { db, pool, schema } from './client.js';
  */
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const mod = (await import(pathToFileURL(path.join(root, 'src/api/books.ts')).href)) as {
-  MOCK_BOOKS: Array<{ title: string; author: string; genre: string; blurb: string; coverImage: string; rating: number; pages: number; publishYear: number; badge?: string }>;
+  DEMO_BOOKS: Array<{ title: string; author: string; genre: string; blurb: string; coverImage: string; rating: number; pages: number; publishYear: number; badge?: string }>;
 };
 
 const categoryIds = new Map<string, string>();
@@ -43,7 +43,7 @@ async function authorId(name: string) {
 
 let added = 0;
 let featuredCount = 0;
-for (const b of mod.MOCK_BOOKS) {
+for (const b of mod.DEMO_BOOKS) {
   const slug = slugify(b.title);
   const [exists] = await db.select({ id: schema.books.id }).from(schema.books).where(eq(schema.books.slug, slug)).limit(1);
   if (exists) continue;
@@ -94,5 +94,5 @@ for (const b of mod.MOCK_BOOKS) {
   console.log(`  + ${b.title}`);
 }
 
-console.log(`Seed finished: ${added} book(s) added, ${mod.MOCK_BOOKS.length - added} already present.`);
+console.log(`Seed finished: ${added} book(s) added, ${mod.DEMO_BOOKS.length - added} already present.`);
 await pool.end();

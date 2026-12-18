@@ -26,7 +26,7 @@ const STAGE_IDS = STAGE_BOOKS.map((b) => b.id);
 
 // one look for the stage's cards and their in-flight copies, so the two match exactly on landing
 const INSPECT_CARD =
-  'w-[135px] sm:w-[190px] aspect-[3/4] rounded-[12px] overflow-hidden border border-white/15 bg-[#1d1d1f] shadow-[0_24px_48px_rgba(0,0,0,0.5)]';
+  'w-[135px] sm:w-[190px] aspect-[3/4] rounded-[12px] overflow-hidden border border-white/15 bg-[#1c4238] shadow-[0_24px_48px_rgba(0,0,0,0.5)]';
 const SHEEN = 'linear-gradient(125deg, rgba(255,255,255,0.25) 0%, transparent 50%, rgba(255,255,255,0.12) 100%)';
 
 /** the scale and turn framer-motion has given a card right now, read off its inline transform */
@@ -260,11 +260,11 @@ export const DistortInspectSection: React.FC<DistortInspectSectionProps> = ({
   return (
     <section
       ref={sectionRef}
-      className="relative w-full bg-[#f5f5f7] py-16 sm:py-24 px-4 sm:px-8 lg:px-16 border-t border-[#1d1d1f]/10"
+      className="relative w-full bg-[#f5f5f7] py-16 sm:py-24 px-4 sm:px-8 lg:px-16 border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto">
-        {/* Dark #000000 Stage mirroring Premotio's Distortion Showcase */}
-        <div className="relative min-h-[540px] sm:min-h-[640px] rounded-[24px] bg-[#000000] text-[#f5f5f7] p-6 sm:p-12 flex flex-col justify-between overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+        {/* Dark #12302a Stage mirroring Premotio's Distortion Showcase */}
+        <div className="relative min-h-[540px] sm:min-h-[640px] rounded-[24px] bg-[#12302a] text-[#f5f5f7] p-6 sm:p-12 flex flex-col justify-between overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
           {/* Top-Left Giant Display Heading */}
           <div className="relative z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <h2 className="premotio-h2 text-white">
@@ -353,7 +353,7 @@ export const DistortInspectSection: React.FC<DistortInspectSectionProps> = ({
                     }}
                     className={`h-9 px-4 rounded-full text-[13px] font-medium transition-all cursor-pointer ${
                       active
-                        ? 'bg-[#1d1d1f] text-white shadow-sm'
+                        ? 'bg-[#1c4238] text-white shadow-sm'
                         : 'text-white/75 hover:text-white'
                     }`}
                   >

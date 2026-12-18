@@ -53,18 +53,18 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className={`relative w-full ${widthClasses[maxWidth]} bg-white text-[#1d1d1f] rounded-[24px] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.2)] border border-[#1d1d1f]/10 z-10 my-8`}
+            className={`relative w-full ${widthClasses[maxWidth]} bg-white text-[#1c4238] rounded-[24px] p-6 sm:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.2)] border border-[#1c4238]/10 z-10 my-8`}
           >
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#1d1d1f]/10">
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#1c4238]/10">
               {title && (
-                <h3 className="text-xl sm:text-2xl font-heading font-semibold text-[#1d1d1f] tracking-tight">
+                <h3 className="text-xl sm:text-2xl font-heading font-semibold text-[#1c4238] tracking-tight">
                   {title}
                 </h3>
               )}
               <button
                 type="button"
                 onClick={onClose}
-                className="w-9 h-9 rounded-full bg-[#f0f0f2] text-[#6e6e73] hover:text-[#1d1d1f] hover:bg-[#e5e5ea] transition-colors flex items-center justify-center ml-auto cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#f0f0f2] text-[#6e6e73] hover:text-[#1c4238] hover:bg-[#e5e5ea] transition-colors flex items-center justify-center ml-auto cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" />

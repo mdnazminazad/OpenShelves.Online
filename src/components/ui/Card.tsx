@@ -18,8 +18,8 @@ export const Card: React.FC<CardProps> = ({
       onClick={onClick}
       className={`bg-white rounded-[20px] p-6 transition-all duration-300 border ${
         highlighted
-          ? 'border-[#1d1d1f] shadow-[0_8px_24px_rgba(29,29,31,0.08)]'
-          : 'border-[#1d1d1f]/10 hover:border-[#1d1d1f]/30'
+          ? 'border-[#1c4238] shadow-[0_8px_24px_rgba(28,66,56,0.08)]'
+          : 'border-[#1c4238]/10 hover:border-[#1c4238]/30'
       } ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
       {children}

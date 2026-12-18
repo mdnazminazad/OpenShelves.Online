@@ -27,7 +27,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onStartSubscription })
     <HeroTypography
       cta={
         <div className="hero-fade flex items-center gap-3 pointer-events-auto">
-          <Button variant="inverse" size="lg" onClick={go} icon={<ArrowRight className="w-4 h-4" />}>
+          <Button variant="inverse" size="lg" className="!bg-[#d9b3bf] !text-[#000]" onClick={go} icon={<ArrowRight className="w-4 h-4" />}>
             {t('ctaLabel')}
           </Button>
         </div>

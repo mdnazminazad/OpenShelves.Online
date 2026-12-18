@@ -211,7 +211,15 @@ export interface Category {
   slug: string;
   description: string | null;
   books: number;
+  /** null on a top-level category; absent when the server is older than sub-categories */
+  parentId?: string | null;
 }
+
+/** "Fiction › Mystery" for a sub-category, the plain name otherwise */
+export const categoryLabel = (c: Category, all: Category[]) => {
+  const parent = c.parentId ? all.find((p) => p.id === c.parentId) : undefined;
+  return parent ? `${parent.name} › ${c.name}` : c.name;
+};
 export interface StaffUser {
   id: string;
   name: string;

@@ -7,7 +7,11 @@ import { AccountPage } from './pages/AccountPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { BookFormPage } from './pages/BookFormPage';
 import { BookPreviewPage } from './pages/BookPreviewPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BooksPage } from './pages/BooksPage';
+import { CollectionsAdminPage } from './pages/CollectionsAdminPage';
+import { ReviewsAdminPage } from './pages/ReviewsAdminPage';
+import { WaitlistAdminPage } from './pages/WaitlistAdminPage';
 import { ComicFormPage } from './pages/ComicFormPage';
 import { ComicUploadPage } from './pages/ComicUploadPage';
 import { ComicsPage } from './pages/ComicsPage';
@@ -29,6 +33,9 @@ const NAV: Array<{ to: string; label: string; group: (typeof GROUPS)[number]; to
   { to: '/admin', label: 'Dashboard', group: '', tone: 'jade', match: (p) => p === '/admin' },
   { to: '/admin/books', label: 'Books', group: 'Library', tone: 'jade', permission: 'books:read', match: (p) => p.startsWith('/admin/books') },
   { to: '/admin/comics', label: 'Comics', group: 'Library', tone: 'coral', permission: 'comics:read', match: (p) => p.startsWith('/admin/comics') },
+  { to: '/admin/collections', label: 'Collections', group: 'Library', tone: 'gold', permission: 'books:read', match: (p) => p === '/admin/collections' },
+  { to: '/admin/reviews', label: 'Reviews', group: 'Library', tone: 'coral', permission: 'books:read', match: (p) => p === '/admin/reviews' },
+  { to: '/admin/waitlist', label: 'Waitlist', group: 'Library', tone: 'sky', permission: 'books:update', match: (p) => p === '/admin/waitlist' },
   { to: '/admin/featured', label: 'Featured order', group: 'Library', tone: 'gold', permission: 'books:feature', match: (p) => p === '/admin/featured' },
   { to: '/admin/authors', label: 'Authors', group: 'Library', tone: 'sky', permission: 'taxonomy:read', match: (p) => p === '/admin/authors' },
   { to: '/admin/categories', label: 'Categories', group: 'Library', tone: 'sky', permission: 'taxonomy:read', match: (p) => p === '/admin/categories' },
@@ -36,6 +43,7 @@ const NAV: Array<{ to: string; label: string; group: (typeof GROUPS)[number]; to
   { to: '/admin/homepage', label: 'Homepage', group: 'Website', tone: 'jade', permission: 'homepage:edit', match: (p) => p === '/admin/homepage' },
   { to: '/admin/visuals', label: 'Homepage visuals', group: 'Website', tone: 'coral', permission: 'visuals:edit', match: (p) => p === '/admin/visuals' },
   { to: '/admin/users', label: 'Staff', group: 'Team and system', tone: 'sky', permission: 'users:manage', match: (p) => p === '/admin/users' },
+  { to: '/admin/analytics', label: 'Analytics', group: 'Team and system', tone: 'jade', permission: 'activity:view', match: (p) => p === '/admin/analytics' },
   { to: '/admin/activity', label: 'Activity', group: 'Team and system', tone: 'gold', permission: 'activity:view', match: (p) => p === '/admin/activity' },
   { to: '/admin/system', label: 'Error log', group: 'Team and system', tone: 'coral', permission: 'settings:manage', match: (p) => p === '/admin/system' },
   { to: '/admin/settings', label: 'Settings', group: 'Team and system', tone: 'jade', permission: 'settings:manage', match: (p) => p === '/admin/settings' },
@@ -131,6 +139,10 @@ function Shell({ path }: { path: string }) {
   else if (path === '/admin/categories') page = can('taxonomy:read') ? <TaxonomyPage kind="categories" /> : <Forbidden />;
   else if (path === '/admin/users') page = can('users:manage') ? <UsersPage /> : <Forbidden />;
   else if (path === '/admin/activity') page = can('activity:view') ? <ActivityPage /> : <Forbidden />;
+  else if (path === '/admin/collections') page = can('books:read') ? <CollectionsAdminPage /> : <Forbidden />;
+  else if (path === '/admin/reviews') page = can('books:read') ? <ReviewsAdminPage /> : <Forbidden />;
+  else if (path === '/admin/waitlist') page = can('books:update') ? <WaitlistAdminPage /> : <Forbidden />;
+  else if (path === '/admin/analytics') page = can('activity:view') ? <AnalyticsPage /> : <Forbidden />;
   else if (path === '/admin/account') page = <AccountPage />;
   else page = <NotFound />;
 

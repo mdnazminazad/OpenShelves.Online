@@ -46,7 +46,7 @@ export function drawGlyph(spec: GlyphSpec): HTMLCanvasElement {
     ctx.textBaseline = 'middle';
     ctx.fillText(spec.emoji ?? '📚', w / 2, h / 2 + unit * 0.04);
   } else {
-    const ink = luminance(spec.color) > 0.45 ? '#1d1d1f' : '#ffffff';
+    const ink = luminance(spec.color) > 0.45 ? '#1c4238' : '#ffffff';
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1.7 * (unit / 24);
     ctx.lineCap = 'round';

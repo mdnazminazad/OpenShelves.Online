@@ -49,7 +49,7 @@ export async function applyExtraction(comicId: string, e: ComicExtraction, opts:
   take('publisher', 'publisher', e.publisher?.value, c.publisher);
   take('publishedYear', 'publishedYear', e.publishedYear?.value, c.publishedYear);
   take('publishedMonth', 'publishedMonth', e.publishedMonth?.value, c.publishedMonth);
-  take('genre', 'genre', e.genre?.value, c.genre);
+  if (!c.categoryId) take('genre', 'genre', e.genre?.value, c.genre); // a category chosen by the admin outranks the file's own genre
   take('ageRating', 'ageRating', e.ageRating?.value, c.ageRating);
   take('synopsis', 'synopsis', e.synopsis?.value, c.synopsis);
   take('characters', 'characters', e.characters?.value, c.characters?.length ? c.characters : null);

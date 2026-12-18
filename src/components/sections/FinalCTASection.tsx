@@ -11,10 +11,10 @@ export const FinalCTASection: React.FC<FinalCTASectionProps> = ({ onStartSubscri
   return (
     <section
       id="contact"
-      className="relative min-h-[75vh] flex items-center justify-center py-28 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1d1d1f]/10 overflow-hidden"
+      className="relative min-h-[75vh] flex items-center justify-center py-28 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1c4238]/10 overflow-hidden"
     >
       <div className="max-w-5xl mx-auto text-center space-y-8">
-        <h2 className="premotio-h1 text-[#1d1d1f]">
+        <h2 className="premotio-h1 text-[#1c4238]">
           <ScrollWords text="Put your taste in. See what arrives (next)" />
         </h2>
 

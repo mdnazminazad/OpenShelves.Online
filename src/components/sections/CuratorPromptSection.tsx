@@ -90,43 +90,43 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
   return (
     <section
       id="curator"
-      className="relative w-full bg-[#f5f5f7] py-24 lg:py-32 px-4 sm:px-8 lg:px-16 border-t border-[#1d1d1f]/10"
+      className="relative w-full bg-[#f5f5f7] py-24 lg:py-32 px-4 sm:px-8 lg:px-16 border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left: Giant Headline, Tilted Floating Pills & Prompt Input Card */}
         <div className="lg:col-span-6 space-y-8">
           <div className="relative">
-            <h2 className="premotio-h1 text-[#1d1d1f]">
+            <h2 className="premotio-h1 text-[#1c4238]">
               {t('titlePrefix')} <ArrowRight className="inline w-10 h-10 sm:w-14 sm:h-14" />{' '}
               {t('titleSuffix')}
             </h2>
 
             {/* Tilted Floating White Pill Badges (mirroring Premotio's MCP badges) */}
             <div className="flex flex-wrap items-center gap-3 mt-6">
-              <span className="px-4 py-1.5 rounded-full bg-white border border-[#1d1d1f]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1d1d1f] -rotate-2">
+              <span className="px-4 py-1.5 rounded-full bg-white border border-[#1c4238]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1c4238] -rotate-2">
                 {t('pill1')}
               </span>
-              <span className="px-4 py-1.5 rounded-full bg-white border border-[#1d1d1f]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1d1d1f] rotate-2">
+              <span className="px-4 py-1.5 rounded-full bg-white border border-[#1c4238]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1c4238] rotate-2">
                 {t('pill2')}
               </span>
-              <span className="px-4 py-1.5 rounded-full bg-white border border-[#1d1d1f]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1d1d1f] -rotate-1">
+              <span className="px-4 py-1.5 rounded-full bg-white border border-[#1c4238]/10 shadow-[0_6px_16px_rgba(0,0,0,0.06)] text-xs font-medium text-[#1c4238] -rotate-1">
                 {t('pill3')}
               </span>
             </div>
           </div>
 
           {/* Prompt Card */}
-          <div className="rounded-[20px] bg-white border border-[#1d1d1f]/12 p-5 shadow-[0_14px_34px_rgba(29,29,31,0.06)] space-y-4">
-            <div className="flex items-center justify-between text-xs border-b border-[#1d1d1f]/8 pb-3">
-              <span className="font-semibold text-[#1d1d1f]">openshelves × Curator</span>
+          <div className="rounded-[20px] bg-white border border-[#1c4238]/12 p-5 shadow-[0_14px_34px_rgba(28,66,56,0.06)] space-y-4">
+            <div className="flex items-center justify-between text-xs border-b border-[#1c4238]/8 pb-3">
+              <span className="font-semibold text-[#1c4238]">openshelves × Curator</span>
               <span className="inline-flex items-center gap-1.5 text-[#6e6e73] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#1d1d1f]" /> Connected
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1c4238]" /> Connected
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f0f0f2] px-4 py-3">
-              <span className="text-sm font-medium text-[#1d1d1f] truncate">{preset.prompt}</span>
-              <span className="w-7 h-7 rounded-full bg-[#1d1d1f] text-white flex items-center justify-center shrink-0">
+              <span className="text-sm font-medium text-[#1c4238] truncate">{preset.prompt}</span>
+              <span className="w-7 h-7 rounded-full bg-[#1c4238] text-white flex items-center justify-center shrink-0">
                 <CornerDownLeft className="w-3.5 h-3.5" />
               </span>
             </div>
@@ -139,8 +139,8 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
                   onClick={() => handleSelectPreset(idx)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                     idx === activePresetIdx
-                      ? 'bg-[#1d1d1f] text-white'
-                      : 'bg-[#f0f0f2] text-[#6e6e73] hover:text-[#1d1d1f]'
+                      ? 'bg-[#1c4238] text-white'
+                      : 'bg-[#f0f0f2] text-[#6e6e73] hover:text-[#1c4238]'
                   }`}
                 >
                   {item.prompt}
@@ -150,9 +150,9 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
           </div>
         </div>
 
-        {/* Right: Synchronized Dark #1d1d1f Canvas Preview + Undo Toast */}
+        {/* Right: Synchronized Dark #1c4238 Canvas Preview + Undo Toast */}
         <div className="lg:col-span-6">
-          <div className="relative rounded-[20px] bg-[#1d1d1f] text-[#f5f5f7] p-6 sm:p-8 min-h-[430px] flex flex-col justify-between border border-white/10 shadow-[0_24px_60px_rgba(29,29,31,0.18)]">
+          <div className="relative rounded-[20px] bg-[#1c4238] text-[#f5f5f7] p-6 sm:p-8 min-h-[430px] flex flex-col justify-between border border-white/10 shadow-[0_24px_60px_rgba(28,66,56,0.18)]">
             <div className="flex items-center justify-between text-xs text-[#98989d] border-b border-white/10 pb-3 font-mono">
               <span className="truncate">{preset.toolCall}</span>
               <span className="shrink-0 ml-2 text-white">{matchedBooks.length} {matchedBooks.length === 1 ? 'match' : 'matches'}</span>
@@ -190,8 +190,8 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
                       onClick={() => onSelectBook(book)}
                       className={`w-full h-9 rounded-full text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-white text-[#1d1d1f]'
-                          : 'bg-white/12 text-white hover:bg-white hover:text-[#1d1d1f]'
+                          ? 'bg-white text-[#1c4238]'
+                          : 'bg-white/12 text-white hover:bg-white hover:text-[#1c4238]'
                       }`}
                     >
                       {isSelected ? (
@@ -211,7 +211,7 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
 
             {/* Bottom Floating Action Toast matching Premotio's MCP canvas toast */}
             {!dismissedToast ? (
-              <div className="mx-auto inline-flex items-center gap-4 px-4 py-2 rounded-full bg-white text-[#1d1d1f] text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
+              <div className="mx-auto inline-flex items-center gap-4 px-4 py-2 rounded-full bg-white text-[#1c4238] text-xs font-medium shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
                 <span>Curator updated your shortlist: 2 titles</span>
                 <button
                   type="button"
@@ -219,7 +219,7 @@ export const CuratorPromptSection: React.FC<CuratorPromptSectionProps> = ({
                     setActivePresetIdx((prev) => (prev + 1) % PROMPT_PRESETS.length);
                     setDismissedToast(true);
                   }}
-                  className="inline-flex items-center gap-1 text-[#6e6e73] hover:text-[#1d1d1f] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[#6e6e73] hover:text-[#1c4238] font-semibold cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" /> Undo
                 </button>

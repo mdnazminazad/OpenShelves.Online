@@ -83,7 +83,7 @@ function HomePage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#f5f5f7] text-[#1d1d1f] overflow-x-clip">
+    <div className="relative min-h-screen bg-[#f5f5f7] text-[#1c4238] overflow-x-clip">
       {/* Floating Frosted-Glass Pill Navbar */}
       <Navbar
         onOpenOnboarding={() => handleOpenOnboarding()}
@@ -92,7 +92,7 @@ function HomePage() {
 
       {/* Hero: covers swirl around the headline, then gather into a ring */}
       {visuals.ready && contentReady ? (
-        <CoverSwirl key={visuals.version} cards={visuals.cards} labels={visuals.labels} quick={visuals.preview}>
+        <CoverSwirl key={visuals.version} cards={visuals.cards} labels={visuals.labels} shelves={visuals.shelves} labelLinks={visuals.labelLinks} coverLinks={visuals.coverLinks} quick={visuals.preview}>
           <HeroSection onStartSubscription={() => handleOpenOnboarding()} />
         </CoverSwirl>
       ) : (

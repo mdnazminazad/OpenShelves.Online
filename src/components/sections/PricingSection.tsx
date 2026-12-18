@@ -56,12 +56,12 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
   return (
     <section
       id="pricing"
-      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1d1d1f]/10"
+      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto">
         {/* Centered Giant Editorial Header */}
         <div className="text-center max-w-4xl mx-auto mb-12 space-y-5">
-          <h2 className="premotio-h1 text-[#1d1d1f]">
+          <h2 className="premotio-h1 text-[#1c4238]">
             <ScrollWords text={t('title')} />
           </h2>
           <p className="text-base text-[#6e6e73] font-medium max-w-xl mx-auto">
@@ -69,14 +69,14 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
           </p>
 
           {/* Monthly vs Annual Pill Switch */}
-          <div className="pt-4 inline-flex items-center p-1 rounded-full bg-white border border-[#1d1d1f]/12 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <div className="pt-4 inline-flex items-center p-1 rounded-full bg-white border border-[#1c4238]/12 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
             <button
               type="button"
               onClick={() => setBillingCycle('monthly')}
               className={`h-9 px-5 rounded-full text-[13px] font-medium transition-all cursor-pointer ${
                 billingCycle === 'monthly'
-                  ? 'bg-[#1d1d1f] text-white'
-                  : 'text-[#6e6e73] hover:text-[#1d1d1f]'
+                  ? 'bg-[#1c4238] text-white'
+                  : 'text-[#6e6e73] hover:text-[#1c4238]'
               }`}
             >
               Monthly
@@ -86,16 +86,16 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
               onClick={() => setBillingCycle('annual')}
               className={`h-9 px-5 rounded-full text-[13px] font-medium transition-all inline-flex items-center gap-2 cursor-pointer ${
                 billingCycle === 'annual'
-                  ? 'bg-[#1d1d1f] text-white'
-                  : 'text-[#6e6e73] hover:text-[#1d1d1f]'
+                  ? 'bg-[#1c4238] text-white'
+                  : 'text-[#6e6e73] hover:text-[#1c4238]'
               }`}
             >
               <span>Yearly</span>
               <span
                 className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${
                   billingCycle === 'annual'
-                    ? 'bg-white text-[#1d1d1f]'
-                    : 'bg-[#1d1d1f] text-white'
+                    ? 'bg-white text-[#1c4238]'
+                    : 'bg-[#1c4238] text-white'
                 }`}
               >
                 -15%
@@ -116,8 +116,8 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                 key={plan.id}
                 className={`rounded-[20px] bg-white p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 ${
                   plan.isPopular
-                    ? 'border border-[#1d1d1f] shadow-[0_18px_40px_rgba(29,29,31,0.08)]'
-                    : 'border border-[#1d1d1f]/10 hover:border-[#1d1d1f]/30'
+                    ? 'border border-[#1c4238] shadow-[0_18px_40px_rgba(28,66,56,0.08)]'
+                    : 'border border-[#1c4238]/10 hover:border-[#1c4238]/30'
                 }`}
               >
                 <div>
@@ -145,7 +145,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                   </div>
 
                   <div className="flex items-center justify-between mb-6">
-                    <span className="text-sm font-semibold text-[#1d1d1f]">{plan.name}</span>
+                    <span className="text-sm font-semibold text-[#1c4238]">{plan.name}</span>
                     <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-[#f0f0f2] text-[#6e6e73]">
                       {plan.bookCount} {plan.bookCount === 1 ? 'book' : 'books'}/mo
                     </span>
@@ -153,7 +153,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
 
                   {/* Giant Tabular Price */}
                   <div className="flex items-baseline gap-2 mb-3">
-                    <span className="text-[4rem] sm:text-[4.5rem] font-medium leading-none tracking-[-0.03em] text-[#1d1d1f] tabular-nums">
+                    <span className="text-[4rem] sm:text-[4.5rem] font-medium leading-none tracking-[-0.03em] text-[#1c4238] tabular-nums">
                       ${displayPrice}
                     </span>
                     <span className="text-sm text-[#6e6e73] font-medium">/ month</span>
@@ -167,16 +167,16 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
                     <p className="text-xs text-[#6e6e73] mb-6">{plan.shippingInfo}</p>
                   )}
 
-                  <h3 className="premotio-h2 text-[#1d1d1f] mb-6">{claim}</h3>
+                  <h3 className="premotio-h2 text-[#1c4238] mb-6">{claim}</h3>
 
                   {/* 44px Hairline-Separated Feature Rows */}
                   <ul className="mb-8">
                     {plan.features.map((feature, i) => (
                       <li
                         key={i}
-                        className="min-h-[44px] py-2.5 border-t border-[#1d1d1f]/10 flex items-center gap-3 text-sm text-[#1d1d1f]/85 font-medium"
+                        className="min-h-[44px] py-2.5 border-t border-[#1c4238]/10 flex items-center gap-3 text-sm text-[#1c4238]/85 font-medium"
                       >
-                        <Check className="w-4 h-4 text-[#1d1d1f] shrink-0" />
+                        <Check className="w-4 h-4 text-[#1c4238] shrink-0" />
                         <span>{feature}</span>
                       </li>
                     ))}
@@ -199,7 +199,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onSelectPlan }) 
 
         <p className="text-center text-xs text-[#6e6e73] mt-8">
           100% Happiness Guarantee — swap any already-read title within 14 days ·{' '}
-          <a href="#faq" className="underline text-[#1d1d1f]">
+          <a href="#faq" className="underline text-[#1c4238]">
             Read FAQ
           </a>
         </p>

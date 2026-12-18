@@ -19,9 +19,9 @@ async function get<T>(path: string, query: Record<string, string | number | unde
   return (await res.json()) as T;
 }
 
-export const fetchBooks = (query: { q?: string; category?: string; tag?: string; author?: string; sort?: string; page?: number; pageSize?: number }) =>
+export const fetchBooks = (query: { q?: string; category?: string; tag?: string; author?: string; sort?: string; page?: number; pageSize?: number; format?: string; level?: string; language?: string; minPages?: number; maxPages?: number }) =>
   get<Listing>('/books', query);
 export const fetchBook = (slug: string) => get<{ book: PublicBook; related: PublicBook[] }>(`/books/${encodeURIComponent(slug)}`);
 export const fetchFeatured = () => get<{ items: PublicBook[] }>('/featured');
-export const fetchCategories = () => get<{ items: Array<Facet & { description: string | null }> }>('/categories');
+export const fetchCategories = () => get<{ items: Array<Facet & { description: string | null; parent?: { name: string; slug: string } | null }> }>('/categories');
 export const fetchTags = () => get<{ items: Facet[] }>('/tags');

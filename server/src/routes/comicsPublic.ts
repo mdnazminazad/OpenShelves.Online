@@ -13,6 +13,7 @@ import { likeEscape, slugify } from '../lib/slug.js';
 import { applyWatermark } from '../lib/watermark.js';
 import { can } from '../rbac.js';
 import { storage } from '../storage/index.js';
+import { recordSearch, recordView } from '../lib/analytics.js';
 
 const { comics, comicSeries, creators, comicCredits, comicTags, comicPages, comicReads, readerProgress, readerBookmarks, tags } = schema;
 
@@ -32,7 +33,10 @@ const listQuery = pageSchema.extend({
   genre: z.string().regex(slugRe).optional(),
   tag: z.string().regex(slugRe).optional(),
   direction: z.enum(['ltr', 'rtl']).optional(),
-  sort: z.enum(['newest', 'title', 'popular', 'issue']).default('newest'),
+  language: z.string().trim().max(40).optional(),
+  minPages: z.coerce.number().int().min(0).max(100000).optional(),
+  maxPages: z.coerce.number().int().min(0).max(100000).optional(),
+  sort: z.enum(['newest', 'title', 'popular', 'issue', 'relevance']).default('newest'),
 });
 
 /** a signed-in staff member who may see comics that are not published (to preview them) */
@@ -146,6 +150,9 @@ export async function comicPublicRoutes(app: FastifyInstance) {
       context = { type: 'publisher', name: q.publisher, slug: slugify(q.publisher), description: null };
     }
     if (q.direction) conds.push(eq(comics.readingDirection, q.direction));
+    if (q.language) conds.push(eq(comics.language, q.language));
+    if (q.minPages !== undefined) conds.push(sql`${comics.pageCount} >= ${q.minPages}`);
+    if (q.maxPages !== undefined) conds.push(sql`${comics.pageCount} <= ${q.maxPages}`);
     if (q.q) {
       const p = `%${likeEscape(q.q)}%`;
       conds.push(
@@ -159,9 +166,10 @@ export async function comicPublicRoutes(app: FastifyInstance) {
     }
     const where = and(...conds);
     const [{ total = 0 } = {}] = await db.select({ total: sql<number>`count(*)`.mapWith(Number) }).from(comics).where(where);
-    const order = q.sort === 'title' ? [asc(comics.title)] : q.sort === 'popular' ? [desc(comics.viewCount), asc(comics.title)] : q.sort === 'issue' ? [asc(comics.seriesId), asc(comics.issueSort), asc(comics.title)] : [desc(comics.createdAt), asc(comics.id)];
+    const order = q.sort === 'relevance' && q.q ? [desc(sql`(${comics.title} LIKE ${`${likeEscape(q.q)}%`})`), desc(sql`(${comics.title} LIKE ${`%${likeEscape(q.q)}%`})`), desc(comics.viewCount), asc(comics.id)] : q.sort === 'title' ? [asc(comics.title)] : q.sort === 'popular' ? [desc(comics.viewCount), asc(comics.title)] : q.sort === 'issue' ? [asc(comics.seriesId), asc(comics.issueSort), asc(comics.title)] : [desc(comics.createdAt), asc(comics.id)];
     const rows = await db.select({ id: comics.id }).from(comics).where(where).orderBy(...order).limit(q.pageSize).offset((q.page - 1) * q.pageSize);
     const items = (await loadComics(rows.map((r) => r.id))).map(cardOf);
+    if (q.q && q.page === 1) await recordSearch('comics', req.ip, q.q, total);
     const featured = q.page === 1 && !context && !q.q ? (await loadComics((await db.select({ id: comics.id }).from(comics).where(and(publicComicWhere(), eq(comics.featured, true))).orderBy(desc(comics.updatedAt)).limit(6)).map((r) => r.id))).map(cardOf) : [];
     return { items, total, page: q.page, pageSize: q.pageSize, context, featured };
   });
@@ -180,7 +188,9 @@ export async function comicPublicRoutes(app: FastifyInstance) {
         .orderBy(asc(creators.name));
     const publishers = await db.select({ name: comics.publisher, count: sql<number>`count(*)`.mapWith(Number) }).from(comics).where(and(where, sql`${comics.publisher} is not null`)).groupBy(comics.publisher).orderBy(asc(comics.publisher));
     const genres = await db.select({ name: comics.genre, count: sql<number>`count(*)`.mapWith(Number) }).from(comics).where(and(where, sql`${comics.genre} is not null`)).groupBy(comics.genre).orderBy(asc(comics.genre));
+    const languages = await db.select({ name: comics.language }).from(comics).where(where).groupBy(comics.language).orderBy(asc(comics.language));
     return {
+      languages: languages.map((l) => l.name),
       series,
       writers: await people(['writer']),
       artists: await people(ARTIST_ROLES),
@@ -224,7 +234,10 @@ export async function comicPublicRoutes(app: FastifyInstance) {
     if (!comic || (!staff && (comic.deletedAt || comic.status !== 'published' || comic.access === 'private'))) return reply.code(404).send({ error: 'not_found', message: 'Comic not found.' });
     const [d] = await loadComics([comic.id]);
     if (!d) return reply.code(404).send({ error: 'not_found', message: 'Comic not found.' });
-    if (!staff && countView(req.ip, comic.id)) await db.update(comics).set({ viewCount: sql`${comics.viewCount} + 1` }).where(eq(comics.id, comic.id));
+    if (!staff && countView(req.ip, comic.id)) {
+      await db.update(comics).set({ viewCount: sql`${comics.viewCount} + 1` }).where(eq(comics.id, comic.id));
+      await recordView('comic', comic.id);
+    }
 
     let siblings: { previous: ReturnType<typeof cardOf> | null; next: ReturnType<typeof cardOf> | null } = { previous: null, next: null };
     if (comic.seriesId) {

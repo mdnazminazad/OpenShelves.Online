@@ -12,7 +12,7 @@ import {
   type BookFormat,
   type BookLink,
   type BookStatus,
-  type Category,
+  categoryLabel, type Category,
   type Confidence,
   type Detected,
   type DocumentItem,
@@ -557,7 +557,7 @@ export function BookFormPage({ id }: { id?: string }) {
                   <option value="">No category</option>
                   {categories.data?.items.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {categoryLabel(c, categories.data!.items)}
                     </option>
                   ))}
                 </SelectInput>

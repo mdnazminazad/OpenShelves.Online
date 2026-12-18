@@ -37,12 +37,12 @@ export const FAQSection: React.FC = () => {
   return (
     <section
       id="faq"
-      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1d1d1f]/10"
+      className="relative py-24 lg:py-32 px-4 sm:px-8 lg:px-16 bg-[#f5f5f7] border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12">
         <div className="lg:col-span-4 space-y-5">
           <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">{tx('eyebrow')}</span>
-          <h2 className="premotio-h2 text-[#1d1d1f]"><ScrollWords text={tx('title')} /></h2>
+          <h2 className="premotio-h2 text-[#1c4238]"><ScrollWords text={tx('title')} /></h2>
           <p className="text-sm text-[#6e6e73] leading-relaxed">
             {tx('subtitle')}
           </p>
@@ -83,21 +83,21 @@ export const FAQSection: React.FC = () => {
           )}
         </div>
 
-        <div className="lg:col-span-8 border-b border-[#1d1d1f]/10">
+        <div className="lg:col-span-8 border-b border-[#1c4238]/10">
           {faqItems.map((faq) => {
             const isOpen = openId === faq.id;
 
             return (
-              <div key={faq.id} className="border-t border-[#1d1d1f]/10">
+              <div key={faq.id} className="border-t border-[#1c4238]/10">
                 <button
                   type="button"
                   onClick={() => toggleFAQ(faq.id)}
-                  className="w-full py-6 text-left flex items-center justify-between gap-4 font-heading font-medium text-lg sm:text-xl text-[#1d1d1f] hover:text-[#6e6e73] transition-colors cursor-pointer"
+                  className="w-full py-6 text-left flex items-center justify-between gap-4 font-heading font-medium text-lg sm:text-xl text-[#1c4238] hover:text-[#6e6e73] transition-colors cursor-pointer"
                 >
                   <span>{faq.question}</span>
                   <ChevronDown
                     className={`w-5 h-5 text-[#6e6e73] transition-transform duration-300 shrink-0 ${
-                      isOpen ? 'rotate-180 text-[#1d1d1f]' : ''
+                      isOpen ? 'rotate-180 text-[#1c4238]' : ''
                     }`}
                   />
                 </button>

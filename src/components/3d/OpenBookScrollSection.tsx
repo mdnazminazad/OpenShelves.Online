@@ -22,8 +22,8 @@ const BOX_SWATCHES = [
   {
     id: 'obsidian',
     label: 'Obsidian',
-    bgClass: 'bg-[#1d1d1f]',
-    swatchStyle: { background: '#1d1d1f' },
+    bgClass: 'bg-[#1c4238]',
+    swatchStyle: { background: '#1c4238' },
     textClass: 'text-white',
   },
   {
@@ -31,13 +31,13 @@ const BOX_SWATCHES = [
     label: 'Warm Linen',
     bgClass: 'bg-[#ebe6dc]',
     swatchStyle: { background: '#ebe6dc' },
-    textClass: 'text-[#1d1d1f]',
+    textClass: 'text-[#1c4238]',
   },
   {
     id: 'violet',
     label: 'Twilight',
-    bgClass: 'bg-gradient-to-br from-[#2d1e4f] via-[#4a327c] to-[#1d1d1f]',
-    swatchStyle: { background: 'linear-gradient(135deg, #6d28d9, #1d1d1f)' },
+    bgClass: 'bg-gradient-to-br from-[#2d1e4f] via-[#4a327c] to-[#1c4238]',
+    swatchStyle: { background: 'linear-gradient(135deg, #6d28d9, #1c4238)' },
     textClass: 'text-white',
   },
   {
@@ -92,15 +92,15 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
   return (
     <section
       id="how-it-works"
-      className="relative w-full bg-[#f5f5f7] py-24 lg:py-32 px-4 sm:px-8 lg:px-16 border-t border-[#1d1d1f]/10"
+      className="relative w-full bg-[#f5f5f7] py-24 lg:py-32 px-4 sm:px-8 lg:px-16 border-t border-[#1c4238]/10"
     >
       <div className="max-w-[90rem] mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-start">
-          {/* Left Sticky Interactive Preview Frame (#1d1d1f) */}
+          {/* Left Sticky Interactive Preview Frame (#1c4238) */}
           <div className="lg:col-span-6 lg:sticky lg:top-24">
             <div
               data-fan-panel
-              className="rounded-[20px] bg-[#1d1d1f] text-[#f5f5f7] p-6 sm:p-8 min-h-[470px] flex flex-col justify-between shadow-[0_24px_60px_rgba(29,29,31,0.18)] border border-white/10 overflow-hidden"
+              className="rounded-[20px] bg-[#1c4238] text-[#f5f5f7] p-6 sm:p-8 min-h-[470px] flex flex-col justify-between shadow-[0_24px_60px_rgba(28,66,56,0.18)] border border-white/10 overflow-hidden"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <span className="text-xs font-medium text-[#98989d] uppercase tracking-wider">
@@ -134,7 +134,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                               onClick={() => toggleQuizGenre(genre)}
                               className={`h-10 px-4 rounded-full text-sm font-medium transition-all flex items-center gap-2 cursor-pointer ${
                                 active
-                                  ? 'bg-white text-[#1d1d1f]'
+                                  ? 'bg-white text-[#1c4238]'
                                   : 'bg-white/8 text-white/75 border border-white/15 hover:bg-white/15'
                               }`}
                             >
@@ -211,7 +211,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                                 title={swatch.label}
                                 className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
                                   selected
-                                    ? 'ring-2 ring-white ring-offset-2 ring-offset-[#1d1d1f] scale-110'
+                                    ? 'ring-2 ring-white ring-offset-2 ring-offset-[#1c4238] scale-110'
                                     : 'opacity-80 hover:opacity-100'
                                 }`}
                               />
@@ -233,7 +233,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                       <div className="rounded-[16px] bg-white/8 border border-white/12 p-5 space-y-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-[10px] bg-white text-[#1d1d1f] flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-[10px] bg-white text-[#1c4238] flex items-center justify-center">
                               <Package className="w-5 h-5" />
                             </div>
                             <div>
@@ -241,7 +241,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                               <p className="text-xs text-[#98989d]">DHL Express · TRK-984029104</p>
                             </div>
                           </div>
-                          <span className="text-xs px-3 py-1 rounded-full bg-white text-[#1d1d1f] font-medium">
+                          <span className="text-xs px-3 py-1 rounded-full bg-white text-[#1c4238] font-medium">
                             In transit
                           </span>
                         </div>
@@ -291,7 +291,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                       >
                         <img src={book.coverImage} alt="" className="w-full h-full object-cover" draggable={false} />
                         {picked && (
-                          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#1d1d1f] text-white flex items-center justify-center">
+                          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#1c4238] text-white flex items-center justify-center">
                             <Check className="w-2.5 h-2.5" />
                           </span>
                         )}
@@ -327,7 +327,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
               <span className="text-xs font-medium text-[#6e6e73] uppercase tracking-wider">
                 {t('eyebrow')}
               </span>
-              <h2 className="premotio-h2 text-[#1d1d1f] mt-2">
+              <h2 className="premotio-h2 text-[#1c4238] mt-2">
                 {t('title')}
               </h2>
             </div>
@@ -345,22 +345,22 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                   onClick={() => setActiveStep(idx)}
                   className={`w-full text-left rounded-[16px] p-5 sm:p-6 border transition-all duration-300 cursor-pointer ${idx < STEPS.length - 1 ? 'lg:mb-[16vh]' : 'lg:mb-[30vh]'} ${
                     isActive
-                      ? 'bg-white border-[#1d1d1f] shadow-[0_8px_24px_rgba(29,29,31,0.06)]'
-                      : 'bg-transparent border-[#1d1d1f]/10 hover:bg-white/70 hover:border-[#1d1d1f]/25'
+                      ? 'bg-white border-[#1c4238] shadow-[0_8px_24px_rgba(28,66,56,0.06)]'
+                      : 'bg-transparent border-[#1c4238]/10 hover:bg-white/70 hover:border-[#1c4238]/25'
                   }`}
                 >
                   <div className="flex items-start gap-4">
                     <span
                       className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums border transition-colors ${
                         isActive
-                          ? 'bg-[#1d1d1f] text-white border-[#1d1d1f]'
-                          : 'bg-white text-[#6e6e73] border-[#1d1d1f]/15'
+                          ? 'bg-[#1c4238] text-white border-[#1c4238]'
+                          : 'bg-white text-[#6e6e73] border-[#1c4238]/15'
                       }`}
                     >
                       {step.num}
                     </span>
                     <div className="space-y-1.5 flex-1">
-                      <h3 className="premotio-h3 text-[#1d1d1f]">{step.title}</h3>
+                      <h3 className="premotio-h3 text-[#1c4238]">{step.title}</h3>
                       <p className="text-sm text-[#6e6e73] leading-relaxed">{step.description}</p>
                       {step.num === '03' && isActive && (
                         <div className="flex items-center gap-2 pt-2">
@@ -373,7 +373,7 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
                               }}
                               style={swatch.swatchStyle}
                               className={`w-5 h-5 rounded-full inline-block cursor-pointer border border-black/15 ${
-                                activeSwatch.id === swatch.id ? 'ring-2 ring-[#1d1d1f] ring-offset-2' : ''
+                                activeSwatch.id === swatch.id ? 'ring-2 ring-[#1c4238] ring-offset-2' : ''
                               }`}
                               title={swatch.label}
                             />
@@ -389,13 +389,13 @@ export const OpenBookScrollSection: React.FC<OpenBookScrollSectionProps> = ({
         </div>
 
         {/* Editorial Split Statement Row (Premotio Section 7) */}
-        <div className="mt-24 pt-12 border-t border-[#1d1d1f]/10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <h2 className="premotio-h2 text-[#1d1d1f] max-w-lg flex items-start gap-3">
+        <div className="mt-24 pt-12 border-t border-[#1c4238]/10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <h2 className="premotio-h2 text-[#1c4238] max-w-lg flex items-start gap-3">
             <ArrowRight className="w-7 h-7 sm:w-9 sm:h-9 shrink-0 mt-1" />
             <span>Start from curated picks</span>
           </h2>
           <p className="premotio-h2 text-[#6e6e73] md:text-right max-w-lg">
-            then make the shelf unmistakably <span className="text-[#1d1d1f]">(yours)</span>
+            then make the shelf unmistakably <span className="text-[#1c4238]">(yours)</span>
           </p>
         </div>
       </div>

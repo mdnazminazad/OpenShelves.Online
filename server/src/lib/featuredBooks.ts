@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '../db/client.js';
 import { loadBooks, publicWhere, toPublic } from './books.js';
+import { inCategory } from './categories.js';
 import type { HomepageContent } from './homepage.js';
 
 const { books, categories } = schema;
@@ -26,7 +27,7 @@ export async function resolveFeaturedBooks(featured: HomepageContent['featured']
       if (!cfg.categorySlug) return [];
       const [c] = await db.select({ id: categories.id }).from(categories).where(eq(categories.slug, cfg.categorySlug)).limit(1);
       if (!c) return [];
-      base.push(eq(books.categoryId, c.id));
+      base.push(inCategory(c.id));
     }
     if (cfg.mode === 'featured') base.push(eq(books.featured, true));
     const order = {

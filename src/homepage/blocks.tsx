@@ -9,9 +9,9 @@ import type { Banner, PromoCard, Tone } from './types';
    They use the same type, colours and spacing as the rest of the page. */
 
 const TONES: Record<Tone, { panel: string; text: string; muted: string; button: string }> = {
-  dark: { panel: 'bg-[#1d1d1f]', text: 'text-white', muted: 'text-white/70', button: 'bg-white text-[#1d1d1f] hover:bg-[#f5f5f7]' },
-  light: { panel: 'bg-white border border-[#1d1d1f]/10', text: 'text-[#1d1d1f]', muted: 'text-[#6e6e73]', button: 'bg-[#1d1d1f] text-white hover:bg-black' },
-  accent: { panel: 'bg-[#ff6b5d]', text: 'text-[#1d1d1f]', muted: 'text-[#1d1d1f]/75', button: 'bg-[#1d1d1f] text-white hover:bg-black' },
+  dark: { panel: 'bg-[#1c4238]', text: 'text-white', muted: 'text-white/70', button: 'bg-white text-[#1c4238] hover:bg-[#f5f5f7]' },
+  light: { panel: 'bg-white border border-[#1c4238]/10', text: 'text-[#1c4238]', muted: 'text-[#6e6e73]', button: 'bg-[#1c4238] text-white hover:bg-[#12302a]' },
+  accent: { panel: 'bg-[#ff6b5d]', text: 'text-[#1c4238]', muted: 'text-[#1c4238]/75', button: 'bg-[#1c4238] text-white hover:bg-[#12302a]' },
 };
 
 const BUTTON = 'inline-flex items-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a58ca]';
@@ -121,11 +121,11 @@ export function PromoCardsSection() {
   const cards = content.promos.filter((c) => c.enabled && (c.title || c.text));
   if (cards.length === 0) return null;
   return (
-    <section id="offers" className="relative border-t border-[#1d1d1f]/10 bg-[#f5f5f7] px-4 py-20 sm:px-8 lg:px-16 lg:py-28">
+    <section id="offers" className="relative border-t border-[#1c4238]/10 bg-[#f5f5f7] px-4 py-20 sm:px-8 lg:px-16 lg:py-28">
       <div className="mx-auto max-w-[90rem]">
         <div className="mb-10 max-w-2xl">
           {t('eyebrow') && <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">{t('eyebrow')}</span>}
-          {t('title') && <h2 className="premotio-h2 mt-2 text-[#1d1d1f]">{t('title')}</h2>}
+          {t('title') && <h2 className="premotio-h2 mt-2 text-[#1c4238]">{t('title')}</h2>}
           {t('subtitle') && <p className="mt-3 text-base text-[#6e6e73]">{t('subtitle')}</p>}
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -145,12 +145,12 @@ export function FeaturedBooksSection() {
   if (featuredBooks.length === 0) return null;
   const href = safeHref(t('buttonUrl'), '/library');
   return (
-    <section id="featured" className="relative border-t border-[#1d1d1f]/10 bg-[#f5f5f7] px-4 py-20 sm:px-8 lg:px-16 lg:py-28">
+    <section id="featured" className="relative border-t border-[#1c4238]/10 bg-[#f5f5f7] px-4 py-20 sm:px-8 lg:px-16 lg:py-28">
       <div className="mx-auto max-w-[90rem]">
         <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             {t('eyebrow') && <span className="text-xs font-medium uppercase tracking-wider text-[#6e6e73]">{t('eyebrow')}</span>}
-            <h2 className="premotio-h2 mt-2 text-[#1d1d1f]">{t('title')}</h2>
+            <h2 className="premotio-h2 mt-2 text-[#1c4238]">{t('title')}</h2>
           </div>
           {t('subtitle') && <p className="max-w-sm text-sm text-[#6e6e73]">{t('subtitle')}</p>}
         </div>
@@ -160,9 +160,9 @@ export function FeaturedBooksSection() {
               <a href={`/books/${b.slug}`} className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0a58ca]">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-[#e9e6dd] shadow-[0_14px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 group-hover:-translate-y-1">
                   {b.thumbUrl || b.coverUrl ? <img src={assetUrl(b.thumbUrl ?? b.coverUrl)!} alt={`Cover of ${b.title}`} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center p-3 text-center text-sm font-semibold">{b.title}</div>}
-                  {b.status === 'coming_soon' && <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1d1d1f] px-2.5 py-1 text-[11px] font-medium text-white">Coming soon</span>}
+                  {b.status === 'coming_soon' && <span className="absolute left-2.5 top-2.5 rounded-full bg-[#1c4238] px-2.5 py-1 text-[11px] font-medium text-white">Coming soon</span>}
                 </div>
-                <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-[#1d1d1f]">{b.title}</h3>
+                <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-tight text-[#1c4238]">{b.title}</h3>
                 <p className="mt-0.5 text-[13px] text-[#6e6e73]">{b.authors.map((a) => a.name).join(', ')}</p>
               </a>
             </li>
@@ -170,7 +170,7 @@ export function FeaturedBooksSection() {
         </ul>
         {t('buttonLabel') && (
           <div className="mt-10">
-            <a href={href} className={`${BUTTON} bg-[#1d1d1f] text-white hover:bg-black`}>
+            <a href={href} className={`${BUTTON} bg-[#1c4238] text-white hover:bg-[#12302a]`}>
               {t('buttonLabel')}
             </a>
           </div>
@@ -185,11 +185,11 @@ export function PreviewBar() {
   const { preview } = useHomepage();
   if (preview !== 'tab') return null;
   return (
-    <div role="status" className="fixed inset-x-0 bottom-0 z-[100] flex flex-wrap items-center justify-between gap-3 bg-[#1d1d1f] px-5 py-3 text-sm text-white">
+    <div role="status" className="fixed inset-x-0 bottom-0 z-[100] flex flex-wrap items-center justify-between gap-3 bg-[#1c4238] px-5 py-3 text-sm text-white">
       <span>
         <strong>Preview.</strong> This is the homepage with your unpublished changes, as visitors will see it once published. Nothing here is live.
       </span>
-      <a href="/admin/homepage" className="rounded-full bg-white px-4 py-1.5 font-medium text-[#1d1d1f]">
+      <a href="/admin/homepage" className="rounded-full bg-white px-4 py-1.5 font-medium text-[#1c4238]">
         Back to the editor
       </a>
     </div>
