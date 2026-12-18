@@ -34,7 +34,8 @@ export function DeleteAll({ noun, path, scope, toTrash = true, onDone }: { noun:
       setProblem('');
       onDone();
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : `Could not delete the ${plural}.`, 'error');
+      const stale = err instanceof ApiError && (err.status === 404 || err.code === 'not_found');
+      toast(stale ? 'The server has not been updated with Delete all yet. Upload the new server files in cPanel, then try again.' : err instanceof ApiError ? err.message : `Could not delete the ${plural}.`, 'error');
     } finally {
       setBusy(false);
     }

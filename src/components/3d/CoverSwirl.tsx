@@ -222,7 +222,6 @@ export const CoverSwirl: React.FC<{
   const fstep = steps <= 6 ? 1.4 : Math.max(0.9, 7 / (steps - 1)); // screens of scrolling per stop
   const stopsRef = useRef({ steps, fstep, shelves, coverLinks });
   stopsRef.current = { steps, fstep, shelves, coverLinks };
-  const emptyRef = useRef<HTMLParagraphElement>(null);
   const wordsRef = useRef<HTMLUListElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -814,11 +813,14 @@ export const CoverSwirl: React.FC<{
           if (li > 0.5) stop = ei > 0.5 ? fa + 1 : fa; // changes picture mid-flight
         }
         const shelf = stop >= 0 ? stops.shelves?.[stop] : null;
-        const src = shelf?.length ? shelf[i % shelf.length] : undefined;
-        if (!shelf) c.material.uniforms.uMap.value = c.own;
+        // a category with only a few books shows them on every fourth cover; the rest keep their own mixed covers
+        const few = !!shelf && shelf.length < 6;
+        const mine = !!shelf?.length && (!few || i % 4 === 0);
+        const src = mine ? shelf![(few ? Math.floor(i / 4) : i) % shelf!.length] : undefined;
+        if (!mine) c.material.uniforms.uMap.value = c.own;
         else if (src && textures.get(src.src)?.image) c.material.uniforms.uMap.value = textures.get(src.src); // only once it has arrived
-        c.href = shelf ? src?.href : stops.coverLinks?.[s.src];
-        c.vis += ((shelf && !shelf.length ? 0 : 1) - c.vis) * ease(6);
+        c.href = mine ? src?.href : stops.coverLinks?.[s.src];
+        c.vis += (1 - c.vis) * ease(6);
 
         // ring → wall, staggered, arcing toward the camera on the way
         ringPose(i, poseR);
@@ -924,11 +926,6 @@ export const CoverSwirl: React.FC<{
         const show = clamp((f - (stops.steps - 1.5)) / 0.35);
         stackTextRef.current.style.opacity = show.toFixed(3);
         stackTextRef.current.style.transform = `translate3d(${((1 - show) * 60).toFixed(1)}px, 0, 0)`;
-      }
-
-      if (emptyRef.current) {
-        const none = leave > 0.6 && stops.shelves?.[activeForm]?.length === 0;
-        emptyRef.current.style.opacity = none ? '1' : '0';
       }
 
       if (overlayRef.current) {
@@ -1038,15 +1035,6 @@ export const CoverSwirl: React.FC<{
             ))}
           </ul>
         </div>
-
-        {/* a category with no books yet says so where its covers would be */}
-        <p
-          ref={emptyRef}
-          className="pointer-events-none absolute inset-x-0 bottom-[22%] text-center text-[15px] font-semibold text-[#6e6e73] transition-opacity duration-500 md:bottom-auto md:left-1/2 md:top-1/2"
-          style={{ opacity: 0 }}
-        >
-          New books coming soon
-        </p>
 
         {/* the last formation gets a line of its own, inverted over the pile of covers */}
         <div

@@ -105,7 +105,8 @@ export function loadShelfCovers(categories: HomeCategory[]): Promise<Array<Shelf
   return Promise.all(
     categories.map(async (c) => {
       const isComics = c.slug === 'comics';
-      if (!c.books && !isComics) return [];
+      // a category with nothing in it has no shelf of its own: its name still shows, and the swirl keeps its usual covers
+      if (!c.books && !isComics) return null;
       const ctrl = new AbortController();
       const timer = window.setTimeout(() => ctrl.abort(), 8000);
       const [books, comics] = await Promise.all([
@@ -115,7 +116,8 @@ export function loadShelfCovers(categories: HomeCategory[]): Promise<Array<Shelf
       window.clearTimeout(timer);
       if (!books || !comics) return null;
       const items = (list: ShelfAnswer[], base: string) => list.flatMap((x) => (x.coverUrl ? [{ src: `${API_ORIGIN}${x.coverUrl}`, href: `/${base}/${x.slug}` }] : []));
-      return [...items(comics.items, 'comics'), ...items(books.items, 'books')];
+      const covers = [...items(comics.items, 'comics'), ...items(books.items, 'books')];
+      return covers.length ? covers : null; // nothing with a cover to swirl: the usual covers stay
     }),
   );
 }
@@ -123,20 +125,27 @@ export function loadShelfCovers(categories: HomeCategory[]): Promise<Array<Shelf
 const DEMO_COVER = /^\/covers\/(?:book|poster)_\d+\.svg$/;
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
+/** with at least this many uploaded covers, every demo picture is swapped; with fewer, the demo mix stays and each book appears once */
+export const FULL_SWAP_AT = 8;
+
 /**
  * Swaps the built-in demo pictures (book and poster artwork) for uploaded covers, and leaves everything else as the admin
- * designed it: pictures they uploaded themselves, icons and emoji cards, and every card's size, speed, path and position. The
- * covers are dealt out with a stride, so neighbours in the swirl are rarely the same book. A cover is portrait, so a demo card
- * with a square or wide shape becomes a portrait one of the same size.
+ * designed it: pictures they uploaded themselves, icons and emoji cards, and every card's size, speed, path and position. With a
+ * good number of covers they are dealt out with a stride, so neighbours in the swirl are rarely the same book. With only a few,
+ * each one takes a single card, spread across the scene, and the demo covers swirl around them, so one book never fills the
+ * whole scene. A cover is portrait, so a demo card with a square or wide shape becomes a portrait one of the same size.
  */
 export function withUploadedCovers(cards: HeroCardConfig[], covers: string[]): HeroCardConfig[] {
   if (!covers.length) return cards;
+  const swap = (c: HeroCardConfig, image: string): HeroCardConfig => ({ ...c, image, shape: c.shape === 'tall' ? 'tall' : 'portrait' });
+  const isDemo = (c: HeroCardConfig) => !c.glyph && DEMO_COVER.test(c.image);
+  if (covers.length < FULL_SWAP_AT) {
+    const demo = cards.flatMap((c, i) => (isDemo(c) ? [i] : []));
+    const slot = new Map(covers.slice(0, demo.length).map((src, j) => [demo[Math.floor(((j + 0.5) * demo.length) / Math.min(covers.length, demo.length))]!, src] as const));
+    return cards.map((c, i) => (slot.has(i) ? swap(c, slot.get(i)!) : c));
+  }
   let step = 3;
   while (covers.length > 1 && gcd(step, covers.length) !== 1) step++;
   let k = 0;
-  return cards.map((c) => {
-    if (c.glyph || !DEMO_COVER.test(c.image)) return c;
-    const image = covers[(k++ * step) % covers.length]!;
-    return { ...c, image, shape: c.shape === 'tall' ? 'tall' : 'portrait' };
-  });
+  return cards.map((c) => (isDemo(c) ? swap(c, covers[(k++ * step) % covers.length]!) : c));
 }

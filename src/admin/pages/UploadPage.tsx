@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { ApiError, api, assetUrl, get, post, uploadFile, type DocumentItem, type DocumentList, type DocumentStatus } from '../api';
+import { useAuth } from '../auth';
+import { DeleteAll } from '../DeleteAll';
 import { Link, navigate, useQueryState } from '../router';
-import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, cx, formatDateTime, useToast } from '../ui';
+import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, cx, formatDateTime, useLoad, useToast } from '../ui';
 import { BatchProgress, useBatch } from '../BatchProgress';
 import { FolderImport } from './FolderImport';
 
@@ -41,6 +43,8 @@ const BUCKETS = [
 /** Upload book PDFs, watch them being read, and open each result for review */
 export function UploadPage() {
   const toast = useToast();
+  const { can } = useAuth();
+  const settings = useLoad(() => get<{ softDelete: boolean }>('/settings').catch(() => ({ softDelete: true })), []);
   const [params, setParams] = useQueryState();
   const bucket = (params.get('bucket') ?? 'all') as (typeof BUCKETS)[number][0];
   const [list, setList] = useState<DocumentList | null>(null);
@@ -173,9 +177,12 @@ export function UploadPage() {
         title="Upload books"
         description="Add one or many PDFs. Each is read in the background: the title, authors, ISBN, language, pages, year, category and a description are filled in for you, and a cover is made. Nothing is published: every book starts as a draft that you review first."
         actions={
-          <Link to="/admin/books" className="text-sm text-[var(--a-jade-ink)] underline">
-            Back to books
-          </Link>
+          <>
+            {can('books:delete') && <DeleteAll noun="book" path="/books/delete-all" scope="library" toTrash={settings.data?.softDelete ?? true} onDone={() => navigate('/admin/books')} />}
+            <Link to="/admin/books" className="text-sm text-[var(--a-jade-ink)] underline">
+              Back to books
+            </Link>
+          </>
         }
       />
       <p className="sr-only" role="status" aria-live="polite">

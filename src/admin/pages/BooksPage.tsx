@@ -147,7 +147,7 @@ export function BooksPage() {
         description={trash ? 'Deleted books. They are hidden from the public site; restore them, or delete them for good.' : 'Search, filter and manage every title in the library.'}
         actions={
           <>
-            {can('books:delete') && list.data && (list.data.total > 0 || params.toString() !== '' ) && <DeleteAll noun="book" path="/books/delete-all" scope={trash ? 'trash' : 'library'} toTrash={soft} onDone={() => (setSelected(new Set()), list.reload())} />}
+            {can('books:delete') && list.data && <DeleteAll noun="book" path="/books/delete-all" scope={trash ? 'trash' : 'library'} toTrash={soft} onDone={() => (setSelected(new Set()), list.reload())} />}
             {can('books:feature') && !trash && (
               <Button variant="secondary" onClick={() => navigate('/admin/featured')}>
                 Featured order

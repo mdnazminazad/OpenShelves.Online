@@ -4,7 +4,8 @@ import { BatchProgress, useBatch } from '../BatchProgress';
 import { readDropped, type DroppedEntry, type PickedFile } from '../folderScan';
 import { useAuth } from '../auth';
 import { UPLOAD_LABEL, fmtBytes, uploadBusy, type ComicList, type UploadRow, type UploadStatus } from '../comicApi';
-import { Link } from '../router';
+import { DeleteAll } from '../DeleteAll';
+import { Link, navigate } from '../router';
 import { PublishAllComics } from './PublishAllComics';
 import { Badge, Button, ConfirmDialog, EmptyState, ErrorNotice, Loading, PageHeader, SelectInput, cx, formatDateTime, useToast } from '../ui';
 
@@ -191,9 +192,12 @@ export function ComicUploadPage() {
         title="Upload comics"
         description="Add one or many comics. Each is read in the background: title, series, issue, credits, publisher, date, genre, language, pages and a cover are filled in where the file says so, and anything it does not say is left blank and marked for review. Nothing is published: every comic starts as a private draft."
         actions={
-          <Link to="/admin/comics" className="text-sm text-[var(--a-jade-ink)] underline">
-            Back to comics
-          </Link>
+          <>
+            {can('comics:delete') && <DeleteAll noun="comic" path="/comics/delete-all" scope="library" onDone={() => navigate('/admin/comics')} />}
+            <Link to="/admin/comics" className="text-sm text-[var(--a-jade-ink)] underline">
+              Back to comics
+            </Link>
+          </>
         }
       />
       <p className="sr-only" role="status" aria-live="polite">

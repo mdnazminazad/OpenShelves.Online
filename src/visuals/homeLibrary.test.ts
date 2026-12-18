@@ -36,9 +36,14 @@ describe('uploaded covers in the opening scene', () => {
     expect(out.some((i) => i.includes('/covers/'))).toBe(false); // nothing of the demo is left
   });
 
-  it('works with a single uploaded book', () => {
-    const out = withUploadedCovers(heroCardsFor(1440), ['https://x.test/only']);
-    expect(out.every((c) => c.image === 'https://x.test/only')).toBe(true);
+  it('keeps the demo mix around a few uploaded books instead of repeating one book everywhere', () => {
+    const cards = heroCardsFor(1440);
+    const out = withUploadedCovers(cards, ['https://x.test/only']);
+    const mine = out.filter((c) => c.image === 'https://x.test/only');
+    expect(mine).toHaveLength(1);
+    expect(out.filter((c) => c.image.includes('/covers/')).length).toBeGreaterThan(5);
+    const three = withUploadedCovers(cards, ['https://x.test/a', 'https://x.test/b', 'https://x.test/c']);
+    expect(new Set(three.filter((c) => c.image.startsWith('https://x.test/')).map((c) => c.image)).size).toBe(3);
   });
 });
 
@@ -71,7 +76,7 @@ describe('uploaded books on the rest of the home page', () => {
 });
 
 describe('covers for each category in the opening scene', () => {
-  it('gives Comics the published comics, and leaves other empty categories empty', async () => {
+  it('gives Comics the published comics, and leaves empty categories to the usual covers', async () => {
     const asked: string[] = [];
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('fetch', async (url: string) => {
@@ -89,7 +94,7 @@ describe('covers for each category in the opening scene', () => {
     expect(out[0]![0]!.href).toBe('/comics/c1');
     expect(out[1]![0]!.src).toContain('/media/book/full');
     expect(out[1]![0]!.href).toBe('/books/b1');
-    expect(out[2]).toEqual([]);
+    expect(out[2]).toBeNull();
     expect(asked).toHaveLength(2); // nothing is asked for the empty category
   });
 });
