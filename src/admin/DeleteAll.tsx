@@ -1,6 +1,31 @@
 import { useState } from 'react';
-import { ApiError, post } from './api';
+import { ApiError, del, get, post } from './api';
 import { Button, ConfirmDialog, TextInput, useToast } from './ui';
+
+/**
+ * Works through the list one page at a time with the single-item routes, for a server that does not have "delete all" yet
+ * (the same result, only slower). Returns how many were removed.
+ */
+async function oneByOne(noun: 'book' | 'comic', base: string, scope: 'library' | 'trash'): Promise<number> {
+  let affected = 0;
+  for (let round = 0; round < 200; round++) {
+    const query = noun === 'book' ? { pageSize: 100, trash: scope === 'trash' ? 'only' : 'none' } : { pageSize: 100, status: scope === 'trash' ? 'trash' : 'all' };
+    const { items } = await get<{ items: Array<{ id: string }> }>(base, query);
+    if (!items.length) break;
+    const ids = items.map((x) => x.id);
+    if (noun === 'book' && scope === 'library') {
+      const res = await post<{ affected: number }>(`${base}/bulk`, { ids, action: 'delete' });
+      affected += res.affected;
+      if (!res.affected) break;
+    } else {
+      for (const id of ids) {
+        await del(scope === 'trash' ? `${base}/${id}/permanent` : `${base}/${id}`);
+        affected++;
+      }
+    }
+  }
+  return affected;
+}
 
 /**
  * The "Delete all" button for books and comics.
@@ -27,15 +52,18 @@ export function DeleteAll({ noun, path, scope, toTrash = true, onDone }: { noun:
     if (typed.trim().toUpperCase() !== 'DELETE') return setProblem('Type DELETE to confirm.');
     setBusy(true);
     try {
-      const res = await post<{ affected: number }>(path, { scope });
+      const res = await post<{ affected: number }>(path, { scope }).catch(async (err) => {
+        // an older server has no "delete all": remove them one page at a time instead
+        if (err instanceof ApiError && err.status === 404) return { affected: await oneByOne(noun, path.replace(/\/delete-all$/, ''), scope) };
+        throw err;
+      });
       toast(forever ? `Deleted ${res.affected} ${res.affected === 1 ? noun : plural} for good.` : `Moved ${res.affected} ${res.affected === 1 ? noun : plural} to the trash.`);
       setOpen(false);
       setTyped('');
       setProblem('');
       onDone();
     } catch (err) {
-      const stale = err instanceof ApiError && (err.status === 404 || err.code === 'not_found');
-      toast(stale ? 'The server has not been updated with Delete all yet. Upload the new server files in cPanel, then try again.' : err instanceof ApiError ? err.message : `Could not delete the ${plural}.`, 'error');
+      toast(err instanceof ApiError ? err.message : `Could not delete the ${plural}.`, 'error');
     } finally {
       setBusy(false);
     }
